@@ -48,5 +48,5 @@ test("the meetings dialog clears its text query on each open while preserving pr
   const source = await readFile(path.join(root, "src", "renderer", "Meetings.tsx"), "utf8");
   assert.match(source, /const open = async \(\) => \{\s*setSearchQuery\("\);[^\n]*\n\s*dialog\.current\?\.showModal/);
   assert.match(source, /const \[allProjects, setAllProjects\] = useState\(false\)/);
-  assert.match(source, /const \[searchQuery, setSearchQuery\] = useState\(" "\)/.source.replaceAll('" "', '""'));
+  assert.match(source, /const \\[searchQuery, setSearchQuery\\] = useState\\("\\")/);
 });
