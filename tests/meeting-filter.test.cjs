@@ -40,8 +40,8 @@ test("handles missing project names and empty queries without changing order", a
 test("combines text matching with the selected project scope without broadening it", async () => {
   const filterMeetings = await loadFilter();
   assert.deepEqual(filterMeetings(meetings, { query: "planning", projectId: "alpha", allProjects: false }).map(item => item.id), ["en"]);
-  assert.deepEqual(filterMeetings(meetings, { query: "mobile", projectId: "alpha", allProjects: false }).map(item => item.id), []);
-  assert.deepEqual(filterMeetings(meetings, { query: "mobile", projectId: "alpha", allProjects: true }).map(item => item.id), ["ru"]);
+  assert.deepEqual(filterMeetings(meetings, { query: "мобильное", projectId: "alpha", allProjects: false }).map(item => item.id), []);
+  assert.deepEqual(filterMeetings(meetings, { query: "мобильное", projectId: "alpha", allProjects: true }).map(item => item.id), ["ru"]);
 });
 
 test("the meetings dialog clears its text query on each open while preserving project scope", async () => {
