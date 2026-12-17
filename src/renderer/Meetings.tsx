@@ -46,17 +46,17 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
             icon="close"
             size="small"
             disabled={!searchQuery}
-            onClick={() => setSearchQuery("")}
+            onClick={() => { setSearchQuery(""); dialog.current?.querySelector<HTMLInputElement>("#meetings-search")?.focus(); }}
             aria-label={t("clearSearch")}
             title={t("clearSearch")}
           />
         </div>
-        <div id="meetings-results" aria-live="polite">
-          {loading ? <p className="materials-help">{t("loading")}</p> : (() => {
+        <div id="meetings-results">
+          {loading ? <p className="materials-help" role="status">{t("loading")}</p> : (() => {
             const scopedMeetings = filterMeetings(meetings, { query: "", projectId, allProjects });
             const visibleMeetings = filterMeetings(meetings, { query: searchQuery, projectId, allProjects });
-            if (!scopedMeetings.length) return <p className="materials-help">{t("Здесь будут сохранённые встречи.")}</p>;
-            if (!visibleMeetings.length) return <p className="materials-help">{t("noMatchingMeetings")}</p>;
+            if (!scopedMeetings.length) return <p className="materials-help" role="status">{t("Здесь будут сохранённые встречи.")}</p>;
+            if (!visibleMeetings.length) return <p className="materials-help" role="status">{t("noMatchingMeetings")}</p>;
             return visibleMeetings.map(meeting => <Button className="meeting-item" key={meeting.id} disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
               <span><strong>{meeting.title}</strong>{meeting.projectName && <small>{meeting.projectName}</small>}<small>{new Date(meeting.startedAt).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{meeting.interrupted ? t(" — восстановлена после закрытия") : ""}</small></span>
             </Button>);

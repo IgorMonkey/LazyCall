@@ -43,3 +43,4 @@ jobs:
           node scripts/check-assistant-ui.cjs --header
           node scripts/check-assistant-ui.cjs --onboarding
           node scripts/check-assistant-ui.cjs --spacing
+          node scripts/check-assistant-ui.cjs --meeting-search
