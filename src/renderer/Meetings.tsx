@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { MeetingSummary } from "../shared";
-import { Button, Checkbox, IconButton } from "./ui";
+import { filterMeetings } from "./meeting-filter";
+import { Button, Checkbox, IconButton, Input } from "./ui";
 import { useI18n } from "./i18n";
 
 export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; onOpen: (id: string) => Promise<void>; projectId?: string }) {
@@ -11,7 +12,9 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
   const [opening, setOpening] = useState("");
   const [error, setError] = useState("");
   const [allProjects, setAllProjects] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const open = async () => {
+    setSearchQuery(""); // A reopened dialog starts with an empty text query; the project scope is preserved.
     dialog.current?.showModal(); setLoading(true); setError("");
     try { setMeetings(await window.callme.listMeetings()); }
     catch { setError("Не удалось прочитать сохранённые встречи."); }
@@ -29,9 +32,36 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
       <div className="settings-heading"><h2 id="meetings-title">{t("Сохранённые встречи")}</h2><IconButton icon="close" disabled={!!opening} onClick={() => dialog.current?.close()} aria-label={t("Закрыть список встреч")} /></div>
       <div className="meetings-list" aria-busy={loading || !!opening}>
         {projectId && <div className="meetings-filter"><Checkbox checked={allProjects} onChange={event => setAllProjects(event.target.checked)}>{t("Все проекты")}</Checkbox></div>}
-        {loading ? <p className="materials-help">{t("loading")}</p> : meetings.filter(meeting => allProjects || !projectId || meeting.projectId === projectId).length ? meetings.filter(meeting => allProjects || !projectId || meeting.projectId === projectId).map(meeting => <Button className="meeting-item" key={meeting.id} disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
-          <span><strong>{meeting.title}</strong>{meeting.projectName && <small>{meeting.projectName}</small>}<small>{new Date(meeting.startedAt).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{meeting.interrupted ? t(" — восстановлена после закрытия") : ""}</small></span>
-        </Button>) : <p className="materials-help">{t("Здесь будут сохранённые встречи.")}</p>}
+        <div className="meetings-search">
+          <Input
+            id="meetings-search"
+            type="search"
+            value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)}
+            placeholder={t("searchByTitleOrProject")}
+            aria-label={t("searchSavedMeetings")}
+            aria-controls="meetings-results"
+          />
+          <IconButton
+            icon="close"
+            size="small"
+            disabled={!searchQuery}
+            onClick={() => { setSearchQuery(""); dialog.current?.querySelector<HTMLInputElement>("#meetings-search")?.focus(); }}
+            aria-label={t("clearSearch")}
+            title={t("clearSearch")}
+          />
+        </div>
+        <div id="meetings-results">
+          {loading ? <p className="materials-help" role="status">{t("loading")}</p> : (() => {
+            const scopedMeetings = filterMeetings(meetings, { query: "", projectId, allProjects });
+            const visibleMeetings = filterMeetings(meetings, { query: searchQuery, projectId, allProjects });
+            if (!scopedMeetings.length) return <p className="materials-help" role="status">{t("Здесь будут сохранённые встречи.")}</p>;
+            if (!visibleMeetings.length) return <p className="materials-help" role="status">{t("noMatchingMeetings")}</p>;
+            return visibleMeetings.map(meeting => <Button className="meeting-item" key={meeting.id} disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
+              <span><strong>{meeting.title}</strong>{meeting.projectName && <small>{meeting.projectName}</small>}<small>{new Date(meeting.startedAt).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{meeting.interrupted ? t(" — восстановлена после закрытия") : ""}</small></span>
+            </Button>);
+          })()}
+        </div>
         {error && <p className="settings-error" role="alert">{t(error)}</p>}
       </div>
     </dialog>
