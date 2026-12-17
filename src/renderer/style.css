@@ -271,6 +271,7 @@ h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: var(--weight-me
 .meetings-filter input { margin: 0 8px 0 0; accent-color: var(--accent); }
 .meetings-search { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
 .meetings-search .ui-input { min-width: 0; flex: 1; }
+.meetings-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .meetings-search .icon-button { flex-shrink: 0; }
 .meeting-item { width: 100%; text-align: left; justify-content: flex-start; padding: 12px; margin: 0 0 8px; white-space: normal; }
 .meeting-item > span { display: block; min-width: 0; }
