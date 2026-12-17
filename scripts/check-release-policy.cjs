@@ -14,6 +14,12 @@ function validateTitle(pr) {
     throw new Error('PR title must use a Conventional Commit type, e.g. fix: keep the latest reply visible');
   }
 }
+function validateBranch(pr) {
+  if (pr?.user?.login === 'dependabot[bot]') return;
+  if (!/^(?:feat|fix|docs|refactor|perf|test|build|ci|chore)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pr?.head?.ref || '')) {
+    throw new Error('PR branch must use type/lower-kebab-case, e.g. fix/meeting-search');
+  }
+}
 function validateTag(version, tag) {
   validateVersion(version);
   if (tag !== `v${version}`) throw new Error(`Release tag must be exactly v${version}`);
@@ -40,8 +46,9 @@ if (require.main === module) {
     if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
       const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
       validateTitle(event.pull_request);
+      validateBranch(event.pull_request);
     }
     console.log(JSON.stringify({ status: 'passed', version: pkg.version, tag: `v${pkg.version}`, prTitleChecked: process.env.GITHUB_EVENT_NAME === 'pull_request' }));
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = { validateVersion, validateTitle, validateTag, validateDependencies };
+module.exports = { validateVersion, validateTitle, validateBranch, validateTag, validateDependencies };
