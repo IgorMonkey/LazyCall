@@ -1,4 +1,4 @@
-const { copyFile, mkdir, readFile, realpath, rm, stat, writeFile, readdir } = require("node:fs/promises");
+const { copyFile, mkdir, readFile, realpath, rm, stat, writeFile, readdir, utimes } = require("node:fs/promises");
 const { createReadStream } = require("node:fs");
 const { createHash } = require("node:crypto");
 const { spawn } = require("node:child_process");
@@ -213,6 +213,10 @@ async function createPayload(stage, destination, payloadName) {
     const cached = JSON.parse(await readFile(cacheManifest, "utf8"));
     if (cached.stageDigest === stage.digest && cached.name === payloadName && (await stat(cachePayload)).size === cached.bytes && await hash(cachePayload, "sha256") === cached.sha256) {
       await copyFile(cachePayload, destination);
+      // CopyFile can retain the old cache timestamp. Contents were verified above;
+      // keep electron-builder from rearchiving them against newer staging mtimes.
+      const verifiedAt = new Date();
+      await utimes(destination, verifiedAt, verifiedAt);
       console.log("Reusing verified payload cache for unchanged staged application");
       return { bytes: cached.bytes, sha256: cached.sha256, sha512: cached.sha512, cached: true };
     }
@@ -232,6 +236,8 @@ async function createPayload(stage, destination, payloadName) {
   const payload = { bytes: (await stat(cachePayload)).size, sha256: await hash(cachePayload, "sha256"), sha512: await hash(cachePayload, "sha512"), cached: false };
   await writeFile(cacheManifest, JSON.stringify({ stageDigest: stage.digest, name: payloadName, ...payload }, null, 2));
   await copyFile(cachePayload, destination);
+  const verifiedAt = new Date();
+  await utimes(destination, verifiedAt, verifiedAt);
   return payload;
 }
 
