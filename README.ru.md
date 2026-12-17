@@ -3,7 +3,7 @@
 [![CI](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml/badge.svg)](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml)
 [![Лицензия](https://img.shields.io/github/license/IgorMonkey/LazyCall?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F)](LICENSE)
 ![Платформа](https://img.shields.io/badge/%D0%BF%D0%BB%D0%B0%D1%82%D1%84%D0%BE%D1%80%D0%BC%D0%B0-Windows%20x64-0078D6)
-![Релиз](https://img.shields.io/badge/%D1%80%D0%B5%D0%BB%D0%B8%D0%B7-0.3.7-ff897a)
+![Релиз](https://img.shields.io/badge/%D1%80%D0%B5%D0%BB%D0%B8%D0%B7-0.4.0-ff897a)
 
 [**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
@@ -24,13 +24,13 @@ LazyCall помогает восстановить контекст проект
 
 > **Экспериментальный ранний релиз для Windows x64.** Приложение ещё сырое: возможны баги, задержки и неудачные подсказки. Тестируйте, приносите воспроизводимые ошибки и присылайте PR — проект открыт для участия.
 
-## Скачать `0.3.7`
+## Скачать `0.4.0`
 
-Assets лежат в [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.3.7):
+Assets лежат в [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.4.0):
 
-- [`LazyCall-Web-Setup-0.3.7.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.3.7/LazyCall-Web-Setup-0.3.7.exe) — около 820 КиБ; при установке скачивает около 919 МиБ.
-- [`LazyCall-Setup-0.3.7.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.3.7/LazyCall-Setup-0.3.7.exe) — около 920 МиБ; содержит офлайн-payload.
-- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.3.7/SHA256SUMS.txt) — проверьте скачанный файл.
+- [`LazyCall-Web-Setup-0.4.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/LazyCall-Web-Setup-0.4.0.exe) — около 820 КиБ; при установке скачивает около 919 МиБ.
+- [`LazyCall-Setup-0.4.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/LazyCall-Setup-0.4.0.exe) — около 920 МиБ; содержит офлайн-payload.
+- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/SHA256SUMS.txt) — проверьте скачанный файл.
 
 Это неподписанные ранние установщики, поэтому Windows может показать предупреждение. Локально проверены установка, повтор после повреждённой загрузки и удаление. Обновление опубликованной 0.3.6 до 0.3.7 через встроенный GitHub updater проверено на одной Windows-машине: тестовые проекты, данные встречи и настройки сохранились. Сверяйте checksums и используйте этот релиз только для тестирования.
 
@@ -40,6 +40,7 @@ Assets лежат в [GitHub release](https://github.com/IgorMonkey/LazyCall/rel
 - Предлагает короткие ответы, привязанные к конкретной реплике собеседника, и поддерживает дополнительные вопросы в чате.
 - Позволяет необязательно подключить папку репозитория, цель встречи и документы.
 - Хранит редактируемую расшифровку, заметки, историю и итоги с основаниями.
+- Ищет сохранённые встречи по названию или имени проекта — в выбранном проекте или во всех проектах.
 - Даёт компактное окно поверх созвона, горячие клавиши, светлую и тёмную темы.
 
 Для записи и расшифровки не нужны ни папка проекта, ни AI-провайдер. AI-ответы могут ошибаться: проверяйте технические утверждения и решения. Скорость зависит от модели, компьютера и необходимости читать код.

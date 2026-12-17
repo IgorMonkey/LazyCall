@@ -3,7 +3,7 @@
 [![CI](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml/badge.svg)](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/IgorMonkey/LazyCall?label=license)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
-![Release](https://img.shields.io/badge/release-0.3.7-ff897a)
+![Release](https://img.shields.io/badge/release-0.4.0-ff897a)
 
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
@@ -22,13 +22,13 @@ LazyCall helps you recover the context of an AI-built project during a technical
 
 > **Experimental early release for Windows x64.** Expect bugs, delays, and suggestions that miss the point. Try it, report reproducible problems, and send PRs — contributions are welcome.
 
-## Download `0.3.7`
+## Download `0.4.0`
 
-Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.3.7):
+Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.4.0):
 
-- [`LazyCall-Web-Setup-0.3.7.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.3.7/LazyCall-Web-Setup-0.3.7.exe) — about 820 KiB; downloads about 919 MiB during installation.
-- [`LazyCall-Setup-0.3.7.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.3.7/LazyCall-Setup-0.3.7.exe) — about 920 MiB; includes the offline payload.
-- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.3.7/SHA256SUMS.txt) — verify the file you download.
+- [`LazyCall-Web-Setup-0.4.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/LazyCall-Web-Setup-0.4.0.exe) — about 820 KiB; downloads about 919 MiB during installation.
+- [`LazyCall-Setup-0.4.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/LazyCall-Setup-0.4.0.exe) — about 920 MiB; includes the offline payload.
+- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/SHA256SUMS.txt) — verify the file you download.
 
 The installers are unsigned early-release builds. Windows may show a warning. Local installer checks covered install, corrupted-download retry, and uninstall. The published 0.3.6 → 0.3.7 update was verified through the in-app GitHub updater on one Windows installation, preserving synthetic projects, meeting data, and settings. Review the checksums and use this release only for testing.
 
@@ -38,6 +38,7 @@ The installers are unsigned early-release builds. Windows may show a warning. Lo
 - Drafts short replies tied to a specific participant utterance, with a follow-up chat.
 - Lets you optionally connect a repository folder, meeting goal, and documents.
 - Keeps editable transcripts, notes, history, and evidence-linked outcomes.
+- Searches saved meetings by title or project name within the selected project or across all projects.
 - Includes a compact always-on-top window, shortcuts, and light and dark themes.
 
 Recording and transcription do not need a project folder or an AI provider. AI replies can be wrong; check technical claims and decisions before using them. Response time depends on the model, the computer, and whether code needs to be read.
