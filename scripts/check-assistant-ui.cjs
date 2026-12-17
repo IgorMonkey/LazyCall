@@ -133,6 +133,90 @@ const { execFileSync } = require('node:child_process');
     });
     await page.goto(fixtureUrl);
     await page.evaluate(() => document.fonts.ready);
+    if (process.argv.includes('--meeting-search')) {
+      await fs.mkdir('test-results/pr-update-review', { recursive: true });
+      const cases = [
+        { locale: 'ru', theme: 'light', width: 1264, height: 841, trigger: 'Встречи', title: 'Сохранённые встречи', search: 'Найти сохранённые встречи', clear: 'Очистить поиск', close: 'Закрыть список встреч', all: 'Все проекты', noMatch: 'Ничего не найдено.', empty: 'Здесь будут сохранённые встречи.' },
+        { locale: 'en', theme: 'dark', width: 904, height: 641, trigger: 'Meetings', title: 'Saved meetings', search: 'Search saved meetings', clear: 'Clear search', close: 'Close meeting list', all: 'All projects', noMatch: 'No matching meetings.', empty: 'Saved meetings will appear here.' }
+      ];
+      for (const fixture of cases) {
+        await page.goto(fixtureUrl);
+        await page.setViewportSize({ width: fixture.width, height: fixture.height });
+        await page.getByRole('button', { name: 'Без проекта', exact: true }).click();
+        await page.locator('.projects-dialog .project-item').nth(1).click();
+        if (fixture.locale === 'en') {
+          await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+          await page.getByRole('tab', { name: 'Вид', exact: true }).click();
+          await page.locator('#interface-locale').click();
+          await page.getByRole('option', { name: 'English', exact: true }).click();
+          await page.getByRole('button', { name: 'Save', exact: true }).click();
+        }
+        await page.evaluate(theme => {
+          document.documentElement.dataset.theme = theme;
+          window.uiFixture.savedMeetings = [
+            { id: 'one', title: 'Quarterly planning', projectId: 'project-1', projectName: 'Поиск заявок', startedAt: '2026-10-25T09:30:00Z' },
+            { id: 'two', title: 'Планирование релиза', projectId: 'other', projectName: 'Mobile', startedAt: '2026-10-24T09:30:00Z' },
+            { id: 'three', title: 'Personal notes', projectId: 'project-1', startedAt: '2026-10-23T09:30:00Z' }
+          ];
+          window.callme.listMeetings = async () => window.uiFixture.savedMeetings;
+        }, fixture.theme);
+        const trigger = page.getByRole('button', { name: fixture.trigger, exact: true });
+        await trigger.click();
+        const dialog = page.getByRole('dialog', { name: fixture.title, exact: true });
+        const search = dialog.getByRole('searchbox', { name: fixture.search, exact: true });
+        const items = dialog.locator('.meeting-item');
+        assert.equal(await items.count(), 2);
+        await search.fill('  QUARTERLY ');
+        assert.deepEqual(await items.locator('strong').allTextContents(), ['Quarterly planning']);
+        await search.fill('MOBILE');
+        await dialog.getByRole('status').getByText(fixture.noMatch, { exact: true }).waitFor();
+        assert.equal(await items.count(), 0, 'Text search must not broaden project scope');
+        await dialog.getByRole('checkbox', { name: fixture.all, exact: true }).check();
+        await items.getByText('Планирование релиза', { exact: true }).waitFor();
+        await dialog.getByRole('button', { name: fixture.clear, exact: true }).click();
+        assert.equal(await search.inputValue(), '');
+        assert(await search.evaluate(node => document.activeElement === node), 'Clear must return keyboard focus to search');
+        assert.deepEqual(await items.locator('strong').allTextContents(), ['Quarterly planning', 'Планирование релиза', 'Personal notes']);
+        await search.fill('  ПЛАНИРОВАНИЕ ');
+        assert.deepEqual(await items.locator('strong').allTextContents(), ['Планирование релиза']);
+        await page.screenshot({ path: `test-results/pr-update-review/meeting-search-${fixture.locale}.png` });
+        await search.press('Escape');
+        assert.equal(await search.inputValue(), '', 'Escape in a nonempty native search field must clear it');
+        assert.equal(await items.count(), 3);
+        await search.fill('MOBILE');
+        await dialog.getByRole('button', { name: fixture.close, exact: true }).click();
+        await dialog.waitFor({ state: 'hidden' });
+        assert(await trigger.evaluate(node => document.activeElement === node));
+        await trigger.click();
+        assert.equal(await search.inputValue(), '', 'Reopening must clear the query');
+        assert(await dialog.getByRole('checkbox', { name: fixture.all, exact: true }).isChecked(), 'Reopening must preserve project scope');
+        assert.equal(await items.count(), 3);
+        const geometry = await dialog.evaluate(node => ({ width: node.clientWidth, contentWidth: node.scrollWidth, right: node.getBoundingClientRect().right, viewport: innerWidth }));
+        assert(geometry.contentWidth <= geometry.width + 1 && geometry.right <= geometry.viewport, 'Search dialog must fit the viewport');
+        await dialog.getByRole('checkbox', { name: fixture.all, exact: true }).uncheck();
+        assert.equal(await items.count(), 2);
+        await search.press('Escape');
+        await dialog.waitFor({ state: 'hidden' });
+        await page.evaluate(() => { window.callme.listMeetings = () => new Promise((_resolve, reject) => { window.uiFixture.rejectMeetings = reject; }); });
+        await trigger.click();
+        await dialog.getByRole('status').waitFor();
+        await page.evaluate(() => window.uiFixture.rejectMeetings(new Error('Synthetic history read failure')));
+        await dialog.getByRole('alert').waitFor();
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => { window.callme.listMeetings = async () => window.uiFixture.savedMeetings; });
+        await trigger.click();
+        assert.equal(await items.count(), 2, 'Reopening must recover from a failed history read');
+        assert.equal(await dialog.getByRole('alert').count(), 0);
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => { window.callme.listMeetings = async () => []; });
+        await trigger.click();
+        await dialog.getByRole('status').getByText(fixture.empty, { exact: true }).waitFor();
+        await page.keyboard.press('Escape');
+      }
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ status: 'passed', cases: cases.map(({ locale, theme, width }) => ({ locale, theme, width })), checks: ['title/project matching', 'project scope', 'clear and focus', 'query reset on reopen', 'Escape', 'loading/error/retry', 'empty vs no matches', 'dialog geometry'] }));
+      return;
+    }
     if (process.argv.includes('--gallery-extra')) {
       await fs.mkdir('test-results', { recursive: true });
       const shot = name => page.screenshot({ path: `test-results/gallery-${name}.png`, animations: 'disabled' });
