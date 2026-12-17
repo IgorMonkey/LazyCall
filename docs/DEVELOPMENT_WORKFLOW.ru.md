@@ -9,11 +9,11 @@
 Создавайте ветку от актуального `main`, делайте сфокусированный pull request и удаляйте ветку после merge.
 
 - Для обычной работы используйте `feat/...`, `fix/...` или `docs/...`. Если точнее описывает изменение, подходят `refactor/...`, `test/...`, `build/...`, `ci/...` и `chore/...`.
-- Для работы coding-агента используйте префикс ветки `codex/...`.
+- Для человека и агента действуют одинаковые префиксы типа изменения и короткая тема в lower-kebab-case: например, `feat/meeting-search` или `chore/prepare-release`. Не добавляйте имена инструментов, даты и служебные ярлыки чата или рабочей копии. Обязательный Windows CI проверяет префикс типа изменения и формат lower-kebab-case.
 - Перед merge pull request обязан пройти **Build and test on Windows**. Он вливается в `main` через squash; не вливайте ветку с несвязанными изменениями или нерешённым замечанием ревью.
 - Pull request Dependabot — исключение из соглашений об имени ветки и Conventional Commit-заголовке. CI для него всё так же обязателен, а auto-merge эта политика не включает. Решение о merge любого pull request принимает мейнтейнер.
 
-Используйте Conventional Commit-style заголовок PR: `feat:`, `fix:`, `docs:`, `refactor:`, `perf:`, `test:`, `build:`, `ci:` или `chore:`. Breaking change отмечается `!` после типа, например `feat!: replace meeting export schema`, либо разделом `BREAKING CHANGE:` в теле PR. В PR описываются влияние на пользователя, проверка и необходимые шаги миграции.
+Используйте Conventional Commit-style заголовок PR: `feat:`, `fix:`, `docs:`, `refactor:`, `perf:`, `test:`, `build:`, `ci:` или `chore:`. Breaking change отмечается `!` после типа, например `feat!: replace meeting export schema`, либо разделом `BREAKING CHANGE:` в теле PR. Автоматизация по умолчанию оставляет описание PR пустым и меняет его только по прямому поручению мейнтейнера.
 
 Это соглашение проекта поверх модели GitHub Flow; см. [документацию GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow).
 

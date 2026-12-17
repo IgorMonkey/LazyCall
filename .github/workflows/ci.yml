@@ -27,7 +27,7 @@ jobs:
           corepack yarn --version
       - name: Install dependencies
         run: corepack yarn install --immutable
-      - name: Check version and PR title
+      - name: Check version, PR title and branch
         run: node scripts/check-release-policy.cjs
       - name: Build
         run: corepack yarn build

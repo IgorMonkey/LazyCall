@@ -9,11 +9,11 @@ LazyCall uses GitHub Flow: `main` is the shared integration branch and work happ
 Create a branch from current `main`, use a focused pull request, and delete the branch after it is merged.
 
 - Use `feat/...`, `fix/...`, or `docs/...` for normal work. `refactor/...`, `test/...`, `build/...`, `ci/...`, and `chore/...` are also appropriate when they describe the change.
-- Work performed by a coding agent uses `codex/...` as its branch prefix.
+- Human and agent work use the same change-type prefixes above and a short topic in lower-kebab-case, such as `feat/meeting-search` or `chore/prepare-release`. Tool names, dates, and session/worktree labels do not belong in branch names. Required Windows CI checks the change-type prefix and lower-kebab-case format.
 - A pull request must pass **Build and test on Windows** before merge. It is squash-merged into `main`; do not merge a branch that has unrelated changes or an unresolved review concern.
 - Dependabot pull requests are exempt from the human branch-name and Conventional Commit title conventions. Their CI is still required, and they are never auto-merged by this policy. A maintainer decides whether to merge every pull request.
 
-Use a Conventional Commit-style PR title: `feat:`, `fix:`, `docs:`, `refactor:`, `perf:`, `test:`, `build:`, `ci:`, or `chore:`. Mark a breaking change with `!` after the type, for example `feat!: replace meeting export schema`, or include a `BREAKING CHANGE:` section in the PR body. The PR explains the user impact, verification, and any migration steps.
+Use a Conventional Commit-style PR title: `feat:`, `fix:`, `docs:`, `refactor:`, `perf:`, `test:`, `build:`, `ci:`, or `chore:`. Mark a breaking change with `!` after the type, for example `feat!: replace meeting export schema`, or include a `BREAKING CHANGE:` section in the PR body. Automation leaves PR descriptions empty by default and changes them only at the maintainer's explicit request.
 
 This is a project convention layered on the GitHub Flow model; see the [GitHub Flow guide](https://docs.github.com/en/get-started/using-github/github-flow).
 
