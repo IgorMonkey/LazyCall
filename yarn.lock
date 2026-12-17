@@ -137,10 +137,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/scada@npm:5.3.0":
-  version: 5.3.0
-  resolution: "@fontsource/scada@npm:5.3.0"
-  checksum: 10c0/d0a535dc22ec5cd4b08d1d3b08710b18f19f4a9d25a9e2c0241317bce91212066800094fefb2933c9944286663520a004d1623f4c7670f0b8273f381e23ca579
+"@fontsource/scada@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/scada@npm:5.3.1"
+  checksum: 10c0/4e1616f3f642bfe5275c461bcd1e4973070117fc455c5751c65280b06ac69dffb2fb184efc23b8a386af1dc768d67503d2d703d8cfe0be258cc401f0be0fb404
   languageName: node
   linkType: hard
 
@@ -1788,7 +1788,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "lazycall@workspace:."
   dependencies:
-    "@fontsource/scada": "npm:5.3.0"
+    "@fontsource/scada": "npm:5.3.1"
     "@types/node": "npm:24.19.4"
     "@types/react": "npm:19.3.3"
     "@types/react-dom": "npm:19.3.0"
