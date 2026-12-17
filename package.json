@@ -1,6 +1,6 @@
 {
   "name": "lazycall",
-  "version": "0.3.7",
+  "version": "0.4.0",
   "private": true,
   "description": "Experimental assistant for technical calls",
   "main": "dist-electron/main.js",
