@@ -1,5 +1,17 @@
 # LazyCall changelog
 
+## 0.4.0 — search saved meetings
+
+- Search saved meeting titles and project names in Russian and English without
+  leaving the selected project scope. Clear the query or reopen the dialog to
+  restore the list.
+- Improved search keyboard focus and status announcements, with real renderer
+  checks for matching, scope, reopening, loading, errors, and recovery.
+- Updated Electron to 45.5.0, Vite to 8.4.0, Playwright to 1.65.1, Scada fonts,
+  Node/React types, and the pinned Node setup action.
+- Updated cross-spawn and the resolved semver dependencies to their compatible
+  patched versions.
+
 ## 0.3.7 — microphone selection and runtime updates
 
 - Microphones can be discovered and selected before recording. Opening the picker
