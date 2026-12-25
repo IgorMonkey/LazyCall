@@ -8,8 +8,8 @@
 [**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=44c96d36a8b4">
-  <img src="docs/screenshots/readme-main-ru-light.png?v=68d569d19da6" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=37227ab31ed9">
+  <img src="docs/screenshots/readme-main-ru-light.png?v=891e1c745ffc" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
 </picture>
 
 **О чём договорились и как это сейчас работает в коде?**
@@ -99,7 +99,10 @@ yarn test
 В режиме «Вопрос» Enter отправляет набранный текст. Во время встречи Enter в пустом
 поле запрашивает подсказку к последней реплике собеседника. Shift+Enter переносит
 строку. Если отправка по Enter отключена, используйте Ctrl+Enter.
-«Подсказать ответ» показывает подсказку под вопросом собеседника. В обоих видах во время встречи или на паузе
+«Подсказать ответ» показывает подсказку под вопросом собеседника. Нажмите
+«Закрепить сбоку», чтобы держать один ответ на виду, пока разговор идёт дальше.
+Нажатие на цитату вернёт к реплике. Кнопка «Вернуть в ленту» находится в шапке
+карточки. Вид «Две панели» остаётся доступен. В обоих видах во время встречи или на паузе
 нажмите на облачко «Вы» или «Собеседники», чтобы добавить черновик решения, задачи
 или открытого вопроса. Повторное нажатие на отмеченное облачко откроет итоги.
 В режиме «Заметка» Enter переносит строку. При обращении к помощнику заметки могут
@@ -152,8 +155,8 @@ yarn test
 <summary>Итоги встречи</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=c5a1856c66ec">
-  <img src="docs/screenshots/readme-results-ru-light.png?v=696dce70894b" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=d4f50bc496f7">
+  <img src="docs/screenshots/readme-results-ru-light.png?v=333ccecfa625" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
 </picture>
 </details>
 

@@ -1,4 +1,8 @@
 const artwork = {
+  assistant: <>
+    <path d="M4 17C-1 12 5 5 12 6c7 0 11 5 8 10-3 4-8 4-12 3l-5 2 2-4Z" strokeWidth="1.5" />
+    <path d="M7 12q1.5 2.5 3 0m3 0q1.5 2.5 3 0M16 4l3-3h-3m5 4h2l-2 2h2" strokeWidth="1.5" />
+  </>,
   panels: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M12 4v16" /></>,
   timeline: <path d="M4 5h16M4 12h16M4 19h11" />,
   history: <>

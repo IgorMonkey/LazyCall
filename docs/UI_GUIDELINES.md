@@ -92,6 +92,16 @@ to checking a source next to a follow-up.
 - Preserve visible keyboard focus, meaningful labels and native text selection.
   Use synthetic content when producing public screenshots.
 
+During capture, keep the selected window, levels, timer and recording controls in
+one row. Reveal the speaker action on hover or keyboard focus. A pinned reply keeps
+its source quote and a single composer. Collapse the card in place and restore
+focus when returning to the thread.
+
+Use a soft scrolling edge under transcript controls, following the [Apple materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials)
+and [Windows acrylic guidance](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic).
+Keep the last line clear of the fade. Use opaque surfaces for increased contrast
+or reduced transparency. Disable motion for reduced motion preferences.
+
 ## Preparation and review
 
 - Like [Meet](https://support.google.com/meet/answer/10409699?hl=en) and [Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0062765), let people check devices before joining. In LazyCall the second meter measures Windows loopback. Keep the check optional and offer a retry after changing routes.

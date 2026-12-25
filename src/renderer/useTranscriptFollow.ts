@@ -61,7 +61,11 @@ export function useTranscriptFollow(content: unknown, active = true) {
     following.current = false;
     line.focus({ preventScroll: true });
     const offset = line.getBoundingClientRect().top - area.getBoundingClientRect().top;
-    area.scrollTo({ top: area.scrollTop + offset - (area.clientHeight - line.clientHeight) / 2, behavior: "instant" });
+    const style = getComputedStyle(area);
+    const inset = parseFloat(style.scrollPaddingTop) || 0;
+    const bottom = parseFloat(style.scrollPaddingBottom) || 0;
+    const center = Math.max(0, (area.clientHeight - inset - bottom - line.clientHeight) / 2);
+    area.scrollTo({ top: area.scrollTop + offset - inset - center, behavior: "instant" });
     onScroll();
   }, [onScroll]);
 

@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=0f10f19c4bba">
-  <img src="docs/screenshots/readme-main-en-light.png?v=d5e4566b8abe" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=0b19e3e0fcc3">
+  <img src="docs/screenshots/readme-main-en-light.png?v=a3b8d44d0ca5" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and where does the code stand?**
@@ -99,7 +99,9 @@ materials or continue without code.
 In **Question**, Enter sends what you typed. During a call, Enter in an empty
 field asks for a reply to the latest participant line. Shift+Enter adds a line.
 If Enter-to-send is off, use Ctrl+Enter. **Suggest an answer** places the reply
-under the participant’s question.
+under the participant’s question. Choose **Pin to side** to keep one suggestion visible
+as new lines arrive. Click the quote to find the original line. Use **Return to timeline**
+in the card header to put the answer back. The two-pane view is still available.
 In either layout, click a speaker bubble during a call or pause to draft a decision, task or open
 question. Click a marked bubble to review the item.
 Use **Note** to write without sending a question. Notes can be included as
@@ -153,8 +155,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=0fd049cb352b">
-  <img src="docs/screenshots/readme-results-en-light.png?v=6667b65f7ec0" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=54e7aa2f2099">
+  <img src="docs/screenshots/readme-results-en-light.png?v=c1fb8dd97893" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

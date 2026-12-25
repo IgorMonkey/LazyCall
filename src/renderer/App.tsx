@@ -5,6 +5,7 @@ import { Capture } from "./capture";
 import { Settings } from "./Settings";
 import { Button, FollowLatest, Field, Icon, IconButton, Select, TextArea } from "./ui";
 import { Assistant } from "./Assistant";
+import { PinnedReply } from "./PinnedReply";
 import { Materials } from "./Materials";
 import { MeetingReview } from "./MeetingReview";
 import { Meetings } from "./Meetings";
@@ -124,7 +125,8 @@ export function App() {
   const autoSummaryAttempted = useRef(false);
   const linesRef = useRef(lines);
   linesRef.current = lines;
-  const recording = phase === "live" || phase === "paused" || phase === "starting";
+  const inCall = phase === "live" || phase === "paused";
+  const recording = inCall || phase === "starting";
   const disabled = recording || phase === "stopping" || loadingMeeting;
 
   const report = useCallback((message: string, severity: "info" | "error" = "error") => {
@@ -387,6 +389,19 @@ export function App() {
   const latestRemote = useMemo(() => {
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].source === "remote") return lines[i];
   }, [lines]);
+  const [pin, setPin] = useState<{ epoch: number; id: string }>();
+  const pinReply = useCallback((id: string) => setPin({ epoch: sessionEpoch, id }), [sessionEpoch]);
+  const pinned = useMemo(() => timeline && pin?.epoch === sessionEpoch
+    ? assistantMessages.find(message => message.id === pin.id) : undefined, [timeline, assistantMessages, pin, sessionEpoch]);
+  const pinnedSource = useMemo(() => pinned?.replyToLineId
+    ? lines.find(line => line.id === pinned.replyToLineId) : undefined, [pinned?.replyToLineId, lines]);
+  const returnReply = () => {
+    if (!pinned) return;
+    setPin(undefined);
+    requestAnimationFrame(() => transcript.current?.querySelector<HTMLButtonElement>(
+      `[data-reply-id="${CSS.escape(pinned.id)}"] .pin-reply`)?.focus());
+  };
+  const visibleTop = (area: HTMLElement) => area.getBoundingClientRect().top + (parseFloat(getComputedStyle(area).scrollPaddingTop) || 0);
   const readingPosition = useRef<{ id: string; top: number } | null>(null);
   const changeLayout = (next: boolean, preview = false) => {
     setPreviewTimeline(preview ? next : undefined);
@@ -394,7 +409,7 @@ export function App() {
     if (timeline === next) return;
     const area = transcript.current;
     if (area && awayFromBottom) {
-      const top = area.getBoundingClientRect().top;
+      const top = visibleTop(area);
       const visible = Array.from(area.querySelectorAll<HTMLElement>("[data-line-id]")).find(row => row.getBoundingClientRect().bottom > top);
       if (visible) readingPosition.current = { id: visible.dataset.lineId!, top: visible.getBoundingClientRect().top - top };
     }
@@ -404,12 +419,13 @@ export function App() {
     readingPosition.current = null;
     if (!area || !position) return;
     const row = area.querySelector<HTMLElement>(`[data-line-id="${CSS.escape(position.id)}"]`);
-    if (row) area.scrollTop += row.getBoundingClientRect().top - area.getBoundingClientRect().top - position.top;
+    if (row) area.scrollTop += row.getBoundingClientRect().top - visibleTop(area) - position.top;
   }, [timeline, transcript]);
   const summary = phase === "done" ? [...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary") : undefined;
   const projectDisabled = disabled || assistantMessages.some(message => message.state === "streaming");
   const postActionBusy = autoSummaryPending || assistantMessages.some(message => message.state === "streaming");
   const source = sources.find(s => s.id === sourceId);
+  const activeMic = microphones.find(device => device.deviceId === micId)?.label || t("По умолчанию");
   const message = messages.at(-1);
   const meetingLabel = phase === "live" ? t("Идёт встреча") : phase === "paused" ? t("Запись на паузе") : phase === "done" ? t("Встреча завершена") :
     phase === "starting" ? t("Подключение") : phase === "stopping" ? t(status.pending ? "Обрабатываем последние фразы…" : "Завершение встречи") : t("Новая встреча");
@@ -421,6 +437,17 @@ export function App() {
     noteState === "error" ? t("Не сохранено") : note ? t("Черновик") : "";
   const noteField = <TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={timeline ? 1 : 2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck />;
   const noteStatus = <span className={"secondary-label note-state " + noteState}>{noteLabel}</span>;
+  const meters = (
+    <div className="audio-status">
+      <Meter name={t("Вы")} title={inCall ? t("Микрофон") + " — " + activeMic : t("Звук вашего микрофона")} value={levels.self} active={phase === "live"} />
+      <Meter name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
+      {phase === "idle" && <SoundCheck micId={micId} sourceId={sourceId} disabled={!sourceId || disabled || microphoneChecking || refreshing} />}
+      {inCall && <div className="capture-controls">
+        {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? t("Распознавание отстаёт") : t("Распознаём речь")}{status.pending > 1 ? ` (${status.pending})` : ""}</span>}
+        {phase === "paused" && <span className="capture-progress" role="status">{t("Звук и кадры не поступают")}</span>}
+      </div>}
+    </div>
+  );
   const exportMeeting = () => void window.callme.export().then(ok => {
     if (ok) report("Расшифровка и заметки сохранены в файл.", "info");
   }).catch(e => report(String(e)));
@@ -464,24 +491,29 @@ export function App() {
     </header>
     <Onboarding requestOpen={onboardingRequest} showTrigger={false} />
 
-    {phase === "done" ? !reviewOpen && completion : <><section className="setup" aria-label={t("Источники встречи")}>
-      <Field id="microphone" label={t("Микрофон")} icon="mic">
-        <Select id="microphone" aria-label={t("Микрофон")} disabled={disabled} value={micId} onOpen={() => void discoverMicrophones()} title={t("При открытии списка кратко включаем микрофон. Звук не сохраняется.")} onChange={e => setMicId(e.target.value)}>
-          <option value="">{t("По умолчанию")}</option>
-          {microphoneChecking && <option value="checking" disabled>{t("Ищем микрофоны…")}</option>}
-          {microphones.filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications").map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || t("Микрофон {number}", { number: i + 1 })}</option>)}
-        </Select>
-      </Field>
-      <Field id="meeting-window" label={t("Окно созвона")} icon="screen">
-        <Select id="meeting-window" aria-label={t("Окно созвона")} disabled={disabled} value={sourceId} onChange={e => setSourceId(e.target.value)}>
-          <option value="">{refreshing ? t("Ищем доступные окна…") : sources.length ? t("Выберите окно созвона") : t("Откройте окно созвона")}</option>
-          {sources.map(s => <option key={s.id} value={s.id}>{s.id.startsWith("screen:") ? t("Весь экран: ") : ""}{s.name}</option>)}
-        </Select>
-      </Field>
-      <IconButton icon="refresh" loading={refreshing} disabled={disabled || microphoneChecking} onClick={() => void refresh()} aria-label={t("Обновить список окон и устройств")} title={t("Обновить окна и устройства")} />
+    {phase === "done" ? !reviewOpen && completion : <><section className={inCall ? "live-controls" : "setup"} aria-label={t("Источники встречи")}>
+      {inCall ? <>
+        <span className="recorded-window" title={source?.name}><Icon name="screen" /><span>{source?.id.startsWith("screen:") && t("Весь экран: ")}{source?.name || t("Окно созвона")}</span></span>
+        {meters}
+      </> : <>
+        <Field id="microphone" label={t("Микрофон")} icon="mic">
+          <Select id="microphone" aria-label={t("Микрофон")} disabled={disabled} value={micId} onOpen={() => void discoverMicrophones()} title={t("При открытии списка кратко включаем микрофон. Звук не сохраняется.")} onChange={e => setMicId(e.target.value)}>
+            <option value="">{t("По умолчанию")}</option>
+            {microphoneChecking && <option value="checking" disabled>{t("Ищем микрофоны…")}</option>}
+            {microphones.filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications").map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || t("Микрофон {number}", { number: i + 1 })}</option>)}
+          </Select>
+        </Field>
+        <Field id="meeting-window" label={t("Окно созвона")} icon="screen">
+          <Select id="meeting-window" aria-label={t("Окно созвона")} disabled={disabled} value={sourceId} onChange={e => setSourceId(e.target.value)}>
+            <option value="">{refreshing ? t("Ищем доступные окна…") : sources.length ? t("Выберите окно созвона") : t("Откройте окно созвона")}</option>
+            {sources.map(s => <option key={s.id} value={s.id}>{s.id.startsWith("screen:") ? t("Весь экран: ") : ""}{s.name}</option>)}
+          </Select>
+        </Field>
+        <IconButton icon="refresh" loading={refreshing} disabled={disabled || microphoneChecking} onClick={() => void refresh()} aria-label={t("Обновить список окон и устройств")} title={t("Обновить окна и устройства")} />
+      </>}
       <div className="start-control">
         <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={t("Длительность встречи: {time}", { time: time(elapsed) })}><span className="status-dot" /><span>{time(elapsed)}</span></div>
-        {phase === "live" || phase === "paused" ?
+        {inCall ?
           <>
             <Button className="toggle-pause" icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging} onClick={() => void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
             <Button className="finish-meeting" icon="stop" disabled={pauseChanging} onClick={() => void stop()}>{t("Завершить")}</Button>
@@ -493,15 +525,7 @@ export function App() {
       </div>
     </section>
 
-    <div className="audio-status">
-      <Meter name={t("Вы")} title={t("Звук вашего микрофона")} value={levels.self} active={phase === "live"} />
-      <Meter name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
-      {phase === "idle" && <SoundCheck micId={micId} sourceId={sourceId} disabled={!sourceId || disabled || microphoneChecking || refreshing} />}
-      {(phase === "live" || phase === "paused") && <div className="capture-controls">
-        {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? t("Распознавание отстаёт") : t("Распознаём речь")}{status.pending > 1 ? ` (${status.pending})` : ""}</span>}
-        {phase === "paused" && <span className="capture-progress" role="status">{t("Звук и кадры не поступают")}</span>}
-      </div>}
-    </div></>}
+    {!inCall && meters}</>}
 
     {message && <div className={"alert " + message.severity} role={message.severity === "error" ? "alert" : "status"}>
       <Icon name={message.severity === "error" ? "warning" : "check"} /><span>{t(message.message)}</span>
@@ -513,7 +537,7 @@ export function App() {
       project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
-    <main className={timeline ? "workspace timeline" : "workspace"} hidden={phase === "done" && reviewOpen}>
+    <main className={timeline ? "workspace timeline" : "workspace"} data-pinned={pinnedSource ? "true" : undefined} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
         <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
           {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
@@ -535,7 +559,7 @@ export function App() {
               phase === "stopping" ? t("Обрабатываем последние фразы…") :
               phase === "done" ? t("Речь не распознана.") : t("Реплики появятся во время встречи.")}</p>
           </div>}
-          <TranscriptRows lines={lines} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
+          <TranscriptRows lines={lines} pinnedId={pinnedSource && pinned?.id} onPin={pinReply} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
             phase={phase} blocked={phase === "done" && (postActionBusy || loadingMeeting)} onEdit={setEditingLine} time={time}
             results={results} onSave={saveResults} onOpenResults={openResults} onAddNote={addNote} onError={report} />
           </div>
@@ -547,6 +571,8 @@ export function App() {
         </section>}
       </section>
 
+      {pinned && pinnedSource && <PinnedReply key={pinned.id} message={pinned} line={pinnedSource} time={time}
+        onJump={jumpToEvidence} onReturn={returnReply} onAddNote={addNote} onError={report} />}
       <Assistant status={agent} messages={assistantMessages} timeline={timeline} notes={noteField} noteLabel={noteStatus} phase={phase} enterToSend={preferences.enterToSend} replyTarget={latestRemote} sessionEpoch={sessionEpoch} note={note} onPrepared={id => { sessionId.current = id; noteSaved.current = note; setHasSession(true); }} onAddNote={addNote} onError={report} onOpenResults={openResults} />
     </main>
     <TranscriptEditor line={editingLine} sessionId={sessionId.current} blocked={phase !== "done" || postActionBusy} onClose={() => setEditingLine(null)} onEdited={value => { const next = linesRef.current.map(line => line.id === value.line.id ? value.line : line); linesRef.current = next; setLines(next); setResults(value.results); }} />

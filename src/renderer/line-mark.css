@@ -41,7 +41,7 @@
   border-radius: 12px; color: var(--secondary);
 }
 @media (hover: hover) and (pointer: fine) {
-  .utterance:not(:last-child, :hover, :focus-within) .line-mark-hint { visibility: hidden; }
+  .speaker-trigger:not(:hover, :focus-visible, [aria-expanded=true]) .line-mark-hint { visibility: hidden; }
 }
 .speaker-trigger:is(:hover, :focus-visible, [aria-expanded=true]) .speaker-shape { stroke: currentColor; }
 .speaker-trigger:focus-visible .speaker-shape { stroke: transparent; }

@@ -8,27 +8,31 @@ The [layout guidelines](UI_GUIDELINES.md) describe the shared pane grid, dialog 
 
 ## Selected synthetic English demo
 
-These seven captures follow a fictional team through a repeat meeting about order search. They switch between the paired light and dark captures with the reader’s theme preference.
+These eight captures follow a fictional team through a repeat meeting about order search. They switch between the paired light and dark captures with the reader’s theme preference.
 
 ### Returning to a project
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=015a7b839da0"><img src="screenshots/readme-recap-en-light.png?v=59fe788bd2f9" alt="Previous project results with the source quote expanded" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=3370ec7b746b"><img src="screenshots/readme-recap-en-light.png?v=321633e78d9b" alt="Previous project results with the source quote expanded" width="960"></picture>
 
 ### Meeting timeline
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=0f10f19c4bba"><img src="screenshots/readme-main-en-light.png?v=d5e4566b8abe" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=0b19e3e0fcc3"><img src="screenshots/readme-main-en-light.png?v=a3b8d44d0ca5" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+
+### Pinned suggestion
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=95e2934a55ca"><img src="screenshots/readme-pinned-en-light.png?v=992cb8a3c40f" alt="Assistant reply next to its source message" width="960"></picture>
 
 ### Split view
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=9bf993ce2f2f"><img src="screenshots/readme-split-en-light.png?v=2813071dc787" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=48890dda4b4b"><img src="screenshots/readme-split-en-light.png?v=8d7b145b8fd4" alt="The same conversation in two panes" width="960"></picture>
 
 ### Project context
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-en-dark.png?v=cf185a80056e"><img src="screenshots/readme-context-en-light.png?v=57884ff33026" alt="Synthetic English project folder and repository overview" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-en-dark.png?v=f693a08c1ced"><img src="screenshots/readme-context-en-light.png?v=8c50ce4c81e8" alt="Synthetic English project folder and repository overview" width="960"></picture>
 
 ### Meeting outcomes
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=0fd049cb352b"><img src="screenshots/readme-results-en-light.png?v=6667b65f7ec0" alt="Synthetic English decision, task, and open question" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=54e7aa2f2099"><img src="screenshots/readme-results-en-light.png?v=c1fb8dd97893" alt="Synthetic English decision, task, and open question" width="960"></picture>
 
 ### Compact window
 
@@ -36,7 +40,7 @@ These seven captures follow a fictional team through a repeat meeting about orde
 
 ### Onboarding
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=7d536fa1ab46"><img src="screenshots/readme-onboarding-en-light.png?v=1f3a0e27483d" alt="English onboarding, step three" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=d91ab5686553"><img src="screenshots/readme-onboarding-en-light.png?v=87f6e86ca9cc" alt="English onboarding, step three" width="560"></picture>
 
 <details>
 <summary>Fixture coverage and regeneration</summary>

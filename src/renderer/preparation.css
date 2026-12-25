@@ -5,11 +5,6 @@
 .recap-goal p { margin: 4px 0 0; color: var(--ink); font-size: 16px; white-space: pre-wrap; }
 .prep-controls { margin-inline-start: -10px; gap: 4px; }
 .prep-controls .button { font-size: 13px; --control-padding: 9px; }
-.workspace:not(.timeline) .prep-controls { margin-inline-start: -6px; }
-.workspace:not(.timeline) .prep-controls .button { --control-padding: 5px; }
-@media (max-width: 1030px) {
-  .workspace:not(.timeline) .prep-controls .button .icon { display: none; }
-}
 .prep-context { overflow-wrap: anywhere; font-size: 13px; line-height: 20px; }
 .prep-context:not(:empty) { margin-top: 8px; }
 .prep-warning { color: var(--warning); }
