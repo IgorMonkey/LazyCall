@@ -71,6 +71,8 @@ export function App() {
   const [completionSaved, setCompletionSaved] = useState(false);
   const noteEpoch = useRef(0);
   const noteSaved = useRef("");
+  // Only inactive, unsaved drafts live here. Session notes belong to the journal.
+  const parkedNotes = useRef(new Map<string | null, string>());
   const sessionId = useRef("");
   const capture = useRef<Capture | null>(null);
   const anchor = useRef(0);
@@ -266,12 +268,17 @@ export function App() {
     }
     finally { setPauseChanging(false); }
   };
+  const switchWithNote = async <T,>(transition: () => Promise<T>) => {
+    if (hasSession && note !== noteSaved.current) await window.callme.note(note, sessionId.current);
+    const next = await transition();
+    if (!hasSession && note) parkedNotes.current.set(workspace.project?.id ?? null, note);
+    return next;
+  };
   const loadMeeting = async (id: string) => {
     if (disabled) return;
     noteEpoch.current++; autoSummaryAttempted.current = false; setAutoSummaryPending(false); setLoadingMeeting(true); setEditingLine(null);
     try {
-      if (hasSession && note !== noteSaved.current) await window.callme.note(note, sessionId.current);
-      const snapshot: MeetingSnapshot = await window.callme.openMeeting(id);
+      const snapshot: MeetingSnapshot = await switchWithNote(() => window.callme.openMeeting(id));
       sessionId.current = snapshot.meeting.id;
       noteSaved.current = snapshot.note;
       setLines(snapshot.lines); setNote(snapshot.note); setAssistantMessages(snapshot.messages);
@@ -287,10 +294,12 @@ export function App() {
     setEditingLine(null);
     noteEpoch.current++;
     autoSummaryAttempted.current = false; setAutoSummaryPending(false);
-    if (hasSession && note !== noteSaved.current) await window.callme.note(note, sessionId.current);
-    const next = await window.callme.selectProject(id);
+    const next = await switchWithNote(() => window.callme.selectProject(id));
+    const key = next.project?.id ?? null;
+    const draft = parkedNotes.current.get(key) ?? "";
+    parkedNotes.current.delete(key);
     noteSaved.current = ""; sessionId.current = "";
-    setWorkspace(next); setLines([]); linesRef.current = []; setNote(""); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
+    setWorkspace(next); setLines([]); linesRef.current = []; setNote(draft); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
     setHasSession(false); setMeetingTitle(""); setPreview(""); setFrameAt(null); setElapsed(0); setPhase("idle"); followLatest(); setSessionEpoch(old => old + 1);
   };
   const generateResults = async () => {
