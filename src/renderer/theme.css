@@ -32,11 +32,11 @@ html, body, .app { color: var(--ink); background: var(--chrome); }
 .button-secondary, .ui-select, .ui-input, .ui-textarea, .ui-select-popover {
   color: var(--ink); background: var(--surface-raised); border-color: var(--control-border); box-shadow: none;
 }
-.button-secondary:hover:not(:disabled), .ui-select:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--control-border-hover); }
-.button-quiet:hover:not(:disabled), .icon-button:hover:not(:disabled), .project-item:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
+.button-secondary:hover:not(:disabled), .ui-select:hover:not(:disabled), .ui-select[aria-expanded="true"] { background: var(--surface-muted); border-color: var(--control-border-hover); }
+.button-quiet:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
 .icon-button:hover:not(:disabled) { border-color: var(--control-border); }
-.button-primary:disabled, .button-secondary:disabled, .ui-select:disabled, .ui-input:disabled, .ui-textarea:disabled { color: var(--disabled-ink); background: var(--disabled); border-color: var(--disabled); box-shadow: none; }
-.icon-button:disabled { color: var(--disabled-ink); }
+.button-primary:disabled, .button-secondary:disabled, .button-stop:disabled, .ui-select:disabled, .ui-input:disabled, .ui-textarea:disabled { color: var(--disabled-ink); background: var(--disabled); border-color: var(--disabled); box-shadow: none; }
+.icon-button:disabled, .button-quiet:disabled, .button-text:disabled { color: var(--disabled-ink); }
 .settings-tabs .is-active { background: var(--surface-muted); color: var(--ink); box-shadow: none; }
 .settings-card, .settings-dialog .settings-runtime { background: var(--surface-raised); border-color: var(--line); }
 .ui-select-option:hover:not(:disabled), .ui-select-option.is-active { background: var(--surface-muted); }
@@ -46,7 +46,6 @@ html, body, .app { color: var(--ink); background: var(--chrome); }
 .meter-bars i { background: var(--meter); }
 .meter-bars i.lit, .is-live .status-dot { background: var(--accent); }
 .is-live .status-dot { box-shadow: 0 0 0 3px var(--accent-soft); }
-.ui-checkbox input, .meetings-filter input { accent-color: var(--accent); }
 .ui-textarea::placeholder, .ui-input::placeholder { color: var(--muted); opacity: 1; }
 .preview, .preview.is-empty { background: var(--surface-raised); border-color: var(--control-border); }
 .assistant-message-text code, .folder-preview, .result-evidence { background: var(--surface-muted); border-color: var(--line); }
@@ -54,6 +53,11 @@ html, body, .app { color: var(--ink); background: var(--chrome); }
 .alert.info { color: var(--ink); background: var(--surface-raised); border-color: var(--line); }
 .button-stop { color: var(--error); background: var(--error-soft); border-color: var(--error-border); }
 .button-stop:hover:not(:disabled) { background: var(--error-soft); border-color: var(--error); }
+.button-primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent-hover) 88%, var(--accent-ink)); }
+.button-secondary:active:not(:disabled), .button-quiet:active:not(:disabled), .icon-button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-muted) 88%, var(--ink));
+}
+.button-stop:active:not(:disabled) { background: color-mix(in srgb, var(--error-soft) 90%, var(--error)); }
 .settings-error, .settings-dialog .settings-error, .assistant-failure, .note-state.error, .engine-status.error, .engine-status.missing { color: var(--error); }
 .settings-dialog .settings-notice, .settings-notice { color: var(--warning); }
 .engine-status.loading .status-dot { background: var(--warning); }

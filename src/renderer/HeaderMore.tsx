@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, Icon } from "./ui";
+import { Button } from "./ui";
 import { useI18n } from "./i18n";
 
 export function HeaderMore({ exportDisabled, onExport, onCompact, onHelp }: {
@@ -34,10 +34,10 @@ export function HeaderMore({ exportDisabled, onExport, onCompact, onHelp }: {
   };
   const run = (action: () => void) => { close(); action(); };
   return <div className="header-more">
-    <button ref={trigger} type="button" className="button button-quiet header-more-trigger" aria-label={t("Ещё")} aria-haspopup="menu" aria-controls={id} aria-expanded={open}
+    <Button ref={trigger} variant="quiet" icon="more" className="header-more-trigger" aria-label={t("Ещё")} aria-haspopup="menu" aria-controls={id} aria-expanded={open}
       onClick={() => open ? close() : show()} onKeyDown={event => {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); show(event.key === "ArrowUp"); }
-      }}><Icon name="more" /><span>{t("Ещё")}</span></button>
+      }}><span>{t("Ещё")}</span></Button>
     <div ref={menu} id={id} popover="auto" className="header-more-menu" role="menu" aria-label={t("Дополнительные действия")}
       onToggle={event => setOpen(event.newState === "open")} onKeyDown={event => {
         if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); return; }

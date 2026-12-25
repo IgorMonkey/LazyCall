@@ -2,8 +2,6 @@
 .onboarding-dialog::backdrop { background: #15151578; backdrop-filter: blur(2px); }
 .onboarding-shell { display: flex; flex-direction: column; min-height: 340px; max-height: calc(100dvh - 48px); padding: 24px 28px 20px; }
 .onboarding-topline { display: flex; align-items: center; justify-content: space-between; min-height: 28px; color: var(--secondary); font-size: 13px; line-height: 20px; }
-.onboarding-skip { border: 0; border-radius: 4px; padding: 4px; color: var(--secondary); background: transparent; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.onboarding-skip:hover { color: var(--ink); }
 .onboarding-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; height: 3px; margin: 16px 0 22px; }
 .onboarding-progress i { border-radius: 99px; background: var(--line); transition: background-color var(--motion-step) ease, transform var(--motion-step) ease; }
 .onboarding-progress i.is-complete, .onboarding-progress i.is-active { background: var(--accent); }

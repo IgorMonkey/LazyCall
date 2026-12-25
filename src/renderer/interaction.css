@@ -38,7 +38,6 @@ button:focus-visible { outline-offset: -3px; }
   padding: 0 12px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: var(--weight-regular);
   line-height: 20px; text-align: left; cursor: pointer;
 }
-.ui-select:hover:not(:disabled) { border-color: var(--control-border-hover); background: var(--surface-raised); }
 .ui-select:disabled { color: var(--disabled-ink); background: var(--disabled); border-color: var(--disabled); cursor: default; }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select .icon { width: 16px; height: 16px; flex-basis: 16px; color: var(--secondary); transition: transform var(--motion-control) ease-out; }
@@ -50,10 +49,41 @@ button:focus-visible { outline-offset: -3px; }
 .ui-select-popover:popover-open { display: grid; gap: 1px; opacity: 1; transition: opacity var(--motion-control) ease-out; }
 @starting-style { .ui-select-popover:popover-open { opacity: 0; } }
 .ui-select-option { width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 5px; color: inherit; background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; font: inherit; font-size: 13px; line-height: 20px; }
-.ui-select-option:hover:not(:disabled), .ui-select-option.is-active { background: var(--surface-muted); }
 .ui-select-option[aria-selected="true"] { color: var(--accent); font-weight: var(--weight-medium); }
 .ui-select-option:disabled { color: var(--disabled-ink); cursor: default; }
 .ui-select-option .icon { width: 16px; height: 16px; flex-basis: 16px; }
+
+.ui-disclosure > .button {
+  width: 100%; justify-content: space-between; min-width: 0; white-space: normal;
+  text-align: left; padding-block: 6px; color: var(--ink);
+}
+.ui-disclosure > .button .icon-chevron {
+  flex: 0 0 16px; width: 16px; height: 16px; color: var(--secondary);
+  transition: transform var(--motion-control) ease-out;
+}
+.ui-disclosure > .button[aria-expanded="true"] .icon-chevron { transform: rotate(180deg); }
+.ui-disclosure > div:not([hidden]) { margin-top: var(--space-2); }
+.ui-checkbox input {
+  appearance: none; flex: 0 0 16px; width: 16px; height: 16px; margin: 0; border-radius: 4px;
+  display: grid; place-content: center; border: 1px solid var(--control-border);
+  background: var(--surface-raised); color: var(--accent-ink); cursor: pointer;
+}
+.ui-checkbox input:checked { background: var(--accent); border-color: var(--accent); }
+.ui-checkbox input:checked::before {
+  content: ""; width: 4px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.ui-checkbox:hover input:enabled { border-color: var(--control-border-hover); }
+.ui-checkbox:hover input:checked:enabled { background: var(--accent-hover); border-color: var(--accent-hover); }
+.ui-checkbox:has(input:disabled), .ui-checkbox input:disabled { color: var(--disabled-ink); cursor: default; }
+.ui-checkbox input:disabled { background: var(--disabled); border-color: var(--control-border); }
+.ui-progress { appearance: none; width: 100%; height: 6px; border: 0; }
+.ui-progress::-webkit-progress-bar { background: var(--surface-muted); border-radius: 4px; }
+.ui-progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; }
+@media (forced-colors: active) {
+  .ui-checkbox input, .ui-progress { appearance: auto; }
+  .ui-checkbox input:checked::before { content: none; }
+}
 
 .settings-dialog { overflow: hidden; max-height: calc(100dvh - 48px); }
 .settings-dialog .settings-form { height: min(620px, calc(100dvh - 48px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; overflow: hidden; }

@@ -18,6 +18,18 @@ use the same layout, typography and control sizes; translated content can wrap.
 
 ## Interaction
 
+- Use the controls in [ui.tsx](../src/renderer/ui.tsx) in both windows. Keep
+  spacing and placement in the screen, and visual states in shared styles.
+  Use the primary button for the next step, secondary for a visible alternative,
+  quiet for navigation, text for an inline action and stop for interruption.
+  Give icon buttons a translated accessible name. Avoid text arrows and glyphs.
+- Use `Select` for mutually exclusive values, `Checkbox` for independent
+  choices and `Disclosure` for content that expands in place. Use `Progress`
+  when the completion percentage is known. Keep text readable while loading.
+- Align labels above fields. Controls use 40 px height, 36 px for compact
+  actions, 12 px horizontal padding and an 8 px gap. Use regular weight for
+  values and bold for actions. Differentiate hover, selection and pressed states
+  without changing geometry. Disabled actions must not respond to hover.
 - Keep focus on the trigger when a dialog closes. Pointer dismissal should leave
   no ring on buttons. Keyboard navigation must immediately show focus, including
   in menus and compact mode. Keep native forced-colour support.
