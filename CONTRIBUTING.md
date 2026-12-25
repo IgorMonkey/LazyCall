@@ -25,6 +25,8 @@ Use exact dependency versions in `package.json`, without `^` or `~`. Yarn defaul
 
 ## Pull requests
 
+Update affected documentation in the same PR. Keep English and Russian guides aligned, including setup, privacy and troubleshooting where relevant. Refresh misleading screenshots with synthetic data. Keep planned integrations in the roadmap until verified.
+
 Explain the user problem, resulting behaviour, and verification. Use synthetic conversations and project names in screenshots. Run the commands above plus focused checks relevant to the change; do not claim checks you did not run.
 
 AI assistance is welcome, but the contributor must understand and explain the submitted change. Keep unrelated refactors out of bug fixes. Preserve compatibility with saved meetings and settings. Never start a real microphone, send model requests, or create external chats in automated tests without explicit opt-in.
