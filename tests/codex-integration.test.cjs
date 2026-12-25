@@ -7,7 +7,7 @@ const { randomUUID } = require("node:crypto");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 
-const { integrationStatus, prepareCodexPlugin, disableCodexIntegration } = require("../dist-electron/codex-integration.js");
+const { integrationStatus, prepareCodexPlugin, enableCodexIntegration, disableCodexIntegration } = require("../dist-electron/codex-integration.js");
 const { ProjectStore } = require("../dist-electron/project-store.js");
 
 function rpc(child) {
@@ -62,7 +62,13 @@ test("prepares an own local plugin and serves bounded read-only MCP data through
   try {
     assert.equal((await request(1, "initialize", { protocolVersion: "2025-06-18" })).error.code, -32001);
     const link = await prepareCodexPlugin(root, electron, entry);
-    assert.equal(new URL(link).searchParams.get("marketplacePath"), path.join(root, "codex-integration"));
+    const marketplace = new URL(link).searchParams.get("marketplacePath");
+    assert.equal(marketplace, path.join(root, "codex-integration", ".agents", "plugins", "marketplace.json"));
+    assert.equal(JSON.parse(await readFile(marketplace, "utf8")).plugins[0].name, "callme");
+    assert.deepEqual(await integrationStatus(root), { enabled: false, prepared: true });
+    await writeFile(path.join(root, "codex-integration", "integration.json"), JSON.stringify({ version: 1, enabled: true }));
+    assert.equal((await request(11, "initialize", {})).error.code, -32001, "Legacy automatic opt-in cannot grant access");
+    await enableCodexIntegration(root);
     assert.deepEqual(await integrationStatus(root), { enabled: true, prepared: true });
     const pluginRoot = path.join(root, "codex-integration", "plugins", "callme");
     const legacy = JSON.parse(await readFile(path.join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"));

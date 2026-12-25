@@ -1,10 +1,20 @@
 .codex-handoff-dialog { width: 600px; max-width: calc(100vw - 40px); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); overflow: hidden; box-shadow: 0 20px 80px var(--shadow, #24252826); }
 .codex-handoff-dialog[open] { display: flex; flex-direction: column; }
 .codex-handoff-dialog::backdrop { background: #12141666; }
-.codex-handoff-body { padding: 8px 24px 24px; overflow-y: auto; min-height: 0; }
-.codex-handoff-body > section + section { margin-top: 24px; }
-.codex-handoff-body h3, .codex-connection h3 { font-size: 14px; line-height: 22px; margin: 0 0 8px; }
-.codex-handoff-body p { font-size: 14px; line-height: 22px; color: var(--secondary); margin: 0 0 12px; }
-.codex-handoff-body .settings-error { margin: 12px 0 0; color: var(--error); }
+.codex-handoff-body { padding: 8px 24px; overflow-y: auto; min-height: 0; display: grid; gap: 16px; }
+.codex-handoff-body p { font-size: 14px; line-height: 22px; color: var(--secondary); margin: 0; }
+.codex-handoff-body .settings-error { color: var(--error); }
+.codex-handoff-body .ui-input { width: 100%; }
+.project-chat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.project-chat .ui-input { flex: 1 1 240px; min-width: 0; }
+.project-chat p { flex-basis: 100%; color: var(--secondary); font-size: 13px; }
+.codex-handoff-body .field + p { margin-top: -8px; font-size: 13px; }
+.codex-destination { display: flex; flex-wrap: wrap; gap: 4px; background: var(--surface-muted); padding: 4px; border-radius: 12px; }
+.codex-destination .button { flex: 1 1 156px; }
+.codex-destination .button[aria-pressed="true"] { color: var(--ink); background: var(--surface); }
+.codex-handoff-files { padding: 12px 16px; background: var(--surface-raised); border-radius: 12px; overflow-wrap: anywhere; user-select: text; }
+.codex-handoff-files p { margin-top: 4px; }
+.codex-handoff-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 24px 24px; }
+.codex-connection h3 { font-size: 14px; line-height: 22px; margin: 0 0 8px; }
 .codex-connection-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .settings-body .codex-connection { margin-top: 24px; }

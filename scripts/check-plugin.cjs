@@ -4,7 +4,7 @@ const { mkdtemp, mkdir, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { prepareCodexPlugin } = require('../dist-electron/codex-integration');
+const { prepareCodexPlugin, enableCodexIntegration } = require('../dist-electron/codex-integration');
 (async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'callme-plugin-install-'));
   const home = path.join(root, 'isolated-codex'); await mkdir(home);
@@ -20,11 +20,12 @@ const { prepareCodexPlugin } = require('../dist-electron/codex-integration');
     if (result.status !== 0) throw new Error(args.slice(0, 3).join(' ') + ': ' + result.stderr + result.stdout + (result.error?.message || ''));
     return result.stdout;
   };
-  const registered = run(['plugin','marketplace','add',(path.extname(marketplace) === '.json' ? path.dirname(marketplace) : marketplace),'--json']);
+  const registered = run(['plugin','marketplace','add',path.resolve(marketplace, '../../..'),'--json']);
   const available = run(['plugin','list','--json']);
 
   const installed = run(['plugin','add','callme@callme-local','--json']);
   assert(installed.includes('callme'));
+  await enableCodexIntegration(root);
   const child = spawn(executable, ['app-server','--listen','stdio://'], { env, cwd: root, windowsHide: true, stdio: ['pipe','pipe','pipe'] });
   let buffer = ''; const pending = new Map(); let serial = 0;
   child.stdout.setEncoding('utf8'); child.stdout.on('data', data => {

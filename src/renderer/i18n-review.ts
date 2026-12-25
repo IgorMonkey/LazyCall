@@ -1,0 +1,21 @@
+export const reviewEnglish = {
+  "Экспорт встречи": "Export meeting",
+  "Встреча сохранена в Markdown.": "Meeting saved as Markdown.",
+  "Сохранить расшифровку, заметки, итоги и переписку в Markdown": "Save the transcript, notes, results and chat as Markdown",
+  "Откройте Codex, проверьте запрос и отправьте его сами.": "Check the prompt in Codex and send it when ready.",
+  "Задача сохранена в task.md. LazyCall можно закрыть.": "Your task is saved in task.md. You can close LazyCall.",
+  "Для текущего чата скопируйте задачу и вставьте её в чат. «Открыть в Codex» создаст черновик в отдельной папке с task.md.": "For an existing chat, copy the task and paste it there. Open in Codex prepares a draft in a separate folder with task.md.",
+  "Правки задачи хранятся в этом окне. Чтобы оставить копию, сохраните Markdown.": "Task edits stay in this window. Save as Markdown to keep a copy.",
+  "Ищем решения, задачи и открытые вопросы в расшифровке.": "Looking for decisions, tasks and open questions in the transcript.",
+  "Не удалось остановить разбор.": "Could not stop the review.",
+  "Расшифровка исправлена. Проверьте отмеченные пункты перед подтверждением.": "The transcript changed. Check the flagged items before confirming.",
+  "Выберите пункты для задачи. Нажмите на время, чтобы свериться с разговором.": "Select items for your task. Click a timestamp to check the conversation.",
+  "Помощник заново прочитает расшифровку и добавит новые пункты. Подтверждённые сохранятся.": "The assistant will review the transcript again and add new items. Confirmed items will be kept.",
+  "Снять выбор": "Clear selection",
+  "Выбрать все": "Select all",
+  "Отклонено: {count}": "Rejected: {count}",
+  "Добавить пункт": "Add item",
+  "реплик: {count}": "{count} messages",
+  "Подтверждённые решения и задачи войдут в контекст проекта.": "Confirmed decisions and tasks will be used as project context.",
+  "Подтвердить и подготовить задачу": "Confirm and prepare task"
+};

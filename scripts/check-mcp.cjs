@@ -4,7 +4,7 @@ const { tmpdir } = require("node:os");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { integrationStatus, prepareCodexPlugin, disableCodexIntegration } = require("../dist-electron/codex-integration.js");
+const { integrationStatus, prepareCodexPlugin, enableCodexIntegration, disableCodexIntegration } = require("../dist-electron/codex-integration.js");
 const { ProjectStore } = require("../dist-electron/project-store.js");
 
 function client(child) {
@@ -31,6 +31,7 @@ function client(child) {
     assert.equal((await ask(1, "ping")).error.code, -32001);
     const link = await prepareCodexPlugin(root, electron, entry);
     assert(link.includes("marketplacePath="));
+    await enableCodexIntegration(root);
     assert.deepEqual(await integrationStatus(root), { enabled: true, prepared: true });
     assert.equal((await ask(2, "initialize", {})).result.serverInfo.name, "callme");
     const tools = await ask(3, "tools/list"); assert.equal(tools.result.tools.length, 4);

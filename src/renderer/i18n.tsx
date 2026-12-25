@@ -1,6 +1,8 @@
 import { folderCatalog } from "./folder-catalog";
 import { captureEnglish } from "./capture-labels";
 import { handoffEnglish } from "./i18n-handoff";
+import { resultsEnglish } from "./i18n-results";
+import { reviewEnglish } from "./i18n-review";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppSettings } from "../shared";
 import { storageCatalog } from "./storage-catalog";
@@ -31,6 +33,8 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
   },
   en: {
     ...captureEnglish,
+    ...resultsEnglish,
+    ...reviewEnglish,
     "Модель речи": "Speech model",
     "Large v3 Turbo Q5_0 (встроена)": "Large v3 Turbo Q5_0 (bundled)",
     "Обе модели Whisper распознают русскую и английскую речь офлайн. Модель помощника не изменится. Встроенная занимает 574 МБ.": "Both Whisper models transcribe Russian and English offline. This choice does not change the assistant. The bundled model takes 574 MB.",
@@ -51,7 +55,9 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "Файл Base недоступен. Используется встроенная модель.": "The Base file is unavailable. Using the bundled model.",
     "Файл Base недоступен. Выберите встроенную модель и сохраните настройки.": "The Base file is unavailable. Select the bundled model and save settings.",
     "Показать весь ответ": "Show full answer", "Ответ готов": "Answer ready",
-    "Перейти к вводу": "Skip to composer", "Лента встречи": "Meeting timeline", "В ленте": "In timeline", "Классический": "Classic", "Сбоку": "On the side",
+    "Перейти к вводу": "Skip to composer", "Лента встречи": "Meeting timeline",
+    "Ответы в ленте": "Inline replies", "Две панели": "Split view", "Ответ сбоку": "Reply sidebar",
+    "Свернуть помощника": "Collapse assistant", "Развернуть помощника": "Expand assistant",
     "С прошлых встреч": "From previous meetings",
     "Загружаем итоги прошлых встреч…": "Loading past meeting results…",
     "Не удалось загрузить прошлые итоги. Можно начать встречу без них.": "Could not load previous results. You can still start a meeting.",
@@ -199,7 +205,7 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "Проверьте текст перед копированием или сохранением.": "Review the text before copying or saving.",
     "Отображение помощника": "Assistant layout",
     "Ответы появляются под репликами в ленте.": "Replies appear below the transcript lines.",
-    "Новый ответ рядом, предыдущие в ленте.": "Latest reply beside the timeline, earlier replies inline.",
+    "Последний ответ открывается в отдельной карточке, предыдущие остаются в ленте.": "The latest reply opens in a separate card. Earlier replies stay in the timeline.",
     "У заметок и вопросов отдельные поля ввода.": "Notes and questions have separate input fields.",
     "Здесь появится ответ на ваш вопрос или подсказка к реплике.": "Answers to your questions and suggested replies will appear here.",
     "Не удалось загрузить настройки.": "Could not load settings.",

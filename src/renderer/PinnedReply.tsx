@@ -29,7 +29,7 @@ export function PinnedReply({ reveal, message, question, line, time, onJump, onR
   const [expanded, setExpanded] = useState(true);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggleLabel = expanded ? t("Свернуть помощника") : t("Развернуть помощника");
   const source = message?.replyToLine ?? line;
   const stamp = source ? time(source.startMs) : "";
   const highlight = expanded && (hover || focus);
@@ -38,17 +38,18 @@ export function PinnedReply({ reveal, message, question, line, time, onJump, onR
   useLayoutEffect(() => { if (rail.current) rail.current.scrollTop = 0; }, [message?.id]);
   useLayoutEffect(() => {
     if (!highlight || !line) return;
-    const target = toggle.current?.closest("main")?.querySelector(`[data-line-id="${CSS.escape(line.id)}"]`);
+    const target = rail.current?.closest("main")?.querySelector(`[data-line-id="${CSS.escape(line.id)}"]`);
     target?.classList.add("quote-target");
     return () => { target?.classList.remove("quote-target"); };
   }, [line?.id, highlight]);
-  return <aside ref={rail} className="pinned-rail" aria-label={t("assistant")}>
+  return <aside ref={rail} className="pinned-rail" aria-labelledby="pinned-title">
     <div className="pinned-card">
       <div className="pinned-heading">
-        <Button ref={toggle} id="pinned-toggle" className="pinned-toggle" variant="quiet" icon="assistant"
-          aria-expanded={expanded} aria-controls="pinned-answer" onClick={() => setExpanded(!expanded)}>
-          {t("assistant")}<time>{stamp}</time><Icon name="chevron" />
-        </Button>
+        <h2 id="pinned-title"><Icon name="assistant" />{t("assistant")}</h2>
+        {!expanded && stamp && <time>{stamp}</time>}
+        <IconButton id="pinned-toggle" className="pinned-toggle" icon="chevron" size="small"
+          title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls="pinned-answer"
+          onClick={() => setExpanded(!expanded)} />
         <IconButton className="return-reply" icon="timeline" size="small" title={t("Вернуть в ленту")} aria-label={t("Вернуть в ленту")} onClick={onReturn} />
       </div>
       <div id="pinned-answer" className="pinned-fold" inert={!expanded}>

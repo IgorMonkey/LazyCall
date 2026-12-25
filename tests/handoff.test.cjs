@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtemp, readFile, readdir, rm } = require('node:fs/promises');
+const { mkdtemp } = require('./temporary.cjs');
+const { readFile, readdir, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createCodexHandoff } = require('../dist-electron/handoff');
@@ -18,10 +19,14 @@ test('Codex draft URL carries owned bundle path, with complete recording data in
     results: { sessionId: 'f2ac50b5-b5b9-48e5-9471-c29dd5af3b48', revision: 1, items: [{ id: '21df10f1-ddd6-4de3-83df-ced8674fd271', type: 'task', text: 'PRIVATE_TASK', evidenceIds: [lineId], status: 'draft', author: 'assistant', assignee: '', dueDate: '' }] },
     project: null, context: 'docs/brief.md\nPRIVATE_CONTEXT_TAIL'
   };
-  const url = new URL(await createCodexHandoff(root, snapshot));
+  const request = { sessionId: snapshot.meeting.id, destination: 'new', locale: 'ru', title: 'Права доступа / CON: <> ..\\проверка' };
+  let url;
+  const launch = async value => { url = new URL(value); };
+  await createCodexHandoff(root, snapshot, request, launch, assert.fail);
   assert.equal(url.protocol, 'codex:'); assert.equal(url.hostname, 'new');
   const directory = url.searchParams.get('path');
   assert.equal(path.dirname(directory), path.join(root, 'handoffs'));
+  assert.match(path.basename(directory), /^Встреча — Права доступа CON проверка/);
   assert.ok(url.searchParams.get('prompt').includes('meeting.md'));
   assert.ok(url.href.length < 2000);
   assert.ok(!url.href.includes('PRIVATE_'));
@@ -29,8 +34,14 @@ test('Codex draft URL carries owned bundle path, with complete recording data in
   const body = await readFile(path.join(directory, 'meeting.md'), 'utf8');
   for (const value of ['PRIVATE_NOTE', 'PRIVATE_TRANSCRIPT', 'PRIVATE_SYNOPSIS', 'PRIVATE_TASK', lineId]) assert.ok(body.includes(value), value);
   assert.ok((await readFile(path.join(directory, 'context.md'), 'utf8')).includes('PRIVATE_CONTEXT_TAIL'));
-  const second = new URL(await createCodexHandoff(root, snapshot));
-  assert.notEqual(second.searchParams.get('path'), directory);
+  let copied;
+  const second = await createCodexHandoff(root, snapshot, { ...request, destination: 'existing' }, assert.fail, text => { copied = text; });
+  assert.notEqual(second.directory, directory);
+  assert.equal(copied, second.prompt);
+  assert(copied.includes(second.directory) && copied.includes('context.md') && !copied.includes('PRIVATE_'));
+  const previous = await readdir(path.dirname(directory));
+  await assert.rejects(() => createCodexHandoff(root, snapshot, request, async () => { throw Error('app unavailable'); }, assert.fail), /unavailable/);
+  assert.deepEqual(await readdir(path.dirname(directory)), previous, 'A failed launch must not leave new meeting copies behind');
 });
 
 test('same-day titles use explicit goals, never note-derived names from history', async t => {

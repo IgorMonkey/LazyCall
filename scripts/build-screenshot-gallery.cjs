@@ -46,9 +46,9 @@ const showcaseChecks = [
 
 // Compare the same conversation across all layouts before changing language or theme.
 const layouts = [
-  ['main', 'В ленте', 'In timeline'],
-  ['pinned', 'Сбоку', 'On the side'],
-  ['split', 'Классический', 'Classic']
+  ['main', 'Ответы в ленте', 'Inline replies'],
+  ['pinned', 'Ответ сбоку', 'Reply sidebar'],
+  ['split', 'Две панели', 'Split view']
 ];
 const comparisons = [
   ['ru-dark', 'Русский — тёмная тема'], ['ru-light', 'Русский — светлая тема'],
@@ -59,10 +59,10 @@ const comparisons = [
 
 const screens = [
   ...comparisons,
-  ['side-waiting-ru.png', 'On the side', 'Ожидание ответа'],
-  ['side-error-ru.png', 'On the side', 'Ошибка помощника'],
-  ['side-paused-ru.png', 'On the side', 'Запись на паузе'],
-  ['side-narrow-en.png', 'On the side', 'Narrow window'],
+  ['side-waiting-ru.png', 'Reply sidebar', 'Ожидание ответа'],
+  ['side-error-ru.png', 'Reply sidebar', 'Ошибка помощника'],
+  ['side-paused-ru.png', 'Reply sidebar', 'Запись на паузе'],
+  ['side-narrow-en.png', 'Reply sidebar', 'Narrow window'],
   ['callme-idle.png', 'Idle', 'Idle meeting screen'],
   ['callme-small.png', 'Idle', 'Meeting window selected at minimum size'],
   ['callme-live.png', 'Live', 'Live recording'],
@@ -75,7 +75,7 @@ const screens = [
   ['readme-context-en-dark.png', 'README context', 'English dark synthetic project folder and overview'],
   ['readme-context-ru-light.png', 'README context', 'Russian light synthetic project folder and overview'],
   ['readme-context-ru-dark.png', 'README context', 'Russian dark synthetic project folder and overview'],
-  ['assistant-live-target-v8.png', 'Live', 'Classic layout with a question ready for a suggestion'],
+  ['assistant-live-target-v8.png', 'Live', 'Split view with a question ready for a suggestion'],
   ['assistant-project-reading.png', 'Assistant streaming', 'Assistant reads connected project context'],
   ['results-noauth-dark-904.png', 'Assistant disconnected', 'Assistant unavailable until Codex sign-in'],
   ['callme-materials-small.png', 'Materials', 'Meeting goal and screen at minimum size'],
@@ -101,6 +101,8 @@ const screens = [
     ['readme-task-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Черновик задачи' : 'Task draft'],
     ['readme-handoff-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Задача и запрос для Codex' : 'Task and Codex prompt']
   ])),
+  ['review-generating.png', 'After the meeting', 'Preparing results'],
+  ['codex-existing-en-light.png', 'Handoff', 'Continue in a project chat'],
   ['codex-handoff-dark.png', 'Handoff', 'Codex desktop handoff options'],
   ['assistant-results-v7.png', 'Outcomes', 'Generated decisions, tasks, and questions'],
   ['results-generated-dark-904.png', 'Outcomes', 'Draft decision at minimum width'],
@@ -249,8 +251,8 @@ figcaption{margin-top:auto;padding:10px 14px;font-weight:650}small{display:block
 <body><main>
 <h1>LazyCall — UI gallery</h1>
 <small>${manifest.length} screenshots · ${showcaseOnly ? 'README refresh' : 'Full refresh'} · <time datetime="${generatedAt}">${generatedAt.slice(0, 16).replace('T', ' ')} UTC</time></small>
-<p lang="ru">Сравните три режима на примере одной встречи. В режимах «В ленте» и «Сбоку» у вопросов и заметок одно поле ввода, в классическом — два. Нажмите на снимок, чтобы увеличить.</p>
-<p>Compare the same meeting in three layouts. “In timeline” and “On the side” share one input for questions and notes. Classic keeps them separate. Open a screenshot for full size.</p>
+<p lang="ru">Сравните три режима на примере одной встречи. В режимах «Ответы в ленте» и «Ответ сбоку» у вопросов и заметок одно поле ввода, в режиме «Две панели» — два. Нажмите на снимок, чтобы увеличить.</p>
+<p>Compare the same meeting in three layouts. “Inline replies” and “Reply sidebar” share one input for questions and notes. Split view keeps them separate. Open a screenshot for full size.</p>
 <p>All captures use synthetic fixtures. No real meetings, repositories, accounts or provider responses are shown.</p>
 ${sections.join('\n')}
 </main></body></html>`;

@@ -6,29 +6,29 @@ These screenshots from a source build show a fictional team's follow-up meeting 
 
 ## Returning to a project
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=9913fb8d9bcb"><img src="screenshots/readme-recap-en-light.png?v=919697c47285" alt="Previous project results with the source quote expanded" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=680a09ce3e80"><img src="screenshots/readme-recap-en-light.png?v=6d0353e237ee" alt="Previous project results with the source quote expanded" width="960"></picture>
 
 ## Compare assistant layouts
 
 Choose a layout from the meeting header or under **Settings → Appearance**. LazyCall remembers your choice on this device. The [layout guidelines](UI_GUIDELINES.md) cover scrolling and interaction.
 
-### In timeline
+### Inline replies
 
 Read each suggestion below the question it answers. Use the same input for questions and notes.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=5bb12dacfa08"><img src="screenshots/readme-main-en-light.png?v=8e3506c5888d" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=a5aae72fc03e"><img src="screenshots/readme-main-en-light.png?v=7a33f1ee4570" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
 
-### On the side
+### Reply sidebar
 
 The latest reply appears beside the transcript. Select its quote to return to the original line. Questions and notes still share one input.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=afed6cda9a63"><img src="screenshots/readme-pinned-en-light.png?v=6cf478f9b5c8" alt="Assistant reply next to its source message" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=0ef63300a594"><img src="screenshots/readme-pinned-en-light.png?v=242c479a4d85" alt="Assistant reply next to its source message" width="960"></picture>
 
-### Classic
+### Split view
 
 The transcript and assistant scroll independently, with a notes field on the left and a question field on the right.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=65dba9a537bd"><img src="screenshots/readme-split-en-light.png?v=542510d12af9" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=692a8e77c30b"><img src="screenshots/readme-split-en-light.png?v=3ed59222f9fe" alt="The same conversation in two panes" width="960"></picture>
 
 ## Project context
 
@@ -36,15 +36,15 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 ## Meeting outcomes
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=cb980a3a1389"><img src="screenshots/readme-results-en-light.png?v=55d4b21486fb" alt="Synthetic English decision, task, and open question" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=407daf873249"><img src="screenshots/readme-results-en-light.png?v=346295d7db78" alt="Synthetic English decision, task, and open question" width="960"></picture>
 
 ### Choosing agreements after the meeting
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-en-dark.png?v=027d3160de19"><img src="screenshots/readme-review-en-light.png?v=a1de5b36550c" alt="Choosing agreements after the meeting" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-en-dark.png?v=9102aebf3c78"><img src="screenshots/readme-review-en-light.png?v=7a0b821a5513" alt="Choosing agreements after the meeting" width="960"></picture>
 
 ### Task draft for a chat or tracker
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-en-dark.png?v=ca6fd2d2e78c"><img src="screenshots/readme-task-en-light.png?v=b5ca94145a66" alt="Task draft for a chat or tracker" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-en-dark.png?v=b884eca69957"><img src="screenshots/readme-task-en-light.png?v=cdf73048b9ee" alt="Task draft for a chat or tracker" width="960"></picture>
 
 ## Compact window
 
@@ -58,7 +58,7 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 ### Storage used by journals and captured frames
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-en-dark.png?v=58cc538f06d6"><img src="screenshots/gallery-storage-en-light.png?v=30a4ce7d2505" alt="Storage used by journals and captured frames" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-en-dark.png?v=a5b4c4d6e654"><img src="screenshots/gallery-storage-en-light.png?v=3d1e7bc49c29" alt="Storage used by journals and captured frames" width="960"></picture>
 
 ### Optional weekly report with a synthetic example. Nothing is sent.
 
@@ -66,13 +66,13 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 ## Onboarding
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=8dcc956a996a"><img src="screenshots/readme-onboarding-en-light.png?v=ea35c61595dc" alt="English onboarding, step three" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=66485a93f54a"><img src="screenshots/readme-onboarding-en-light.png?v=c0f1aa92f0f2" alt="English onboarding, step three" width="560"></picture>
 
 ### Recovery and support
 
 [Speech model settings](screenshots/gallery-speech-en-dark.png?v=e3c466dd990d) and [offline model guide](SPEECH_MODELS.md)
 
-[Check audio sources](screenshots/capture-recovery-en-dark.png?v=db200c1c0b01) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=5fa1b9289f19) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=2f5364ebf74c) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=34ccb1af9978)
+[Check audio sources](screenshots/capture-recovery-en-dark.png?v=43a1ff7ac442) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=a50dbba55253) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=9812695e2c84) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=34ccb1af9978)
 
 <details>
 <summary>Fixture coverage and regeneration</summary>

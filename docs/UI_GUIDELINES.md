@@ -95,7 +95,7 @@ to checking a source next to a follow-up.
 - Like [meeting preparation in Outlook](https://support.microsoft.com/en-us/outlook/prepare-for-your-meeting-with-copilot?preview=true),
   surface previous context before a repeat call. LazyCall shows items the user confirmed
   and lets them inspect the original quote in place.
-- In Classic the panes share grid rows for their headings, histories, field labels,
+- In Split view the panes share grid rows for their headings, histories, field labels,
   text areas and actions. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.
 - Dialog titles and footer actions stay visible while body content scrolls.
@@ -108,11 +108,11 @@ one row when space allows. On narrow screens the levels sit below the window nam
 Reveal the speaker action on hover or keyboard focus. Use the same names in
 [meeting controls](https://support.microsoft.com/en-us/teams/meetings/customize-your-meeting-view-in-microsoft-teams)
 and Appearance. Show the [selected value](https://fluent2.microsoft.design/components/web/react/core/dropdown/usage)
-when space allows. In timeline and On the side share one composer. When a new
+when space allows. Inline replies and Reply sidebar share one composer. When a new
 answer starts, return the previous answer to its source. Preserve the active
 draft and keyboard focus. On narrow screens the card sits above the composer.
 Choosing a layout never requests a suggestion. Show the search scope when retrying
-a web request. Classic keeps separate notes and questions.
+a web request. Split view keeps separate notes and questions.
 
 In Appearance, show the three layouts as labeled, static previews. Use the
 accent for the answer and show one or two input fields. Reserve
@@ -196,3 +196,11 @@ Run `node scripts/check-assistant-ui.cjs --spacing` for control and paired-pane
 geometry, `--workspace-review` for responsive screenshots and state checks, and
 `--transcript-follow` for independent scrolling behavior. The screenshot gallery
 also covers settings, materials, projects, outcomes, onboarding and the compact window.
+
+## Reviewing a saved meeting
+
+Keep the summary, source messages and editor in one place. [Teams recap](https://support.microsoft.com/en-us/teams/meetings/recap-in-microsoft-teams) groups the meeting record with follow-up work. [Otter export](https://help.otter.ai/hc/en-us/articles/39503855767191-Export-Summary) and [summary regeneration](https://help.otter.ai/hc/en-us/articles/25846455610263-Regenerate-the-summary) serve different needs. In LazyCall, export saves the full meeting locally. Regeneration requests another assistant pass over the transcript.
+
+Use [batch selection](https://carbondesignsystem.com/components/data-table/usage/) for long lists. Only explicit confirmation changes project memory. Keep corrected sources out of bulk selection and show notes separately. While the assistant works, keep existing results readable and show placeholders only on the first pass.
+
+Use the [documented Codex links](https://learn.chatgpt.com/docs/reference/commands?shortcut-platform=windows&surface=web#local-plugin). An existing chat requires its local thread ID. Opening a plugin page does not confirm installation. Always offer a path without a plugin.

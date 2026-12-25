@@ -1,6 +1,7 @@
 // Actual Electron IPC workflow using owned fixture data. It neither authenticates nor opens Codex.
 const { _electron: electron } = require('playwright');
-const { mkdtemp, mkdir, writeFile, readFile, readdir } = require('node:fs/promises');
+const { mkdtemp } = require('../tests/temporary.cjs');
+const { mkdir, writeFile, readFile, readdir } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -34,7 +35,8 @@ const rejected = async task => {
     const page = await instance.firstWindow();
     await page.getByRole('heading', { name: 'LazyCall', exact: true }).waitFor();
     await page.waitForFunction(async () => (await window.callme.agentStatus()).state === 'ready');
-    await instance.evaluate(({ dialog, shell }, folder) => {
+    await instance.evaluate(({ app, dialog, shell }, folder) => {
+      app.getApplicationNameForProtocol = () => 'Codex';
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
       shell.openExternal = async url => { global.__workflowCodexUrl = url; };
     }, source);
@@ -91,7 +93,9 @@ const rejected = async task => {
     assert.equal(lastStart.params.model, 'fixture-model');
     assert.equal(lastStart.params.config.model_reasoning_effort, 'high');
 
-    await page.evaluate(() => window.callme.continueInCodex());
+    const transfer = id => page.evaluate(sessionId => window.callme.continueInCodex({ sessionId, destination: 'new', title: 'Search review', locale: 'en' }), id);
+    assert(await rejected(() => transfer('other-session')), 'A stale dialog must not transfer the current meeting');
+    await transfer(lineId);
     const url = await instance.evaluate(() => global.__workflowCodexUrl);
     assert.equal(typeof url, 'string');
     const handoff = new URL(url);
@@ -128,7 +132,8 @@ const rejected = async task => {
     assert.equal(taskUrl.hostname, 'new');
     assert.deepEqual([...taskUrl.searchParams.keys()].sort(), ['path', 'prompt']);
     assert(taskUrl.searchParams.get('prompt').includes('task.md'));
-    assert(!decodeURIComponent(taskUrl.href).includes('FIXTURE_'));
+    assert(path.basename(taskDirectory).includes('FIXTURE_TASK_TITLE'));
+    assert(!decodeURIComponent(taskUrl.href).includes('FIXTURE_REVIEWED_ONLY'));
     assert.equal(path.dirname(taskDirectory), path.dirname(handoffDirectory));
     assert.deepEqual(await readdir(taskDirectory), ['task.md']);
     assert.equal(await readFile(path.join(taskDirectory, 'task.md'), 'utf8'), task);
