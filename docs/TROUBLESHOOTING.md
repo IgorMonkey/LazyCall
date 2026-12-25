@@ -9,7 +9,7 @@ This guide covers common first-run problems in LazyCall. The exact wording may v
 3. If you want reply drafts, check the selected assistant separately. Recording and local transcription work without a provider.
 4. Keep LazyCall and Windows up to date, and use the project's supported Windows x64 release.
 
-### Optional audio check in source builds
+### Optional audio check
 
 1. Select the USB input and the call window. Open **Check audio** and start the check. Speak while playback is quiet. Only the microphone should respond.
 2. With headphones on, play speech through the default Windows output and stay quiet. Look for activity on system audio. Other apps using that output may also register.
@@ -65,7 +65,7 @@ If a component download fails, retry on a stable network. Do not publish install
 
 ## Codex CLI is not found
 
-The 0.4.0 download uses Codex. The separate text API in source builds does not need the Codex CLI.
+The separate text API does not need the Codex CLI.
 
 1. Install the official Codex CLI using its official instructions.
 2. In LazyCall's assistant settings, try connecting again.
@@ -83,7 +83,7 @@ LazyCall checks known executable locations; it does not recursively search every
 
 Do not post access tokens, authentication codes, browser cookies, credential files, or screenshots that expose account details in a public issue. Never send these to a contributor or maintainer.
 
-## The text API fails in a source build
+## The text API fails
 
 - **API configured** means local settings are ready. A manual request is the first check against the server and may incur charges. Use synthetic text.
 - In **Settings → Assistant**, check the base URL and exact model ID. LazyCall adds `/chat/completions`. Include the service path only once. Use HTTPS for a remote service. For a local server, check its port and whether it is running.
@@ -91,7 +91,7 @@ Do not post access tokens, authentication codes, browser cookies, credential fil
 - If an answer stops early, check the [required streaming format](PROVIDER_CONTRACT.md). Unsupported output, a lost connection or a timeout leaves an incomplete answer. LazyCall will not retry a paid request or switch providers automatically.
 - To include project files or screen context, explicitly select Codex and review its permissions. The API accepts only the manual request and current transcript text.
 
-## Meeting storage or the weekly report looks wrong in a source build
+## Meeting storage or the weekly report looks wrong
 
 Refresh **Settings → Data** to recalculate journal and frame sizes. An incomplete total excludes folders LazyCall could not check. For a blocked deletion, finish recording, wait for pending work and switch away from that meeting. If deletion was partial, [check the meeting folder](PRIVACY.md) before retrying.
 

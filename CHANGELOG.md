@@ -1,11 +1,12 @@
 # LazyCall changelog
 
-## 0.5.0 — meeting review and model choice (release candidate)
+## 0.5.0 — meeting review and model choice
 
 - Prepare a new or returning project and follow the conversation in the timeline, with the latest answer alongside it, or in Classic. Switch layouts without losing drafts.
 - Review decisions, tasks and questions against their source lines. Edit a task and its title before copying, saving Markdown or opening a supported destination.
 - Choose Codex or a text-only OpenAI-compatible API independently of task export. API requests are manual. Only the local test server has been verified.
 - Inspect storage and remove individual closed meetings. Preview optional weekly usage flags locally. Reporting is off by default and has no network delivery.
+- Updated the build dependencies tar and minimatch and the semver parser used by the updater.
 - Existing Codex settings and meeting journals remain readable. No migration or online account is required for local transcription.
 
 ## 0.4.0 — search saved meetings

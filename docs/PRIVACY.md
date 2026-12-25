@@ -11,12 +11,12 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 | Selected screen | With Codex, selected frames are saved locally and can be sent when screen context is enabled. The text API receives no frames. |
 | Codex project overview and questions | Requests can include the transcript, notes, previous answers, project context, documents and excerpts from the selected repository. |
 | Codex web search | Enabled for an individual request and governed by the provider's policy. |
-| Text API in source builds | A manual request sends the question and relevant text from the current transcript to the selected server. A summary can include the whole transcript up to the request limit. No automatic requests, notes, prior chats, project files, screen frames or search tools. |
-| [Weekly report](WEEKLY_REPORT.md) in packaged source builds | Off by default. Local preview only. No destination, uploads or delivery history. |
-| Reviewed task in source builds | Copy the title alone or the reviewed title and description. Save Markdown writes that same task to the file you choose. The suggested title can include the project name and the first line of the meeting goal. Notes require explicit selection. Opening the preview leaves the clipboard unchanged. |
-| Task only in Codex (source builds) | Opening a reviewed draft creates `%APPDATA%\CallMe\handoffs\task-…\task.md`. The desktop link contains the folder path and a fixed instruction. The draft stays on disk after opening. Delete this folder when finished. LazyCall does not press Send or rename a chat. |
-| Audio check (source builds) | Start explicitly after selecting the window. Video stops immediately. Both audio meters run locally for up to ten seconds without saving frames, audio, transcripts or a meeting. Nothing goes to the assistant. |
-| Folder checks (source builds) | Local folder identity, Git HEAD and fingerprints of inspected files help detect changes. Pause code to exclude the folder, its overview and folder copies from new meeting requests and handoffs. Separately attached documents and previously sent content remain. MCP has its own access setting. |
+| Text API | A manual request sends the question and relevant text from the current transcript to the selected server. A summary can include the whole transcript up to the request limit. No automatic requests, notes, prior chats, project files, screen frames or search tools. |
+| [Weekly report](WEEKLY_REPORT.md) in the installed app | Off by default. Local preview only. No destination, uploads or delivery history. |
+| Reviewed task | Copy the title alone or the reviewed title and description. Save Markdown writes that same task to the file you choose. The suggested title can include the project name and the first line of the meeting goal. Notes require explicit selection. Opening the preview leaves the clipboard unchanged. |
+| Task only in Codex | Opening a reviewed draft creates `%APPDATA%\CallMe\handoffs\task-…\task.md`. The desktop link contains the folder path and a fixed instruction. The draft stays on disk after opening. Delete this folder when finished. LazyCall does not press Send or rename a chat. |
+| Audio check | Start explicitly after selecting the window. Video stops immediately. Both audio meters run locally for up to ten seconds without saving frames, audio, transcripts or a meeting. Nothing goes to the assistant. |
+| Folder checks | Local folder identity, Git HEAD and fingerprints of inspected files help detect changes. Pause code to exclude the folder, its overview and folder copies from new meeting requests and handoffs. Separately attached documents and previously sent content remain. MCP has its own access setting. |
 | Full export and full Codex handoff | These separate actions create local files that can include the transcript, notes and results. A new Codex chat also receives selected project materials in a separate folder. Review those files before sending. |
 | MCP integration | Enabled separately; gives a client bounded read-only access to saved meetings and projects. |
 | Installation and updates | Program files are downloaded from release and supplier sources; meeting text is not required for this. |
@@ -29,7 +29,7 @@ Each AI service has its own limits and policies for request processing and reten
 
 Use synthetic data in public screenshots and tests. Report suspected leaks through [SECURITY.md](../SECURITY.md).
 
-## Text API credentials in source builds
+## Text API credentials
 
 In **Settings → Assistant**, check the complete destination and separate API charges before saving. Saving checks local configuration only. A server running on this computer may forward data elsewhere. Use only a server you trust. Remote endpoints require HTTPS and their own key. Enter it in **API key**. Keep it out of the URL and meeting content.
 
@@ -43,7 +43,7 @@ Select the original address, choose **Remove key** and confirm **Remove now**. T
 
 Deleting one meeting leaves this weekly record unchanged. To erase it, clear the checkbox and save. No data goes to a receiver, the updater or diagnostics. See [weekly report scope and retention](WEEKLY_REPORT.md).
 
-## Deleting a saved meeting (source builds)
+## Deleting a saved meeting
 
 **Settings → Data** shows the file sizes of local meeting journals and selected frames. Refresh to recalculate. A warning means the total excludes folders LazyCall could not check.
 
