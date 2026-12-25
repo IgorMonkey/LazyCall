@@ -1,13 +1,14 @@
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { captureInterruptions } from "./shared";
 import { validateResults } from "./results";
 import { correctTranscript, invalidateTranscriptResults } from "./transcript";
 import type { AssistantMessage, MeetingResults, MeetingSnapshot, MeetingSummary, ProjectRecap, ProjectRecapItem, TranscriptLine } from "./shared";
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export interface JournalEvent { schemaVersion: number; seq: number; recordedAtUtc: string; type: string; payload: unknown }
-export interface JournalContents { events: JournalEvent[]; validBytes: number; needsNewline: boolean }
+export interface JournalContents { events: JournalEvent[]; validBytes: number; size: number; needsNewline: boolean }
 
 export async function sessionPath(root: string, id: string): Promise<string> {
   if (!UUID_PATTERN.test(id)) throw new Error("Некорректный идентификатор встречи");
@@ -31,17 +32,17 @@ export async function readJournal(file: string): Promise<JournalContents> {
     let row: JournalEvent;
     try { row = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(offset, end))); }
     catch {
-      if (newline < 0) return { events, validBytes: offset, needsNewline: false };
+      if (newline < 0) return { events, validBytes: offset, size: bytes.length, needsNewline: false };
       throw new Error(`Повреждён журнал встречи: строка ${events.length + 1}`);
     }
     if (row?.schemaVersion !== 1 || !Number.isSafeInteger(row.seq) || row.seq !== events.length + 1 || typeof row.type !== "string" || !Number.isFinite(Date.parse(row.recordedAtUtc))) {
       throw new Error(`Некорректное событие встречи: строка ${events.length + 1}`);
     }
     events.push(row);
-    if (newline < 0) return { events, validBytes: bytes.length, needsNewline: true };
+    if (newline < 0) return { events, validBytes: bytes.length, size: bytes.length, needsNewline: true };
     offset = newline + 1;
   }
-  return { events, validBytes: bytes.length, needsNewline: false };
+  return { events, validBytes: bytes.length, size: bytes.length, needsNewline: false };
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -200,6 +201,14 @@ export class MeetingStore {
             payload.revision !== snapshot.results.revision || typeof payload.handled !== "boolean") throw new Error("Некорректная отметка в итогах встречи");
         if (payload.handled) handled.add(item.id);
         else handled.delete(item.id);
+      } else if (event.type === "capture.paused" || event.type === "capture.resumed") {
+        const reason = captureInterruptions.find(value => value === payload.reason);
+        const atMs = payload.atMs;
+        // Earlier journals and manual pauses have no interruption reason.
+        if (!reason || typeof atMs !== "number" || !Number.isSafeInteger(atMs) || atMs < 0) continue;
+        const last = snapshot.gaps?.at(-1);
+        if (event.type === "capture.paused") (snapshot.gaps ??= []).push({ reason, startMs: atMs });
+        else if (last && last.reason === reason && last.endMs === undefined) last.endMs = Math.max(last.startMs, atMs);
       } else if (event.type === "session.stopped") {
         if (typeof payload.endedAt !== "string" || !Number.isFinite(Date.parse(payload.endedAt))) throw new Error("Повреждено завершение встречи");
         snapshot.meeting.endedAt = payload.endedAt;

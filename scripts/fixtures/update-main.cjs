@@ -74,6 +74,11 @@ app.whenReady().then(async () => {
       updater.setFeedURL({ provider: "generic", url: process.env.CALLME_UPDATE_RETRY_FEED });
       await updates.check();
       report.afterRetry = updates.status;
+      if (report.scenario === "offline-retry") {
+        await updates.download();
+        report.interrupted = { status: updates.status, canInstall: updates.canInstall };
+        await updates.check();
+      }
     }
     if (process.env.CALLME_UPDATE_DOWNLOAD === "true") {
       report.beforeDownload = updates.status;

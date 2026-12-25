@@ -1,5 +1,6 @@
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react";
-import type { AssistantMessage, TranscriptLine } from "../shared";
+import type { AssistantMessage, CaptureGap, TranscriptLine } from "../shared";
+import { interruptionLabel } from "./capture-labels";
 import { useI18n } from "./i18n";
 import { LineMark, Speaker } from "./LineMark";
 import { Reply } from "./Reply";
@@ -7,6 +8,7 @@ import { Button } from "./ui";
 
 type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
   lines: TranscriptLine[];
+  gaps?: CaptureGap[];
   messages?: AssistantMessage[];
   pinnedId?: string;
   questionId?: string;
@@ -33,7 +35,7 @@ const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, 
         {line.editedAt && <span className="transcript-edited-label" title={t("Исходное распознавание сохранено")}>{t("Исправлено")}</span>}
         {phase === "done" && <Button size="compact" variant="text" className="transcript-edit-action" aria-label={t("Исправить реплику ") + stamp} disabled={blocked} onClick={() => onEdit(line)}>{t("Исправить")}</Button>}
       </div>
-      <p>{line.text}</p>
+      <p data-arrival={marking || undefined}>{line.text}</p>
     </div>
   </article>;
 });
@@ -49,8 +51,9 @@ function precedingLine(lines: TranscriptLine[], elapsed: number) {
   return lo - 1;
 }
 
-export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pinnedId, questionId, onPin, startedAt, phase, blocked, onEdit, time,
+export const TranscriptRows = memo(function TranscriptRows({ lines, gaps, messages, pinnedId, questionId, onPin, startedAt, phase, blocked, onEdit, time,
   results, onSave, onError, onOpenResults, onAddNote }: Props) {
+  const { t } = useI18n();
   const timeline = !!messages;
   // Keep the transcript elements stable while assistant tokens arrive.
   const rows = useMemo(() => lines.map(line => <Utterance key={line.id} line={line} time={time}
@@ -58,15 +61,15 @@ export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pi
     results={results} onSave={onSave} onError={onError} onOpenResults={onOpenResults} />),
     [lines, phase, blocked, onEdit, time, results, onSave, onError, onOpenResults]);
   const positions = useMemo(() => timeline ? new Map(lines.map((line, i) => [line.id, i])) : null, [lines, timeline]);
-  if (!messages?.length || !positions) return rows;
+  if (!gaps?.length && !messages?.length) return rows;
 
   const start = Date.parse(startedAt);
   const groups = new Map<number, ReactNode[]>();
-  messages.forEach((message, i) => {
+  messages?.forEach((message, i) => {
     const previous = messages[i - 1];
     // The generated instruction arrives before its reply in a separate event.
     if (message.role === "user" && message.origin === "reply") return;
-    const target = message.replyToLineId ? positions.get(message.replyToLineId) : undefined;
+    const target = message.replyToLineId ? positions?.get(message.replyToLineId) : undefined;
     const created = message.role === "assistant" && previous?.role === "user" ? previous.createdAt : message.createdAt;
     const index = target ?? (message.replyToLineId || message.kind === "summary" || !Number.isFinite(start)
       ? lines.length : precedingLine(lines, created - start));
@@ -75,6 +78,15 @@ export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pi
     group.push(<Reply key={"reply-" + message.id} inline message={message} onError={onError} onAddNote={onAddNote}
       onPin={onPin}
       corrected={target !== undefined && !!message.replyToLine && message.replyToLine.text !== lines[target].text} />);
+    groups.set(index, group);
+  });
+  gaps?.forEach((gap, i) => {
+    const index = precedingLine(lines, gap.startMs);
+    const group = groups.get(index) ?? [];
+    group.push(<div className="capture-gap" key={"gap-" + i}>
+      <time>{time(gap.startMs)}{gap.endMs !== undefined && "–" + time(gap.endMs)}</time>
+      <strong>{t("Пропуск в записи")}</strong><span>{t(interruptionLabel[gap.reason])}</span>
+    </div>);
     groups.set(index, group);
   });
   const feed: ReactNode[] = [...(groups.get(-1) ?? [])];

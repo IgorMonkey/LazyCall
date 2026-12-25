@@ -2,6 +2,12 @@
 
 This guide covers common first-run problems in LazyCall. The exact wording may vary by Windows version and device. LazyCall is an experimental Windows x64 application; these steps do not guarantee every device or meeting app will work.
 
+## Recovery and support in source builds after 0.5.0
+
+- When recording pauses unexpectedly, [check the affected source and resume](CAPTURE_RECOVERY.md). A gap marks the interruption. If a phrase waits for at least 12 seconds, the timer under the meters shows the age of the oldest unprocessed chunk, including active inference. It clears when recognition catches up.
+- After a crash, choose **Open recording** to read the saved part. Recording stays off. Close the reminder to defer it until restart or choose **Dismiss** to remove the reminder. Starting another recording replaces the reminder. Earlier sessions remain in **Meetings**. Unsaved words or edits may be missing.
+- Open **Settings → Data → Support diagnostics → Preview report**. Review the exact JSON, then choose **Copy report** to share it yourself. Hide and reopen to refresh. The preview excludes raw logs, transcripts, device names, personal paths, endpoints and credentials. Do not attach your data directory.
+
 ## Before a call
 
 1. Open LazyCall and make a short test recording before an important meeting.

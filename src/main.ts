@@ -1,4 +1,5 @@
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, session, shell, clipboard, nativeTheme, safeStorage } from "electron";
+import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, session, shell, clipboard, nativeTheme, safeStorage, powerMonitor } from "electron";
+import { captureInterruptions, type CaptureInterruption, type CaptureGap } from "./shared";
 import path from "node:path";
 import { mkdir, open, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -26,6 +27,8 @@ import { branchFingerprint, inspectFolder, type LinkedFolder } from "./repositor
 import { Updates, hasReleaseFeed } from "./updates";
 import { runtimeIdentity } from "./app-identity";
 import { WeeklyReport, weeklyAvailable } from "./weekly-report";
+import { supportReport } from "./diagnostics";
+import { InterruptedMeeting } from "./interrupted-meeting";
 import { outputLanguage } from "./output-language";
 import { discoverCodexRuntime, inspectCodexExecutable, type CodexRuntime } from "./codex-runtime";
 import { integrationStatus, prepareCodexPlugin, disableCodexIntegration } from "./codex-integration";
@@ -45,6 +48,8 @@ let meeting: MeetingState | null = null;
 let accepting = false;
 let microphoneProbe: { token: string; until: number; source?: string } | null = null;
 let capturePaused = false;
+let captureGap: CaptureGap | undefined;
+let frameEpoch = 0;
 let stopping: Promise<void> | null = null;
 let frames = 0;
 let lastFrameMs = -2000;
@@ -97,6 +102,7 @@ async function parkPreparationGoal() {
 }
 const projects = new ProjectStore(path.join(dataRoot, "projects"));
 const meetings = new MeetingStore(sessionsRoot);
+const interruptedMeeting = new InterruptedMeeting(dataRoot, meetings);
 const codexRoot = app.isPackaged ? path.join(process.resourcesPath, "codex") : path.join(app.getAppPath(), "runtime/codex");
 const codex = new CodexProvider(path.join(codexRoot, "package/vendor/x86_64-pc-windows-msvc/bin/codex.exe"), path.join(dataRoot, "codex-home"), path.join(dataRoot, "assistant-workspace"));
 const apiKeys = new ApiCredentials(dataRoot, safeStorage);
@@ -263,17 +269,39 @@ function fatalDisk(e: unknown) {
   emit("health", { message: "Ошибка сохранения. Захват остановлен: " + String(e), severity: "error" });
   emit("capture:stop", null);
 }
+// Gate every input here before asynchronous work. The renderer may be frozen on suspend.
+async function changeCapturePause(paused: boolean, reason?: CaptureInterruption) {
+  if (!accepting || !meeting || sessionStopped || stopping || changingMeeting) throw new Error("Запись уже завершена или ещё не началась");
+  if (capturePaused === paused && (!reason || captureGap)) return;
+  if (!paused && captureGap && reason !== captureGap.reason) throw new Error("Проверьте источники записи.");
+  capturePaused = paused;
+  frameEpoch++;
+  if (paused && autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  latestFrame = ""; frameSavedAt = 0;
+  const atMs = Math.max(0, Date.now() - Date.parse(meeting.startedAt));
+  if (paused && reason) captureGap = { reason, startMs: atMs };
+  const gap = captureGap;
+  if (!paused) captureGap = undefined;
+  const payload = { atUtc: new Date().toISOString(), atMs, reason: gap?.reason };
+  const saved = journal.append(paused ? "capture.paused" : "capture.resumed", payload);
+  if (gap) emit("capture:gap", { sessionId: meeting.id, gap: paused ? gap : { ...gap, endMs: Math.max(gap.startMs, atMs) } });
+  else compact?.publish();
+  await saved.catch(error => { fatalDisk(error); throw error; });
+  await frameTask;
+}
 async function stopMeeting() {
   if (stopping) return stopping;
   if (!meeting || sessionStopped) return;
   accepting = false;
   capturePaused = false;
+  captureGap = undefined;
   if (autoTimer) clearTimeout(autoTimer);
   stopping = (async () => {
     await whisper.drain();
     await frameTask;
     await journal.append("session.stopped", { endedAt: new Date().toISOString() });
     sessionStopped = true;
+    if (meeting) await interruptedMeeting.clear(meeting.id).catch(() => {});
     compact?.publish();
   })().finally(() => { stopping = null; compact?.publish(); });
   return stopping;
@@ -469,6 +497,11 @@ whisper.onText = async (job, text) => {
 };
 
 app.whenReady().then(async () => {
+  const interruptForSleep = () => {
+    if (accepting && !captureGap) void changeCapturePause(true, "sleep").catch(() => {});
+  };
+  powerMonitor.on("suspend", interruptForSleep);
+  powerMonitor.on("resume", interruptForSleep);
   const updates = new Updates(app.getVersion(), status => { if (status.state === "error" && installingUpdate) { installingUpdate = false; quitAllowed = false; } emit("update:status", status); if (status.state === "available") health(`Доступна версия ${status.version}. Скачать её можно в настройках обновлений.`, "info"); });
   let updateInitFailed = false;
   if (app.isPackaged && !identity.preview && await hasReleaseFeed(path.join(process.resourcesPath, "app-update.yml"))) {
@@ -507,7 +540,7 @@ app.whenReady().then(async () => {
       const answer = [...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind !== "summary") ?? null;
       const target = [...(meeting?.lines ?? [])].reverse().find(line => line.source === "remote") ?? null;
       return { phase: accepting ? capturePaused ? "paused" : "live" : meeting && sessionStopped ? "done" : "idle", theme: preferences.theme, locale: preferences.locale,
-        agent: agentStatus(), target: target ? { ...target } : null, answer: answer ? { ...answer } : null,
+        interruption: captureGap?.reason, agent: agentStatus(), target: target ? { ...target } : null, answer: answer ? { ...answer } : null,
         answerTarget: answer?.replyToLine ?? (answer?.replyToLineId ? meeting?.lines.find(line => line.id === answer.replyToLineId) ?? null : null),
         busy: !!stopping || preparingRequest || changingMeeting || assistantTasks.size > 0 || assistantMessages.some(message => message.state === "streaming") };
     },
@@ -594,9 +627,11 @@ app.whenReady().then(async () => {
       .filter(s => s.id !== ownId && s.id !== compact?.ownSourceId())
       .map(s => ({ id: s.id, name: s.name, thumbnail: s.thumbnail.toDataURL() }));
   });
-  ipcMain.handle("windows:select", (event, id: unknown) => {
+  ipcMain.handle("windows:select", (event, id: unknown, recoveringSession?: unknown) => {
     trusted(event);
-    if (accepting || typeof id !== "string" || !/^(window|screen):[\w:-]+$/.test(id) || id.length > 150) throw new Error("Некорректное окно");
+    const recovering = !!captureGap && capturePaused && accepting && meeting?.id === recoveringSession;
+    if ((accepting || recoveringSession !== undefined) && !recovering) throw new Error("Некорректное окно");
+    if (typeof id !== "string" || !/^(window|screen):[\w:-]+$/.test(id) || id.length > 150) throw new Error("Некорректное окно");
     selectedId = id;
   });
   ipcMain.handle("whisper:status", event => { trusted(event); return whisper.status; });
@@ -895,6 +930,18 @@ app.whenReady().then(async () => {
     return preview.view;
   });
   ipcMain.handle("meetings:list", async event => { trusted(event); return meetings.list(); });
+  ipcMain.handle("meetings:interrupted", event => {
+    trusted(event);
+    if (accepting || stopping || changingMeeting) return null;
+    return interruptedMeeting.inspect();
+  });
+  ipcMain.handle("meetings:dismiss-interruption", async (event, id: unknown) => {
+    trusted(event);
+    if (accepting || stopping || changingMeeting || typeof id !== "string") throw new Error("Meeting busy");
+    changingMeeting = true;
+    try { await interruptedMeeting.clear(id); }
+    finally { changingMeeting = false; }
+  });
   ipcMain.handle("meetings:storage", async event => {
     trusted(event);
     await deletingMeeting;
@@ -910,7 +957,9 @@ app.whenReady().then(async () => {
     changingMeeting = true;
     try {
       deletingMeeting = deleteMeeting(sessionsRoot, id, meeting?.id);
-      return await deletingMeeting;
+      const result = await deletingMeeting;
+      if (result === "deleted" && typeof id === "string") await interruptedMeeting.clear(id).catch(() => {});
+      return result;
     } finally {
       measuringStorage = null;
       deletingMeeting = null;
@@ -941,6 +990,7 @@ app.whenReady().then(async () => {
       activeProject = nextProject; context = nextContext;
       pendingFolder = null; folderPreview = null; repositoryPaused = false;
       await context.setGoal(snapshot.goal);
+      if (snapshot.meeting.interrupted) await interruptedMeeting.clear(id).catch(() => {});
       return snapshot;
     } finally { changingMeeting = false; compact?.publish(); }
   });
@@ -957,6 +1007,10 @@ app.whenReady().then(async () => {
     trusted(event); if (typeof text !== "string" || text.length > 100000) throw new Error("Слишком большой текст");
     clipboard.writeText(text);
     if (sessionStopped && meeting && reviewedSession === meeting.id) weekly.record("exported", meeting.id);
+  });
+  ipcMain.handle("support:preview", event => {
+    trusted(event);
+    return supportReport(app.getVersion(), whisper.status, agentStatus(), updates.status);
   });
   ipcMain.handle("settings:get", event => {
     trusted(event);
@@ -1043,6 +1097,7 @@ app.whenReady().then(async () => {
         results = { sessionId: id, revision: 1, items: preparedResults };
         await journal.append("results.edited", results);
       }
+      await interruptedMeeting.mark(id);
       accepting = true; capturePaused = false;
       compact?.clearError();
       emit("meeting:results", results);
@@ -1055,18 +1110,11 @@ app.whenReady().then(async () => {
     await stopMeeting();
     if (finished) weekly.record("saved", finished);
   });
-  ipcMain.handle("capture:pause", async (event, paused: unknown) => {
+  ipcMain.handle("capture:pause", (event, paused: unknown, sessionId?: unknown, reason?: unknown) => {
     trusted(event);
-    if (typeof paused !== "boolean" || !accepting || !meeting || sessionStopped || stopping || changingMeeting) throw new Error("Запись уже завершена или ещё не началась");
-    if (capturePaused === paused) return;
-    capturePaused = paused;
-    compact?.publish();
-    if (paused && autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-    // Old frames are never presented as a fresh resumed screen.
-    latestFrame = ""; frameSavedAt = 0;
-    await journal.append(paused ? "capture.paused" : "capture.resumed", { atUtc: new Date().toISOString() }).catch(error => { fatalDisk(error); throw error; });
-    await frameTask;
-    latestFrame = ""; frameSavedAt = 0;
+    if (typeof paused !== "boolean" || sessionId !== undefined && sessionId !== meeting?.id) throw new Error("Запись уже завершена или ещё не началась");
+    if (reason !== undefined && (!sessionId || !captureInterruptions.includes(reason as CaptureInterruption))) throw new Error("Проверьте источники записи.");
+    return changeCapturePause(paused, reason as CaptureInterruption | undefined);
   });
   ipcMain.handle("meeting:note", async (event, value: unknown) => {
     trusted(event);
@@ -1157,6 +1205,7 @@ app.whenReady().then(async () => {
     try {
       trusted(event);
       if (!accepting || capturePaused || !meeting || !job || !["self", "remote"].includes(job.source)) return;
+      if (job.sessionId !== undefined && job.sessionId !== meeting.id) return;
       if (!(job.pcm instanceof ArrayBuffer) || job.pcm.byteLength < 320 || job.pcm.byteLength > 400000 || job.pcm.byteLength % 2) return;
       if (!Number.isFinite(job.startMs) || !Number.isFinite(job.endMs) || job.startMs < 0 || job.endMs < job.startMs || job.endMs - job.startMs > 12500) return;
       whisper.enqueue({ source: job.source as SourceRole, startMs: job.startMs, endMs: job.endMs, pcm: new Uint8Array(job.pcm) });
@@ -1169,19 +1218,23 @@ app.whenReady().then(async () => {
   });
   ipcMain.on("capture:frame", async (event, value: any) => {
     trusted(event);
+    if (value?.sessionId !== undefined && value.sessionId !== meeting?.id) return;
     if (!accepting || capturePaused || preferences.useApi || !preferences.screenContext || !meeting || savingFrame || frames >= 200 || typeof value?.dataUrl !== "string" || value.dataUrl.length > 2000000 ||
       !value.dataUrl.startsWith("data:image/jpeg;base64,") || !Number.isFinite(value.atMs) || value.atMs - lastFrameMs < 2000) return;
     savingFrame = true;
     lastFrameMs = value.atMs;
     const directory = journal.directory;
     const frameSessionId = meeting.id;
+    const epoch = frameEpoch;
     const file = "frame-" + String(++frames).padStart(4, "0") + ".jpg";
     const task = (async () => { try {
       await mkdir(path.join(directory, "frames"), { recursive: true });
       await writeFile(path.join(directory, "frames", file), Buffer.from(value.dataUrl.slice(23), "base64"));
       if (meeting?.id !== frameSessionId) return;
       await journal.append("frame.selected", { file: "frames/" + file, atMs: value.atMs });
-      latestFrame = path.join(directory, "frames", file); frameSavedAt = Date.now();
+      if (epoch === frameEpoch && !capturePaused && accepting && meeting?.id === frameSessionId) {
+        latestFrame = path.join(directory, "frames", file); frameSavedAt = Date.now();
+      }
     } catch (e) { fatalDisk(e); }
     finally { savingFrame = false; } })();
     frameTask = task;

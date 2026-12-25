@@ -1,0 +1,13 @@
+.support-report { display: grid; gap: 8px; min-width: 0; }
+.support-report > p, .support-report > pre { margin: 0; }
+.support-report > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.support-report [role="alert"] { color: var(--error); }
+.support-report pre {
+  padding: 12px 16px;
+  background: var(--surface-raised);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font: 13px/18px Consolas, monospace;
+}

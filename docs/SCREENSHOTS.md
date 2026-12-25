@@ -28,7 +28,7 @@ The latest reply appears beside the transcript. Select its quote to return to th
 
 The transcript and assistant scroll independently, with a notes field on the left and a question field on the right.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=b396c3d9a2ca"><img src="screenshots/readme-split-en-light.png?v=bae3e1f2abfd" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=5da435a41855"><img src="screenshots/readme-split-en-light.png?v=03c87db93303" alt="The same conversation in two panes" width="960"></picture>
 
 ## Project context
 
@@ -58,15 +58,19 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 ### Storage used by journals and captured frames
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-en-dark.png?v=07f163a9f09c"><img src="screenshots/gallery-storage-en-light.png?v=0a505653143a" alt="Storage used by journals and captured frames" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-en-dark.png?v=58cc538f06d6"><img src="screenshots/gallery-storage-en-light.png?v=30a4ce7d2505" alt="Storage used by journals and captured frames" width="960"></picture>
 
 ### Optional weekly report with a synthetic example. Nothing is sent.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-weekly-en-dark.png?v=769fd747443a"><img src="screenshots/gallery-weekly-en-light.png?v=53da19ecd0d9" alt="Optional weekly report with a synthetic example. Nothing is sent." width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-weekly-en-dark.png?v=ba36c21ba4eb"><img src="screenshots/gallery-weekly-en-light.png?v=4e706fefd30d" alt="Optional weekly report with a synthetic example. Nothing is sent." width="960"></picture>
 
 ## Onboarding
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=8dcc956a996a"><img src="screenshots/readme-onboarding-en-light.png?v=ea35c61595dc" alt="English onboarding, step three" width="560"></picture>
+
+### Recovery and support in source builds
+
+[Check audio sources](screenshots/capture-recovery-en-dark.png?v=db200c1c0b01) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=8fda3a0a8607) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=2f5364ebf74c) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=29ae835662e2)
 
 <details>
 <summary>Fixture coverage and regeneration</summary>

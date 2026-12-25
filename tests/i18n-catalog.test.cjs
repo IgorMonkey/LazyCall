@@ -21,7 +21,7 @@ async function loadCatalog(name) {
 
 async function loadRuntimeCatalog() {
   const imports = new Map();
-  for (const name of ["i18n-catalog", "i18n-handoff", "folder-catalog", "storage-catalog", "i18n-weekly", "i18n-api"]) {
+  for (const name of ["i18n-catalog", "i18n-handoff", "folder-catalog", "storage-catalog", "i18n-weekly", "i18n-api", "capture-labels", "i18n-reliability"]) {
     imports.set("./" + name, await loadCatalog(name));
   }
   const runtimeFile = path.join(root, "src", "renderer", "i18n.tsx");

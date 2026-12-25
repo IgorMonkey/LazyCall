@@ -1,0 +1,34 @@
+.capture-interruption, .capture-gap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+.capture-interruption {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.capture-interruption .icon { color: var(--error); }
+.capture-interruption strong { color: var(--ink); }
+.capture-gap { margin: 8px 0; padding: 8px 14px; border-radius: 10px; background: var(--surface-raised); }
+.capture-gap time { font-variant-numeric: tabular-nums; }
+.app .setup.capture-recovery {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 40px auto;
+  padding-top: 0;
+  gap: 12px;
+}
+.capture-recovery .start-control {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(144px, 1fr));
+  gap: 8px;
+  padding: 0;
+}
+.capture-recovery .start-control .button { min-width: 0; }
+@media (max-width: 900px) {
+  .app .setup.capture-recovery { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 40px; }
+  .capture-recovery .start-control { grid-column: 1 / -1; }
+}
