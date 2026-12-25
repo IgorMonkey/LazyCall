@@ -6,7 +6,7 @@ These screenshots from a source build show a fictional team's follow-up meeting 
 
 ## Returning to a project
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=db3b277556d6"><img src="screenshots/readme-recap-en-light.png?v=89287db37818" alt="Previous project results with the source quote expanded" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=4337ff6ddb14"><img src="screenshots/readme-recap-en-light.png?v=89287db37818" alt="Previous project results with the source quote expanded" width="960"></picture>
 
 ## Compare assistant layouts
 
@@ -22,13 +22,13 @@ Read each suggestion below the question it answers. Use the same input for quest
 
 The latest reply appears beside the transcript. Select its quote to return to the original line. Questions and notes still share one input.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=6c9753ca3bc1"><img src="screenshots/readme-pinned-en-light.png?v=26651693bd41" alt="Assistant reply next to its source message" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=190ef76e6da9"><img src="screenshots/readme-pinned-en-light.png?v=3ed80c0c0f3c" alt="Assistant reply next to its source message" width="960"></picture>
 
 ### Classic
 
 The transcript and assistant scroll independently, with a notes field on the left and a question field on the right.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=a20aa1b7eb12"><img src="screenshots/readme-split-en-light.png?v=f6630875fc64" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=81b1151f2b3a"><img src="screenshots/readme-split-en-light.png?v=8cacf483dfc0" alt="The same conversation in two panes" width="960"></picture>
 
 ## Project context
 

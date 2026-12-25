@@ -4,6 +4,12 @@ import { useI18n } from "./i18n";
 import { Reply } from "./Reply";
 import { Button, Icon, IconButton } from "./ui";
 
+function QuoteMark() {
+  return <svg className="quote-mark" aria-hidden="true" viewBox="0 0 24 20" fill="currentColor">
+    <path d="M10 2C5 3 1 8 1 13c0 3 2 5 5 4 4-1 4-7-1-7 1-3 3-5 6-7 .5-.6 0-1.3-1-1ZM21 1c-4 1-9 7-9 11 0 3 2 5 5 4 4-1 4-7-1-7 1-3 3-5 6-7 .5-.6 0-1.3-1-1Z" />
+  </svg>;
+}
+
 export interface SideAnswer {
   reveal?: object;
   message?: AssistantMessage;
@@ -50,11 +56,11 @@ export function PinnedReply({ reveal, message, question, line, time, onJump, onR
           {line && source ? <Button className="pinned-quote" variant="quiet" title={t("Перейти к реплике")}
             onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
             onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onClick={() => onJump(line.id)}>
-            <span aria-hidden="true">“</span>
+            <QuoteMark />
             <span><strong><time>{stamp}</time>{source.text !== line.text ? t("Ответ на исходную реплику") : source.source === "remote" ? t("Собеседники") : t("Вы")}</strong>
               <span>{source.text}</span></span>
           </Button> : (source || question) && <div className="pinned-quote">
-            <span aria-hidden="true">“</span>
+            <QuoteMark />
             <span><strong>{source ? t("Ответ на исходную реплику") : t("Ваш запрос")}</strong>{source?.text || question}</span>
           </div>}
           <div aria-live="polite">

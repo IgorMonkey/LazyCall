@@ -22,13 +22,13 @@
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=31e0fccc69c0"><img src="screenshots/readme-pinned-ru-light.png?v=f48502883845" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=0e8797a81634"><img src="screenshots/readme-pinned-ru-light.png?v=e09aa04ff3ee" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
 ### Классический
 
 У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=a411ae0f7cfc"><img src="screenshots/readme-split-ru-light.png?v=239f45ad1b5f" alt="Тот же разговор в двух панелях" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=a411ae0f7cfc"><img src="screenshots/readme-split-ru-light.png?v=17ad855cbeee" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ## Контекст проекта
 

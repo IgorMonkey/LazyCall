@@ -30,7 +30,7 @@ export const Reply = memo(function Reply({ message, inline, pinned, corrected, o
   const assistant = message.role === "assistant";
   const long = inline && assistant && (message.text.length > 420 || message.text.split("\n", 7).length > 6);
   const preview = long && display === "auto";
-  const label = message.state === "error" ? t("Ответ прерван") : !assistant ? t("Ваш запрос") : message.kind === "summary" ? t("Итоги (черновик)") : message.kind === "research" ? t("Проверка") : t("Можно ответить");
+  const label = message.state === "error" ? t("Ответ прерван") : !assistant ? t("Ваш запрос") : message.kind === "summary" ? t("Итоги (черновик)") : message.kind === "research" ? t("Проверка") : pinned ? null : t("Можно ответить");
   function content() {
     if (!message.text) return message.state === "streaming" ? null : t("Ответ без текста.");
     if (!assistant) {

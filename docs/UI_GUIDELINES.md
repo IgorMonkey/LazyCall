@@ -102,6 +102,13 @@ draft and keyboard focus. On narrow screens the card sits above the composer.
 Choosing a layout never requests a suggestion. Show the search scope when retrying
 a web request. Classic keeps separate notes and questions.
 
+In Appearance, show the three layouts as labeled, static previews. Use the
+accent for the answer and show one or two input fields. Reserve
+[loading placeholders](https://fluent2.microsoft.design/components/web/react/core/skeleton/usage)
+for the actual wait. In the side card, highlight the source on hover and
+keyboard focus. Keep ordinary replies free of extra headings. Preserve
+progress, project context, research, draft and error labels.
+
 Use a soft scrolling edge under transcript controls, following the [Apple materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials)
 and [Windows acrylic guidance](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic).
 Keep the last line clear of the fade. Use opaque surfaces for increased contrast

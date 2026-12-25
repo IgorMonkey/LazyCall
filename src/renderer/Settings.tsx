@@ -131,7 +131,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             className={tab === key ? "is-active" : ""} variant="quiet" type="button" onClick={() => setTab(key)}>{t(key)}</Button>)}
         </nav>
         <div className="settings-body" key={tab} aria-busy={loading || saving}>
-          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{tab === "appearance" && <span />}</div></div>}
+          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}</div></div>}
           {loaded && <>
           {tab === "updates" && <div id="settings-panel-updates" role="tabpanel" aria-labelledby="settings-tab-updates"><Updates busy={busy} /></div>}
           {tab === "recording" && <section id="settings-panel-recording" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-recording"><SettingsPanelTitle title={t("recognition")} />

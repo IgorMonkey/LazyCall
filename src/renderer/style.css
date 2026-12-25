@@ -459,7 +459,7 @@ dialog::backdrop { background: #1e20243d; }
 @media (max-width: 1080px) { .audio-status { flex-wrap: wrap; gap: 8px 20px; } .capture-controls { gap: 8px; } }
 
 /* Settings is a small page in a dialog: navigation stays put while only the content column scrolls. */
-.settings-dialog { width: min(800px, calc(100vw - 40px)); height: min(620px, calc(100dvh - 48px)); max-height: calc(100dvh - 48px); overflow: hidden; border: 0; box-shadow: 0 20px 80px var(--shadow); }
+.settings-dialog { width: min(800px, calc(100vw - 40px)); height: min(736px, calc(100dvh - 48px)); max-height: calc(100dvh - 48px); overflow: hidden; border: 0; box-shadow: 0 20px 80px var(--shadow); }
 .settings-dialog .settings-form { height: 100%; max-height: none; overflow: hidden; }
 .settings-heading { flex: 0 0 auto; min-height: 62px; padding: 16px 20px 12px 24px; }
 .settings-layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
@@ -474,22 +474,30 @@ dialog::backdrop { background: #1e20243d; }
 .settings-card { display: grid; align-content: start; gap: 12px; margin: 0; padding: 16px; border: 0; border-radius: 10px; background: var(--surface-raised); }
 .settings-card > p, .settings-card .settings-help { margin: 0; }
 .settings-card .field-inline:last-child { margin-bottom: 0; }
-#settings-panel-appearance .field-inline, .meeting-layout-setting {
+#settings-panel-appearance .field-inline {
   grid-template-columns: 144px minmax(0, 1fr); margin: 0;
 }
-.meeting-layout-setting { display: grid; align-items: center; gap: 6px var(--space-4); font-size: 14px; }
-.meeting-layout-setting .settings-help { grid-column: 2; font-weight: 400; }
-.layout-choices { display: flex; padding: 3px; border-radius: 10px; background: var(--surface-muted); }
-.layout-choices .button { flex: 1 0 auto; --control-height: 34px; --control-padding: 8px; --control-gap: 6px; font-size: 13px; }
-@media (max-width: 870px) { .layout-choices .icon { display: none; } }
-.layout-choices .button[aria-pressed=true]:enabled { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px #0002; }
-.layout-choices .button[aria-pressed=true] .icon { color: var(--accent); }
-@media (forced-colors: active) { .layout-choices .button[aria-pressed=true] { border-color: Highlight; } }
+.meeting-layout-setting { display: grid; gap: 8px; font-size: 14px; margin-top: 4px; }
+.layout-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.layout-choices .button {
+  min-width: 0; flex-direction: column; gap: 6px; padding: 8px;
+  background: var(--surface); font-size: 13px; white-space: normal;
+}
+.layout-preview { width: 100%; max-height: 64px; color: var(--secondary); }
+.layout-choices .button[aria-pressed=true] { border-color: var(--accent); color: var(--ink); }
+.layout-choices .button span { position: relative; }
+.layout-choices .button[aria-pressed=true] span::before {
+  content: ""; position: absolute; right: calc(100% + 6px); top: 7px;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+}
+@media (forced-colors: active) {
+  .layout-choices .button[aria-pressed=true] { border-color: Highlight; text-decoration: underline; }
+}
 .settings-loading span { height: 40px; background: var(--surface-muted); border-radius: 8px; }
+.settings-loading .layout-choices span { height: 108px; }
 .settings-dialog .settings-actions .settings-error { margin-right: auto; align-self: center; }
 @media (max-width: 780px) {
-  #settings-panel-appearance .field-inline, .meeting-layout-setting { grid-template-columns: 1fr; }
-  .meeting-layout-setting .settings-help { grid-column: 1; }
+  #settings-panel-appearance .field-inline { grid-template-columns: 1fr; }
 }
 @media (max-height: 700px) {
   .settings-dialog .settings-body { padding-block: 12px; }
