@@ -9,14 +9,17 @@ button, textarea, .ui-input {
   transition-duration: var(--motion-control);
   transition-timing-function: ease-out;
 }
-button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible {
+button, input, textarea { appearance: none; }
+/* Cover the existing border, including on rounded controls. No gap or halo. */
+:is(button, textarea, input):focus-visible {
   outline: 2px solid var(--focus-border);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
-button:focus-visible { outline-offset: -3px; }
-.button-primary:focus-visible { outline-color: var(--accent-ink); }
+a:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
 @media (forced-colors: none) {
-  :root[data-pointer] button:focus-visible { outline: none; }
+  .button-primary:focus-visible, .ui-checkbox input:checked:focus-visible { outline-color: var(--accent-ink); }
+  :root[data-pointer] :is(button, input, textarea):focus-visible { outline: none; }
+  :root[data-pointer] :is(.ui-input, .ui-textarea):focus { border-color: var(--focus-border); }
 }
 .utterance:focus { outline: none; border-radius: 5px; background: var(--surface-muted); box-shadow: inset 3px 0 var(--accent); }
 @media (forced-colors: active) {

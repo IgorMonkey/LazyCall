@@ -33,6 +33,9 @@ use the same layout, typography and control sizes; translated content can wrap.
 - Keep focus on the trigger when a dialog closes. Pointer dismissal should leave
   no ring on buttons. Keyboard navigation must immediately show focus, including
   in menus and compact mode. Keep native forced-colour support.
+- Draw one focus outline over the existing border. Use the same rule for fields,
+  buttons and checkboxes. Clicking into a text field changes its border color.
+  Multiline fields scroll internally and have no browser resize grip.
 - Use `FollowLatest` with a translated label. Keep the reading area stable
   when the button appears. Leave space beside the text or use the compact header.
 - Use the shared motion tokens for control feedback (100 ms), surfaces (160 ms)

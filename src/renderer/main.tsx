@@ -16,6 +16,10 @@ import { I18nProvider } from "./i18n";
 // Chromium can restore :focus-visible to the trigger after a pointer dismissal.
 document.addEventListener("pointerdown", () => { document.documentElement.dataset.pointer = ""; }, true);
 document.addEventListener("keydown", event => {
+  // Typing in a clicked text field should not switch its focus treatment.
+  if (event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLInputElement && event.target.type !== "checkbox")) {
+    if (event.key !== "Tab" && event.key !== "Escape") return;
+  }
   if (!["Shift", "Control", "Alt", "Meta"].includes(event.key)) delete document.documentElement.dataset.pointer;
 }, true);
 
