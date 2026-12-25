@@ -22,7 +22,7 @@
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=93c1c91d71c0"><img src="screenshots/readme-pinned-ru-light.png?v=65866434ef14" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=8066b40288a0"><img src="screenshots/readme-pinned-ru-light.png?v=61cba7c3f34b" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
 ### Классический
 
