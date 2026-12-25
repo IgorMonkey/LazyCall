@@ -36,7 +36,7 @@ const { execFileSync } = require('node:child_process');
       let current = 'new', context = { goal: '', files: [] }, count = 0, agentCount = 0, preferences = { language: 'ru', locale: 'ru', compute: 'auto', autoHints: false, autoSummary: true, screenContext: true, enterToSend: true, model: '', reasoningEffort: 'default' }, selectedProject = null;
       let projects = [{ id: 'project-1', name: 'Поиск заявок', description: 'Контекст команды поиска', createdAt: '2026-10-25T00:00:00.000Z', updatedAt: '2026-10-25T00:00:00.000Z' }];
       let results = { sessionId: '', revision: 0, items: [] }, knowledge = { folder: null, brief: null }, codexIntegration = { enabled: false, prepared: false }; const transcriptOriginal = new Map();
-      window.uiFixture = { requests: [], requestIds: [], writes: [], links: [], copied: [], frames: [], pauses: [], transcriptEdits: [], analysisCancels: 0, codex: 0, codexCopies: 0, codexConnects: 0, codexDisconnects: 0, agentState: null, emit: (name, value) => callbacks[name]?.(value) };
+      window.uiFixture = { requests: [], requestIds: [], writes: [], links: [], copied: [], frames: [], pauses: [], transcriptEdits: [], analysisCancels: 0, codex: 0, codexConnects: 0, codexDisconnects: 0, agentState: null, emit: (name, value) => callbacks[name]?.(value) };
       const status = { state: 'ready', label: 'Codex подключён', model: 'fixture' };
       const on = name => callback => { callbacks[name] = callback; return () => { delete callbacks[name]; }; };
       const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360;
@@ -55,7 +55,6 @@ const { execFileSync } = require('node:child_process');
         codexIntegration: async () => structuredClone(codexIntegration),
         connectCodexIntegration: async () => { window.uiFixture.codexConnects++; codexIntegration = { enabled: true, prepared: true }; return structuredClone(codexIntegration); },
         disconnectCodexIntegration: async () => { window.uiFixture.codexDisconnects++; codexIntegration = { enabled: false, prepared: false }; return structuredClone(codexIntegration); },
-        copyMeetingForCodex: async () => { window.uiFixture.codexCopies++; },
         setCapturePaused: async paused => { window.uiFixture.pauses.push(paused); },
         editTranscript: async ({ sessionId, lineId, text, expectedText }) => {
           window.uiFixture.transcriptEdits.push({ sessionId, lineId, text, expectedText });
@@ -1008,6 +1007,12 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Идёт встреча', { exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Заметки', exact: true }).fill('Заметка для передачи в Codex');
       await page.getByRole('button', { name: 'Завершить', exact: true }).click();
+      await page.getByRole('button', { name: 'Создать из заметок', exact: true }).click();
+      await page.locator('#task-title').fill('Контракт API');
+      await page.locator('#task-description').fill('Проверить ответ 404');
+      await page.locator('.project-picker-trigger').click();
+      await page.locator('.projects-dialog').getByRole('button', { name: 'Без проекта', exact: true }).click();
+      assert.equal(await page.locator('#task-description').inputValue(), 'Проверить ответ 404', 'Reselecting the current workspace must preserve task edits');
       await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.getByRole('button', { name: 'Продолжить в Codex', exact: true }).click();
       await page.getByRole('button', { name: 'Подключить LazyCall', exact: true }).click();
@@ -1018,10 +1023,13 @@ const { execFileSync } = require('node:child_process');
       await page.waitForFunction(() => window.uiFixture.codex === 1);
       assert((await page.evaluate(() => window.uiFixture.writes)).some(write => write.text === 'Заметка для передачи в Codex'));
       await page.getByRole('button', { name: 'Продолжить в Codex', exact: true }).click();
-      await page.getByRole('button', { name: 'Скопировать итоги', exact: true }).click();
-      await page.waitForFunction(() => window.uiFixture.codexCopies === 1);
+      await page.getByRole('button', { name: 'Перейти к задаче', exact: true }).click();
+      assert.deepEqual(await page.evaluate(() => window.uiFixture.copied), [], 'Opening an existing chat must not copy anything');
+      await page.getByRole('button', { name: 'Скопировать задачу', exact: true }).click();
+      await page.getByText('Задача скопирована').waitFor();
+      assert.deepEqual(await page.evaluate(() => window.uiFixture.copied), ['Контракт API\n\nПроверить ответ 404'], 'Only the reviewed draft may reach the clipboard');
       assert.deepEqual(await page.evaluate(() => ({ connects: window.uiFixture.codexConnects, disconnects: window.uiFixture.codexDisconnects })), { connects: 1, disconnects: 1 });
-      const result = { status: 'passed', checks: ['new Codex chat flushes note', 'existing chat copies summary', 'connect and disconnect native actions', 'dark handoff dialog'] };
+      const result = { status: 'passed', checks: ['new Codex chat flushes note', 'existing chat copies only the reviewed draft', 'connect and disconnect native actions', 'dark handoff dialog'] };
       await fs.mkdir('test-results', { recursive: true }); await fs.writeFile('test-results/codex-handoff.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--theme')) {

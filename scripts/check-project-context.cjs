@@ -15,7 +15,7 @@ const until = async (check, message) => {
   const folder = await mkdtemp(path.join(tmpdir(), "callme-project-source-"));
   const manual = path.join(data, "manual.md");
   await mkdir(path.join(folder, "docs"), { recursive: true }); await mkdir(path.join(folder, "src"), { recursive: true });
-  await writeFile(path.join(folder, "README.md"), "Selected folder material A.");
+  await writeFile(path.join(folder, "README.md"), "Selected folder material A. REPOSITORY_DYNAMIC_V1");
   await writeFile(path.join(folder, "docs", "plan.md"), "Selected folder material B.");
   await writeFile(path.join(folder, "src", "billing.ts"), "export const paymentTopic = 'billing';");
   await writeFile(manual, "Manual material survives folder refresh.");
@@ -63,7 +63,7 @@ const until = async (check, message) => {
     assert.equal(context.files.length, 4, "Folder reimport must retain manual material and avoid duplicates");
     await page.evaluate(() => window.callme.agentConnect());
     const knowledge = await page.evaluate(() => window.callme.analyzeProject());
-    assert(knowledge.brief.text.includes("FIXTURE_PROJECT_BRIEF"));
+    assert.match(knowledge.brief.text, /FIXTURE_REPOSITORY_OVERVIEW: REPOSITORY_DYNAMIC_V1/, "The overview must reflect the selected repository README");
     const sent = (await readFile(protocol, "utf8")).trim().split("\n").map(JSON.parse);
     const analysis = sent.filter(row => row.method === "turn/start").at(-1).params.input.find(item => item.type === "text").text;
     assert(!analysis.includes(folder), "Analysis must never send the original folder path");
@@ -83,9 +83,9 @@ const until = async (check, message) => {
     await until(async () => (await page.evaluate(() => window.callme.agentMessages())).at(-1)?.state === "done", "future assistant answer");
     const future = (await readFile(protocol, "utf8")).trim().split("\n").map(JSON.parse).filter(row => row.method === "turn/start").at(-1).params.input.find(item => item.type === "text").text;
     assert(future.includes("FIXTURE_EDITED_BRIEF"), "Future assistant context must contain the saved brief");
-    await page.evaluate(() => window.callme.copyMeetingForCodex());
-    const copied = await instance.evaluate(({ clipboard }) => clipboard.readText());
-    assert(copied.includes("Материалы записи LazyCall"));
+    await instance.evaluate(({ clipboard }) => { clipboard.writeText = text => { global.__copied = text; }; });
+    await page.evaluate(() => window.callme.copyText("Selected task only"));
+    assert.equal(await instance.evaluate(() => global.__copied), "Selected task only", "Project material must stay out of task copies");
     const integration = await page.evaluate(() => window.callme.connectCodexIntegration());
     assert.deepEqual(integration, { enabled: true, prepared: true });
     const opened = await instance.evaluate(() => global.__opened);

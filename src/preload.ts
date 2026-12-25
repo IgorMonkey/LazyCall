@@ -32,7 +32,6 @@ const api: DesktopApi = {
   codexIntegration: () => ipcRenderer.invoke("codex:integration"),
   connectCodexIntegration: () => ipcRenderer.invoke("codex:connect"),
   disconnectCodexIntegration: () => ipcRenderer.invoke("codex:disconnect"),
-  copyMeetingForCodex: () => ipcRenderer.invoke("meeting:codex-copy"),
   agentModels: () => ipcRenderer.invoke("agent:models"),
   previewContextFolder: () => ipcRenderer.invoke("context:folder-preview"),
   importContextFolder: (previewId, fileIds) => ipcRenderer.invoke("context:folder-import", { previewId, fileIds }),

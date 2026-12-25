@@ -368,7 +368,7 @@ export function App() {
         <Button variant={reviewOpen ? "quiet" : "primary"} onClick={() => setReviewOpen(!reviewOpen)}>{reviewOpen ? t("К записи") : t("Разобрать встречу")}</Button>
         {!reviewOpen && <>
           <Button onClick={() => setResultsOpen(old => old + 1)}>{autoSummaryPending || summary?.state === "streaming" ? t("Составляем итоги…") : t("Итоги встречи")}</Button>
-          <CodexHandoff disabled={postActionBusy} beforeTransfer={prepareCodexTransfer} onError={report} onNotice={message => report(message, "info")} />
+          <CodexHandoff onReview={() => setReviewOpen(true)} disabled={postActionBusy} beforeTransfer={prepareCodexTransfer} onNotice={message => report(message, "info")} />
         </>}
         <Button variant="quiet" disabled={postActionBusy} title={postActionBusy ? t("Дождитесь ответа или остановите его") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
       </div>
@@ -386,31 +386,31 @@ export function App() {
           {sources.map(s => <option key={s.id} value={s.id}>{s.id.startsWith("screen:") ? t("Весь экран: ") : ""}{s.name}</option>)}
         </Select>
       </Field>
-      <IconButton icon="refresh" loading={refreshing} disabled={disabled || microphoneChecking} onClick={() => void refresh()} aria-label="Обновить список окон и устройств" title="Обновить окна и устройства" />
+      <IconButton icon="refresh" loading={refreshing} disabled={disabled || microphoneChecking} onClick={() => void refresh()} aria-label={t("Обновить список окон и устройств")} title={t("Обновить окна и устройства")} />
       <div className="start-control">
-        <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={"Длительность встречи: " + time(elapsed)}><span className="status-dot" /><span>{time(elapsed)}</span></div>
+        <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={t("Длительность встречи: {time}", { time: time(elapsed) })}><span className="status-dot" /><span>{time(elapsed)}</span></div>
         {phase === "live" || phase === "paused" ?
           <Button variant="stop" icon="stop" disabled={pauseChanging} onClick={() => void stop()}>{t("Завершить")}</Button> :
           <Button variant="primary" icon="play" loading={phase === "starting" || phase === "stopping"} disabled={disabled || microphoneChecking || status.state !== "ready" || !sourceId} onClick={() => void start()}
-            title={status.state !== "ready" ? readyLabel : !sourceId ? "Выберите окно созвона" : "Включить микрофон, системный звук и захват выбранного окна"}>
+            title={status.state !== "ready" ? readyLabel : !sourceId ? t("Выберите окно созвона") : t("Включить микрофон, системный звук и захват выбранного окна")}>
             {phase === "starting" ? t("Подключаем…") : phase === "stopping" ? t("Завершаем…") : hasSession ? t("Новая встреча") : t("Начать встречу")}
           </Button>}
       </div>
     </section>
 
     <div className="audio-status">
-      <Meter name={t("Вы")} value={levels.self} active={phase === "live"} />
-      <Meter name={t("Собеседники")} value={levels.remote} active={phase === "live"} />
+      <Meter name={t("Вы")} title={t("Звук вашего микрофона")} value={levels.self} active={phase === "live"} />
+      <Meter name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
       {(phase === "live" || phase === "paused") && <div className="capture-controls">
-        {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "Распознавание отстаёт" : "Распознаём речь"}{status.pending > 1 ? `: ${status.pending} фрагм.` : ""}</span>}
+        {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? t("Распознавание отстаёт") : t("Распознаём речь")}{status.pending > 1 ? ` (${status.pending})` : ""}</span>}
         {phase === "paused" && <span className="capture-progress" role="status">{t("Звук и кадры не поступают")}</span>}
         <Button size="compact" variant="quiet" icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging} onClick={() => void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
       </div>}
     </div></>}
 
     {message && <div className={"alert " + message.severity} role={message.severity === "error" ? "alert" : "status"}>
-      <Icon name={message.severity === "error" ? "warning" : "check"} /><span>{message.message}</span>
-      <IconButton icon="close" size="small" className="alert-dismiss" onClick={() => setMessages([])} aria-label="Скрыть уведомление" title="Скрыть уведомление" />
+      <Icon name={message.severity === "error" ? "warning" : "check"} /><span>{t(message.message)}</span>
+      <IconButton icon="close" size="small" className="alert-dismiss" onClick={() => setMessages([])} aria-label={t("Скрыть уведомление")} title={t("Скрыть уведомление")} />
     </div>}
 
     {results.transcriptStale && phase === "done" && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={() => setResultsOpen(old => old + 1)}>{t("Проверить итоги")}</Button></div>}
@@ -452,7 +452,7 @@ export function App() {
   </div>;
 }
 
-function Meter({ name, value, active }: { name: string; value: number; active: boolean }) {
-  return <div className={"meter " + (active ? "active" : "")}><span className="meter-label" title={name === "Собеседники" ? "Системный звук всех приложений на выбранном выходе" : "Звук вашего микрофона"}>{name}</span><div className="meter-bars" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} className={active && value * 15 > i ? "lit" : ""} />)}</div></div>;
+function Meter({ name, title, value, active }: { name: string; title: string; value: number; active: boolean }) {
+  return <div className={"meter " + (active ? "active" : "")}><span className="meter-label" title={title}>{name}</span><div className="meter-bars" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} className={active && value * 15 > i ? "lit" : ""} />)}</div></div>;
 }
 

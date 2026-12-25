@@ -89,7 +89,10 @@ Only the text you review is copied. Nothing is sent to another app automatically
 Without an assistant you can use **Edit results** or write a task manually.
 If you only have notes, choose **Create from notes**. In **Meetings**, use
 **Review** to reopen saved results or click the title for the transcript.
-Selections and edits to the task draft last only while that meeting stays open.
+Selecting the current project again keeps your draft. Opening another meeting,
+switching projects or starting a new meeting clears it. For an existing Codex
+chat, **Review task** returns to this same selection and draft. Opening a new
+Codex chat still creates a separate bundle with the full meeting materials.
 
 [See a sample review](docs/screenshots/meeting-review-en.png) with fictional data.
 The 0.4.0 installer still uses the earlier results dialog.
