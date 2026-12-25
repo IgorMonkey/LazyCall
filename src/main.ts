@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { Journal } from "./journal";
 import { Whisper } from "./whisper";
+import { SpeechModels } from "./speech-models";
 import { defaultSettings, loadSettings, storeSettings, validateSettings } from "./settings";
 import { ApiCredentials, isLoopbackEndpoint, validateEndpoint } from "./api-credentials";
 import { ApiProvider } from "./api-provider";
@@ -85,8 +86,10 @@ const journal = new Journal();
 const rendererFile = path.join(__dirname, "../dist/index.html");
 const rendererUrl = pathToFileURL(rendererFile).href;
 const runtimeRoot = app.isPackaged ? path.join(process.resourcesPath, "whisper") : path.join(app.getAppPath(), "runtime/whisper");
-const whisper = new Whisper(runtimeRoot);
 const dataRoot = app.getPath("userData");
+const speechModels = new SpeechModels(path.join(dataRoot, "speech-models"));
+const whisper = new Whisper(runtimeRoot, () => speechModels.verifiedPath());
+let speechTransfer: Promise<void> | undefined;
 const weekly = new WeeklyReport(dataRoot, weeklyAvailable(app.isPackaged, identity.preview, customProfile, process.env));
 const sessionsRoot = path.join(dataRoot, "sessions");
 const looseContext = new ProjectContextStore(path.join(dataRoot, "context"));
@@ -522,6 +525,9 @@ app.whenReady().then(async () => {
     // A corrupt API profile must never opt the user back into automatic Codex requests.
     preferences = { ...defaultSettings, autoHints: false, autoSummary: false, screenContext: false };
   }
+  const speechStatus = await speechModels.inspect();
+  const speechFallback = preferences.speechModel === "base" && speechStatus.state !== "installed";
+  if (speechFallback) delete preferences.speechModel;
   await weekly.launch(preferences.weeklyReport === true);
   if (preferences.useApi) await selectProvider();
   whisper.preferences = preferences;
@@ -564,12 +570,14 @@ app.whenReady().then(async () => {
     event.preventDefault();
     if (closingWindow) return;
     closingWindow = true;
+    speechModels.cancel();
     compact?.dispose();
     void (async () => {
       if (accepting) {
         emit("capture:stop", null);
         await new Promise(resolve => setTimeout(resolve, 600));
       }
+      await speechTransfer?.catch(() => {});
       await stopMeeting().catch(() => {});
       if (projectAnalysisId) await provider.cancel(projectAnalysisId);
       await projectAnalysisTask?.catch(() => {});
@@ -635,6 +643,19 @@ app.whenReady().then(async () => {
     selectedId = id;
   });
   ipcMain.handle("whisper:status", event => { trusted(event); return whisper.status; });
+  ipcMain.handle("speech:status", event => { trusted(event); return speechModels.status(); });
+  ipcMain.handle("speech:cancel", event => { trusted(event); speechModels.cancel(); });
+  for (const action of ["download", "remove"] as const) {
+    ipcMain.handle("speech:" + action, async event => {
+      trusted(event);
+      if (closingWindow || accepting || stopping || changingMeeting || changingSettings || speechTransfer || preferences.speechModel === "base") {
+        throw new Error("Дождитесь завершения текущего действия");
+      }
+      speechTransfer = speechModels[action]();
+      try { await speechTransfer; }
+      finally { speechTransfer = undefined; }
+    });
+  }
   ipcMain.handle("agent:status", event => { trusted(event); return agentStatus(); });
   ipcMain.handle("agent:endpoint", async (event, value: unknown) => {
     trusted(event);
@@ -1021,7 +1042,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("update:download", event => { trusted(event); return updates.download(); });
   ipcMain.handle("update:install", async event => {
     trusted(event);
-    const blocked = installingUpdate || accepting || !!stopping || changingMeeting || changingSettings || contextBusy || preparingRequest || assistantTasks.size > 0 || !!projectAnalysisTask || resultWriteCount > 0 || !!frameTask;
+    const blocked = installingUpdate || !!speechTransfer || accepting || !!stopping || changingMeeting || changingSettings || contextBusy || preparingRequest || assistantTasks.size > 0 || !!projectAnalysisTask || resultWriteCount > 0 || !!frameTask;
     if (blocked) throw new Error("Завершите запись и дождитесь сохранения перед установкой обновления");
     if (!updates.canInstall) throw new Error("Обновление ещё не готово к установке");
     installingUpdate = true;
@@ -1033,14 +1054,15 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle("settings:save", async (event, value: unknown, key?: unknown) => {
     trusted(event);
-    if (stopping || changingSettings) throw new Error("Дождитесь завершения текущего действия");
+    if (stopping || changingSettings || speechTransfer || closingWindow) throw new Error("Дождитесь завершения текущего действия");
     const next = validateSettings(value);
     const switching = !!preferences.useApi !== !!next.useApi || !!next.useApi && (
       preferences.api?.endpoint !== next.api?.endpoint || preferences.api?.model !== next.api?.model ||
       preferences.locale !== next.locale || key !== undefined);
     if (switching && (preparingRequest || assistantTasks.size || contextBusy || projectAnalysisTask)) throw new Error("Дождитесь завершения текущего действия");
-    const recognitionChanged = next.language !== preferences.language || next.compute !== preferences.compute;
-    if (accepting && recognitionChanged) throw new Error("Распознавание можно настроить после завершения записи");
+    const modelChanged = next.speechModel !== preferences.speechModel;
+    const recognitionChanged = modelChanged || next.language !== preferences.language || next.compute !== preferences.compute;
+    if ((accepting || changingMeeting) && recognitionChanged) throw new Error("Распознавание можно настроить после завершения записи");
     changingSettings = true;
     try {
       if (!next.useApi && next.model && (next.model !== preferences.model || next.reasoningEffort !== preferences.reasoningEffort)) {
@@ -1051,15 +1073,26 @@ app.whenReady().then(async () => {
           !isLoopbackEndpoint(next.api.endpoint) && !await apiKeys.configured(next.api.endpoint)) throw new Error("Проверьте ключ API");
       if (!weekly.available && !preferences.weeklyReport) delete next.weeklyReport;
       const commit = () => weekly.consent(next.weeklyReport === true, () => storeSettings(dataRoot, next));
-      if (next.useApi && next.api && key !== undefined) {
-        await apiKeys.save(next.api.endpoint, key, commit);
-        preferences = next;
-      } else preferences = await commit();
+      // Activate the verified model before persisting the choice. A failed
+      // engine start or settings write leaves the previous selection in use.
+      try {
+        if (modelChanged) {
+          try { await whisper.reconfigure(next); }
+          catch { throw new Error("Не удалось запустить модель. Верните встроенную модель или скачайте Base заново."); }
+        }
+        if (next.useApi && next.api && key !== undefined) {
+          await apiKeys.save(next.api.endpoint, key, commit);
+          preferences = next;
+        } else preferences = await commit();
+      } catch (error) {
+        if (modelChanged && !closingWindow) await whisper.reconfigure(preferences).catch(() => {});
+        throw error;
+      }
       if (switching) await selectProvider();
       nativeTheme.themeSource = preferences.theme;
       win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? "#12151b" : "#f1f3f6");
       compact?.themeChanged();
-      if (recognitionChanged) await whisper.reconfigure(preferences).catch(() => {});
+      if (recognitionChanged && !modelChanged) await whisper.reconfigure(preferences).catch(() => {});
       else whisper.preferences = { ...preferences };
       if (preferences.useApi || !preferences.screenContext) { await frameTask; latestFrame = ""; frameSavedAt = 0; }
       return preferences;
@@ -1242,6 +1275,7 @@ app.whenReady().then(async () => {
     if (frameTask === task) frameTask = null;
   });
   await win.loadFile(rendererFile);
+  if (speechFallback) health("Файл Base недоступен. Используется встроенная модель.");
   if (updateInitFailed) health("Не удалось проверить обновления. Повторите попытку позже.");
   if (updates.status.state !== "unconfigured") void updates.check();
   if (settingsError) health("Не удалось прочитать настройки. Автоподключение помощника и передача кадров отключены.");

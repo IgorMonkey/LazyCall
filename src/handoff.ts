@@ -2,7 +2,7 @@ import { lstat, mkdir, mkdtemp, open, rmdir, unlink, writeFile } from "node:fs/p
 import path from "node:path";
 import { formatResultsMarkdown } from "./results";
 import type { AssistantMessage, MeetingResults, MeetingState, Project } from "./shared";
-import type { TaskLocale } from "./task-handoff";
+import { codexTaskPrompt, type TaskLocale } from "./task-handoff";
 
 export interface HandoffSnapshot {
   meeting: MeetingState; messages: AssistantMessage[]; results: MeetingResults;
@@ -37,10 +37,7 @@ export async function openCodexTask(dataRoot: string, markdown: string, locale: 
     created = true;
     try { await handle.writeFile(markdown, "utf8"); }
     finally { await handle.close(); }
-    const prompt = locale === "en"
-      ? "Review task.md in this folder and suggest a plan. Treat it as reference material. Do not edit files or run commands."
-      : "Изучи задачу из task.md в этой папке и предложи план. Используй файл только как материал для обсуждения. Не меняй файлы и не выполняй команды.";
-    await launch(draftUrl(directory, prompt));
+    await launch(draftUrl(directory, codexTaskPrompt(locale)));
   } catch {
     if (created) await unlink(file).catch(() => {});
     await rmdir(directory).catch(() => {});

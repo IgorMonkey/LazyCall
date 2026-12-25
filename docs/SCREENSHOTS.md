@@ -6,7 +6,7 @@ These screenshots from a source build show a fictional team's follow-up meeting 
 
 ## Returning to a project
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=607ba898cfbc"><img src="screenshots/readme-recap-en-light.png?v=919697c47285" alt="Previous project results with the source quote expanded" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=9913fb8d9bcb"><img src="screenshots/readme-recap-en-light.png?v=919697c47285" alt="Previous project results with the source quote expanded" width="960"></picture>
 
 ## Compare assistant layouts
 
@@ -16,19 +16,19 @@ Choose a layout from the meeting header or under **Settings → Appearance**. La
 
 Read each suggestion below the question it answers. Use the same input for questions and notes.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=e455d23aa739"><img src="screenshots/readme-main-en-light.png?v=8f307bd48249" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=5bb12dacfa08"><img src="screenshots/readme-main-en-light.png?v=8e3506c5888d" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
 
 ### On the side
 
 The latest reply appears beside the transcript. Select its quote to return to the original line. Questions and notes still share one input.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=c333d4082ede"><img src="screenshots/readme-pinned-en-light.png?v=f86717eb8d75" alt="Assistant reply next to its source message" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=364c49ddc067"><img src="screenshots/readme-pinned-en-light.png?v=1740df1441c9" alt="Assistant reply next to its source message" width="960"></picture>
 
 ### Classic
 
 The transcript and assistant scroll independently, with a notes field on the left and a question field on the right.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=5da435a41855"><img src="screenshots/readme-split-en-light.png?v=03c87db93303" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=65dba9a537bd"><img src="screenshots/readme-split-en-light.png?v=542510d12af9" alt="The same conversation in two panes" width="960"></picture>
 
 ## Project context
 
@@ -36,7 +36,7 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 ## Meeting outcomes
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=6f22e1e2b551"><img src="screenshots/readme-results-en-light.png?v=c636b4870b72" alt="Synthetic English decision, task, and open question" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=cb980a3a1389"><img src="screenshots/readme-results-en-light.png?v=55d4b21486fb" alt="Synthetic English decision, task, and open question" width="960"></picture>
 
 ### Choosing agreements after the meeting
 
@@ -68,9 +68,11 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=8dcc956a996a"><img src="screenshots/readme-onboarding-en-light.png?v=ea35c61595dc" alt="English onboarding, step three" width="560"></picture>
 
-### Recovery and support in source builds
+### Recovery and support
 
-[Check audio sources](screenshots/capture-recovery-en-dark.png?v=db200c1c0b01) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=8fda3a0a8607) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=2f5364ebf74c) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=29ae835662e2)
+[Speech model settings](screenshots/gallery-speech-en-dark.png?v=e3c466dd990d) and [offline model guide](SPEECH_MODELS.md)
+
+[Check audio sources](screenshots/capture-recovery-en-dark.png?v=db200c1c0b01) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=5fa1b9289f19) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=2f5364ebf74c) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=34ccb1af9978)
 
 <details>
 <summary>Fixture coverage and regeneration</summary>

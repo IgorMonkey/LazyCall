@@ -1,5 +1,5 @@
 /*
- * Minimal Electron process used only by check-updates-desktop.cjs.  It loads
+ * Minimal Electron process for local update checks. It loads
  * the production Updates adapter with a real NsisUpdater, but never creates a
  * window or starts an installer.
  */
@@ -47,18 +47,17 @@ app.whenReady().then(async () => {
     // This disposable fixture has no packaged asar.  The flag merely enables
     // the updater's dev guard; its feed is still explicitly localhost below.
     updater.forceDevUpdateConfig = true;
-    updater.disableDifferentialDownload = true;
-    // The fixture byte stream is not a Windows-signed executable.  SHA512 is
-    // still verified by electron-updater; this replacement exists only here.
-    updater.verifyUpdateCodeSignature = async () => null;
+    // Keep the production default for packaged fixtures. Only the invalid,
+    // synthetic EXEs in the desktop checks need to bypass differential updates.
+    if (process.env.CALLME_UPDATE_DIFFERENTIAL !== "true") updater.disableDifferentialDownload = true;
     updater.on("error", error => { report.updaterError = error instanceof Error ? error.stack || error.message : String(error); });
     updater.quitAndInstall = (silent, restart) => {
       report.quitAndInstallCalls += 1;
       report.quitAndInstallArgs = [silent, restart];
     };
-    updater.setFeedURL({ provider: "generic", url: process.env.CALLME_UPDATE_FEED });
+    updater.setFeedURL({ provider: "generic", url: process.env.CALLME_UPDATE_FEED, useMultipleRangeRequest: false });
 
-    const updates = new Updates("0.3.5-alpha.1", status => report.events.push(status));
+    const updates = new Updates(app.getVersion(), status => report.events.push(status));
     updates.attach(updater);
     report.driver = {
       autoDownload: updater.autoDownload,

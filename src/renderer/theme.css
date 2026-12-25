@@ -33,6 +33,11 @@ html, body, .app { color: var(--ink); background: var(--chrome); }
   color: var(--ink); background: var(--surface-raised); border-color: var(--control-border); box-shadow: none;
 }
 .button-secondary:hover:not(:disabled), .ui-select:hover:not(:disabled), .ui-select[aria-expanded="true"] { background: var(--surface-muted); border-color: var(--control-border-hover); }
+@media (forced-colors: none) {
+  .live-controls .start-control .button-secondary:enabled:not(:hover) {
+    border-color: color-mix(in srgb, var(--control-border) 48%, var(--surface-raised));
+  }
+}
 .button-quiet:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
 .icon-button:hover:not(:disabled) { border-color: var(--control-border); }
 .button-primary:disabled, .button-secondary:disabled, .button-stop:disabled, .ui-select:disabled, .ui-input:disabled, .ui-textarea:disabled { color: var(--disabled-ink); background: var(--disabled); border-color: var(--disabled); box-shadow: none; }

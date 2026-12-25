@@ -2,6 +2,14 @@
 !include "callme-web-installer-vc.nsh"
 !include nsDialogs.nsh
 
+; The public app-update.yml has used callme-updater since before the rename.
+; Keep the full installer beside the updater's blockmap, away from previews.
+!ifdef APP_INSTALLER_STORE_FILE
+  !if "${PRODUCT_FILENAME}" == "LazyCall"
+    !define /redef APP_INSTALLER_STORE_FILE "callme-updater\installer.exe"
+  !endif
+!endif
+
 LangString CallMeWebIntro 1033 "Before installing, LazyCall downloads its application package."
 LangString CallMeWebDetails 1033 "Download: ${CALLME_PACKAGE_MIB} MB. Installed size: about ${CALLME_INSTALLED_MIB} MB.$\r$\nThe package contains local speech recognition and CPU/CUDA components. Codex is connected separately in LazyCall settings and requires an Internet connection."
 LangString CallMeFullIntro 1033 "The complete LazyCall application package is already included."

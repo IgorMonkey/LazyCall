@@ -4,6 +4,7 @@ import { useI18n } from "./i18n";
 import { Button, Field, Input } from "./ui";
 
 const errors = ["Проверьте базовый адрес API", "Проверьте ID модели API", "Проверьте ключ API",
+  "Не удалось запустить модель. Верните встроенную модель или скачайте Base заново.",
   "Защищённое хранилище ключей API недоступно", "Дождитесь завершения текущего действия"];
 export function settingsError(error: unknown) {
   return errors.find(message => error instanceof Error && error.message.endsWith(message))

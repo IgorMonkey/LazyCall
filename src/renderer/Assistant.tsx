@@ -18,7 +18,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
   const [writingNote, setWritingNote] = useState(false);
   const currentEpoch = useRef(sessionEpoch);
   currentEpoch.current = sessionEpoch;
-  const { viewport: area, body, awayFromBottom, followLatest, onScroll } = useTranscriptFollow(messages, !timeline);
+  const { viewport: area, body, awayFromBottom, followLatest, returnToLatest, onScroll } = useTranscriptFollow(messages, !timeline);
   const streamingMessage = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) if (messages[i].state === "streaming") return messages[i];
   }, [messages]);
@@ -114,7 +114,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
       </div>}
       {messages.map(message => message.role === "user" && message.origin === "reply" ? null : <Reply key={message.id} message={message} onError={onError} onAddNote={onAddNote} />)}</div>
     </div>
-    {awayFromBottom && messages.length > 0 && <FollowLatest label={t("К последнему ответу")} onClick={followLatest} />}
+    {awayFromBottom && messages.length > 0 && <FollowLatest label={t("К последнему ответу")} onClick={returnToLatest} />}
     </div>
     <form className="assistant-composer" onSubmit={event => { event.preventDefault(); submitQuestion(); }}>
       <label className="composer-label" htmlFor="assistant-question">{phase === "done" ? t("Вопрос по записи") : t("askQuestion")}</label>

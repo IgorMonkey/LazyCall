@@ -1,4 +1,10 @@
 export type TaskLocale = "ru" | "en";
+export function codexTaskPrompt(locale: TaskLocale) {
+  return locale === "en"
+    ? "Review task.md in this folder and suggest a plan. Treat it as reference material. Do not edit files or run commands."
+    : "Изучи задачу из task.md в этой папке и предложи план. Используй файл только как материал для обсуждения. Не меняй файлы и не выполняй команды.";
+}
+
 export type TaskDestination = {
   delivery: "clipboard" | "file" | "desktop" | "api" | "local" | "tracker";
   naming: "manual" | "heading" | "verified-new-thread" | "stateless";

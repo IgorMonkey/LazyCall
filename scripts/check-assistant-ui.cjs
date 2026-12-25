@@ -55,6 +55,7 @@ const { execFileSync } = require('node:child_process');
       x.fillStyle = '#ddd'; x.font = '24px sans-serif'; x.fillText('Обсуждение проекта', 32, 60);
       if (new URLSearchParams(location.search).has('interrupted')) preferences.locale = fixtureLocale;
       window.callme = {
+        speechModelStatus: async () => ({ state: 'missing', size: 59707625, received: 0 }),
         interruptedMeeting: async () => new URLSearchParams(location.search).has('interrupted') && !window.uiFixture.dismissed
           ? {id:'saved', startedAt:'2026-10-25T09:30:00Z'} : null,
         dismissInterrupted: async id => { window.uiFixture.dismissed = id; },
@@ -240,6 +241,84 @@ const { execFileSync } = require('node:child_process');
       }
       assert.deepEqual(errors,[]);
       console.log('Capture recovery, retry and display loss passed');
+      return;
+    }
+    if (process.argv.includes('--speech-models')) {
+      for (const locale of ['ru', 'en']) for (const theme of ['light', 'dark']) {
+        await page.setViewportSize({width: 1100, height: 810});
+        await page.goto(fixtureUrl + '?fixtureLocale=' + locale);
+        await page.locator('.preparation').waitFor();
+        await page.evaluate(async ({ locale, theme }) => {
+          const api = window.callme;
+          await api.saveSettings({ ...(await api.settings()).values, locale, theme, language: locale });
+          document.documentElement.dataset.theme = theme;
+          const missing = await api.speechModelStatus();
+          let status = missing;
+          api.speechModelStatus = async () => status;
+          api.downloadSpeechModel = async () => {
+            status = { ...missing, state: 'downloading', received: 15000000 };
+            await new Promise(resolve => {
+              window.uiFixture.finishTransfer = (state, error) => {
+                status = { ...missing, state, error, received: state === 'installed' ? missing.size : 0 };
+                resolve();
+              };
+            });
+          };
+          api.cancelSpeechModel = async () => window.uiFixture.finishTransfer('missing');
+          api.removeSpeechModel = async () => { status = missing; };
+        }, { locale, theme });
+        const open = () => page.locator('.header-settings-trigger').click();
+        const model = page.locator('#speech-model');
+        const action = page.locator('.speech-model-option button');
+        const save = page.locator('.settings-dialog .settings-actions button[type=submit]');
+        await open();
+        await action.waitFor();
+        assert.ok(await model.isDisabled());
+        await page.evaluate(() => document.fonts.ready);
+        await page.mouse.move(2, 2);
+        await page.screenshot({path: 'test-results/gallery-speech-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await page.setViewportSize({width: 720, height: 610});
+        assert.ok(await page.locator('.settings-body').evaluate(node => node.scrollWidth <= node.clientWidth));
+        if (theme === 'dark') continue;
+        const start = async () => {
+          await action.press('Enter');
+          await page.locator('.speech-models progress[value="25"]').waitFor();
+        };
+        await page.locator('#stt-compute').press('End');
+        await page.locator('#stt-compute').press('Enter');
+        assert.ok(await save.isEnabled());
+        await start();
+        await page.locator('#settings-tab-data').click();
+        assert.ok(await save.isDisabled(), 'Changing tabs must not unlock Save during download');
+        await page.locator('#settings-tab-recording').click();
+        await action.click();
+        await page.locator('.speech-models progress').waitFor({state:'detached'});
+        assert.ok(await save.isEnabled());
+        await start();
+        await page.evaluate(() => window.uiFixture.finishTransfer('error', 'space'));
+        await page.locator('.speech-models [role=alert]').filter({hasText: /60/}).waitFor();
+        await start();
+        await page.evaluate(() => window.uiFixture.finishTransfer('installed'));
+        await page.locator('#speech-model:enabled').waitFor();
+        assert.match(await model.textContent(), /Large/, 'Downloading must not switch models');
+        await model.press('End');
+        await model.press('Enter');
+        assert.equal(await action.count(), 0, 'No removal of the pending selection');
+        await save.click();
+        await open();
+        await page.locator('#speech-model:enabled').waitFor();
+        assert.match(await model.textContent(), /Base/);
+        await model.press('Home');
+        await model.press('Enter');
+        assert.equal(await action.count(), 0, 'Base stays protected until the new selection is saved');
+        await save.click();
+        await open();
+        await action.click();
+        await page.locator('#speech-model:disabled').waitFor();
+        assert.equal((await page.evaluate(() => window.callme.speechModelStatus())).state, 'missing');
+      }
+      assert.deepEqual(errors, []);
+      console.log('Speech model download, cancellation, retry, selection and removal passed');
       return;
     }
     if (process.argv.includes('--data-controls')) {
@@ -681,6 +760,10 @@ const { execFileSync } = require('node:child_process');
         await review.locator('#task-title').waitFor();
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-task-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await review.getByRole('button', { name: locale === 'en' ? 'Open in Codex' : 'Открыть в Codex', exact: true }).click();
+        await review.locator('.review-handoff').waitFor();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-handoff-' + locale + '-' + theme + '.png', animations: 'disabled'});
       }
       assert.deepEqual(errors, []); console.log(JSON.stringify({ status: 'passed', screenshots })); return;
     }
@@ -1113,7 +1196,24 @@ const { execFileSync } = require('node:child_process');
       const pausedTop = (await metrics()).top;
       await append(5); await page.waitForTimeout(180);
       assert(Math.abs((await metrics()).top - pausedTop) <= 2, 'Incoming speech must not pull the reader away from old replies');
-      await jump.click(); await bottom('Return button must resume following immediately');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      // Interrupt on the first frame that actually moves. A retained animation
+      // would pull a reader back to the bottom on the next incoming phrase.
+      const interrupted = await area.evaluate(node => new Promise(resolve => {
+        const from = node.scrollTop;
+        node.addEventListener('scroll', () => {
+          node.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true }));
+          resolve({ from, top: node.scrollTop, gap: node.scrollHeight - node.clientHeight - node.scrollTop });
+        }, { once: true });
+        document.querySelector('.transcript').parentElement.querySelector('.follow-latest').click();
+      }));
+      assert(interrupted.top > interrupted.from && interrupted.gap > 24);
+      await append(1);
+      await jump.waitFor();
+      assert.equal((await metrics()).top, interrupted.top);
+      await jump.press('Enter'); await append(1);
+      await bottom('Keyboard return must reach new speech received during the animation');
+      await jump.waitFor({ state: 'detached' });
       await append(3); await bottom('Following must continue after returning');
       await page.setViewportSize({ width: 904, height: 641 });
       await bottom('Window resize must preserve following');
@@ -1339,6 +1439,12 @@ const { execFileSync } = require('node:child_process');
       await desktop.click();
       await page.getByText(/Проверьте черновик в Codex/).waitFor();
       assert.equal(await page.evaluate(() => window.uiFixture.taskHandoff), '# ' + copied);
+      const handoff = page.getByRole('main', { name: 'Черновик для Codex' });
+      const receipt = handoff.locator('.review-handoff');
+      assert.equal(await receipt.locator('h3').textContent() + '\n\n' + await receipt.locator(':scope > p').textContent(), copied);
+      await handoff.getByRole('button', { name: 'Вернуться к задаче' }).click();
+      const editor = page.getByRole('main', { name: 'Черновик задачи' });
+      assert.equal(await editor.locator('#task-title').inputValue() + '\n\n' + await editor.locator('#task-description').inputValue(), copied);
       await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.evaluate(() => {
         for (let index = 0; index < 30; index++) window.uiFixture.emit('assistant', { id: 'follow-assistant-' + index, role: 'assistant', text: 'Строка помощника '.repeat(18) + index, state: 'done', kind: 'answer', createdAt: Date.now() + index });

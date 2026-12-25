@@ -1,6 +1,8 @@
-const { copyFile, mkdir, readFile, realpath, rm, stat, writeFile, readdir, utimes } = require("node:fs/promises");
+const { copyFile, mkdir, readFile, realpath, rename, rm, stat, writeFile, readdir, utimes } = require("node:fs/promises");
 const { createReadStream } = require("node:fs");
 const { createHash } = require("node:crypto");
+const { gunzipSync } = require("node:zlib");
+const { load: loadYaml } = require("js-yaml");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -21,10 +23,10 @@ async function run(executable, args, options = {}) {
   if (code !== 0) throw new Error(`${path.basename(executable)} failed with exit code ${code}`);
 }
 
-async function hash(file, algorithm) {
+async function hash(file, algorithm, encoding = "hex") {
   const digest = createHash(algorithm);
   for await (const chunk of createReadStream(file)) digest.update(chunk);
-  return digest.digest("hex");
+  return digest.digest(encoding);
 }
 
 async function runCapture(executable, args, options = {}) {
@@ -48,6 +50,34 @@ function requireRepository(value) {
 function releaseChannel(version) {
   const prerelease = /^\d+\.\d+\.\d+-([0-9A-Za-z]+)(?:[.-].*)?$/.exec(version);
   return prerelease ? prerelease[1] : "latest";
+}
+
+async function verifyFullUpdate(stage, installer, metadata, blockmap) {
+  const feed = loadYaml(await readFile(metadata, "utf8"));
+  const name = path.basename(installer);
+  const size = (await stat(installer)).size;
+  const sha512 = await hash(installer, "sha512", "base64");
+  assert.equal(feed.version, stage.version);
+  assert.equal(feed.path, name);
+  assert.equal(feed.sha512, sha512);
+  assert.deepEqual(feed.files, [{ url: name, size, sha512 }], "Updater must target only the full installer");
+  assert.equal(feed.packages, undefined, "Updater must not depend on the web payload");
+
+  const map = JSON.parse(gunzipSync(await readFile(blockmap)));
+  assert.equal(map.version, "2");
+  assert.equal(map.files.length, 1);
+  const [file] = map.files;
+  assert.equal(file.offset, 0);
+  assert.equal(file.sizes.length, file.checksums.length);
+  assert.equal(file.sizes.reduce((a, b) => a + b, 0), size, "Blockmap must cover the entire installer");
+
+  // Inspect the embedded archive without unpacking a second copy of the model.
+  const listing = await runCapture(await getPath7za(), ["l", "-slt", installer]);
+  const entries = listing.replaceAll("\\", "/").split(/\r?\n\r?\n/);
+  const asarEntry = entries.find(entry => /^Path = resources\/app\.asar$/m.test(entry));
+  assert(asarEntry && /^Method = Copy$/m.test(asarEntry), "Full installer must store app.asar verbatim");
+  assert(/^Solid = -$/m.test(listing), "Full installer must use a non-solid package");
+  assert(entries.some(entry => /^Path = resources\/whisper\/ggml-large-v3-turbo-q5_0\.bin$/m.test(entry)), "Full installer must include the speech model");
 }
 
 async function assertGithubReleaseFeed(stage, repository) {
@@ -280,12 +310,15 @@ async function createPayload(stage, destination, payloadName) {
   try {
     await run(process.execPath, [cli, ...config, ...identity, "--publish", "never"]);
     if (options.fullInstaller) {
-      const fullArchive = path.join(output, payloadName);
-      await copyFile(payload, fullArchive);
+      // The solid web 7z is for first installs only. Let NSIS build a separate
+      // non-solid archive so future updates can reuse unchanged speech resources.
+      const installerName = options.localPreview ? `LazyCallWebPreview Setup ${stage.version}.exe` : `LazyCall-Setup-${stage.version}.exe`;
       const fullConfig = [
         "--win", "nsis", "--x64", "--prepackaged=" + stage.source,
         "--config.directories.output=" + output,
         "--config.nsis.include=web-installer.nsh",
+        "--config.nsis.artifactName=" + installerName,
+        "--config.nsis.differentialPackage=store-asar",
         "--config.nsis.packElevateHelper=false",
       ];
       if (!options.localPreview) {
@@ -294,29 +327,35 @@ async function createPayload(stage, destination, payloadName) {
           "--config.publish.provider=github",
           "--config.publish.owner=" + owner,
           "--config.publish.repo=" + repo,
-          "--config.publish.releaseType=prerelease",
+          "--config.publish.releaseType=" + (releaseChannel(stage.version) === "latest" ? "release" : "prerelease"),
           "--config.publish.channel=" + releaseChannel(stage.version),
         );
       }
       await run(process.execPath, [cli, ...fullConfig, ...identity, "--publish", "never"]);
-      fullInstaller = path.join(output, (options.localPreview ? "LazyCallWebPreview" : "LazyCall") + " Setup " + stage.version + ".exe");
+      fullInstaller = path.join(output, installerName);
       await stat(fullInstaller);
     }
   } finally {
     await rm(inputs.vcInclude, { force: true });
     if (inputs.pluginCreated) await rm(inputs.targetPlugin, { force: true });
   }
-  const installer = path.join(targetOutput, `${options.localPreview ? "LazyCallWebPreview" : "LazyCall"} Web Setup ${stage.version}.exe`);
+  let installer = path.join(targetOutput, `${options.localPreview ? "LazyCallWebPreview" : "LazyCall"} Web Setup ${stage.version}.exe`);
   await stat(installer);
   let checksumsManifest;
   if (fullInstaller && !options.localPreview) {
     const channel = releaseChannel(stage.version);
     const updateMetadata = path.join(output, channel + ".yml");
-    await stat(updateMetadata);
+    const blockmap = fullInstaller + ".blockmap";
+    await assertGithubReleaseFeed(stage, releaseRepository);
+    await verifyFullUpdate(stage, fullInstaller, updateMetadata, blockmap);
+    const publicName = path.join(targetOutput, `LazyCall-Web-Setup-${stage.version}.exe`);
+    await rename(installer, publicName);
+    installer = publicName;
     const files = [
       ["webInstaller", installer],
       ["payload", payload],
       ["fullInstaller", fullInstaller],
+      ["blockmap", blockmap],
       ["updateMetadata", updateMetadata],
     ];
     checksumsManifest = {
@@ -329,14 +368,18 @@ async function createPayload(stage, destination, payloadName) {
         { path: path.relative(project, file).replaceAll("\\", "/"), bytes: (await stat(file)).size, sha256: await hash(file, "sha256") },
       ]))),
     };
+    assert.equal(checksumsManifest.files.payload.sha256, payloadInfo.sha256, "Web payload changed during packaging");
     await writeFile(path.join(output, "checksums.json"), JSON.stringify(checksumsManifest, null, 2));
+    const sums = Object.values(checksumsManifest.files)
+      .map(file => file.sha256 + "  " + path.basename(file.path)).sort().join("\n");
+    await writeFile(path.join(output, "SHA256SUMS.txt"), sums + "\n");
   }
   const report = {
     version: stage.version, mode: options.localPreview ? "local-preview" : "github-release",
     output: path.relative(project, output).replaceAll("\\", "/"), installer: path.relative(project, installer).replaceAll("\\", "/"), downloadUrl,
     payload: { name: payloadName, bytes: payloadInfo.bytes, sha256: payloadInfo.sha256, sha512: payloadInfo.sha512, cached: payloadInfo.cached, stageDigest: stage.digest },
     ...(fullInstaller ? { fullInstaller: { path: path.relative(project, fullInstaller).replaceAll("\\", "/"), bytes: (await stat(fullInstaller)).size } } : {}),
-    ...(checksumsManifest ? { checksums: "release/web-installer/checksums.json" } : {}),
+    ...(checksumsManifest ? { blockmap: checksumsManifest.files.blockmap, checksums: "release/web-installer/checksums.json" } : {}),
     vcRuntime: { version: vcRuntime.version, bytes: vcRuntime.bytes, sha256: vcRuntime.sha256, origin: vcRuntime.origin },
     identity: options.localPreview
       ? { appId: "local.lazycall.webpreview", guid: "1A7EC2C7-7782-4A99-AB1B-1D530BB80AFE", productName: "LazyCallWebPreview", executableName: "LazyCallWebPreview", shortcutName: "LazyCallWebPreview" }

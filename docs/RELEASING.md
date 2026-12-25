@@ -11,15 +11,18 @@ Releases are selected and published by the maintainer. The build workflow prepar
 3. Use synthetic meeting and project data in screenshots. Check assets and logs for private content, credentials, and local paths.
 4. Create an annotated `v<version>` tag at this exact source commit. Never move a published tag or replace published assets.
 
-The **Prepare release review artifacts** workflow requires an exact 40-character source commit SHA. Supply the release tag to verify its version and commit identity; omit the tag when reviewing dependency or build changes before a release. Untagged runs do not create tags or releases. The workflow uses pinned Yarn, runs checks, creates the public stage and web/full installers, and stores review artifacts for 14 days under the tag or source SHA. It has no publication permission.
+The **Prepare release review artifacts** workflow requires an exact 40-character source commit SHA. Supply the release tag to verify its version and commit identity; omit the tag when reviewing dependency or build changes before a release. Untagged runs do not create tags or releases. The workflow uses pinned Yarn, runs checks, creates the public stage and web/full installers, and stores review artifacts for three days under the tag or source SHA. It has no publication permission.
+
+For 0.6.0, require both fresh Windows jobs to upgrade the published full and web installations of 0.5.0 with the candidate EXE. Check project, meeting, note, settings, speech readiness and cache. The full job also rolls back manually and reinstalls. Refresh the pinned migration versions and digests for the next release.
 
 ## Publish a draft
 
-Create a draft GitHub Release. A plain version such as `0.5.0` is a regular release; use the prerelease flag only for a deliberately suffixed version. Upload these canonical filenames for `0.5.0`:
+Create a draft GitHub Release. A plain version such as `0.6.0` is a regular release; use the prerelease flag only for a deliberately suffixed version. Upload these canonical filenames for `0.6.0`:
 
-- `LazyCall-Web-Setup-0.5.0.exe` — small bootstrap.
-- `LazyCall-Setup-0.5.0.exe` — full installer.
-- `lazycall-0.5.0-x64.nsis.7z` — bootstrap payload.
+- `LazyCall-Web-Setup-0.6.0.exe` — small bootstrap.
+- `LazyCall-Setup-0.6.0.exe` — full installer.
+- `LazyCall-Setup-0.6.0.exe.blockmap` — block map for that exact executable.
+- `lazycall-0.6.0-x64.nsis.7z` — bootstrap payload.
 - `latest.yml` — update metadata for the full installer.
 - `SHA256SUMS.txt` — hashes using those exact asset names.
 

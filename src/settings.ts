@@ -11,6 +11,7 @@ const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/;
 export function validateSettings(input: unknown): AppSettings {
   const value = input as Partial<AppSettings> | null;
   if (!value || !["ru", "en", "auto"].includes(value.language ?? "") || !["auto", "cpu"].includes(value.compute ?? "") ||
+    (value.speechModel !== undefined && value.speechModel !== "bundled" && value.speechModel !== "base") ||
     (value.autoHints !== undefined && typeof value.autoHints !== "boolean") ||
     (value.autoSummary !== undefined && typeof value.autoSummary !== "boolean") ||
     (value.screenContext !== undefined && typeof value.screenContext !== "boolean") ||
@@ -34,6 +35,7 @@ export function validateSettings(input: unknown): AppSettings {
     screenContext: value.screenContext ?? DEFAULT_APP_SETTINGS.screenContext,
     enterToSend: value.enterToSend ?? DEFAULT_APP_SETTINGS.enterToSend,
     ...(value.weeklyReport === true ? { weeklyReport: true } : {}),
+    ...(value.speechModel === "base" ? { speechModel: value.speechModel } : {}),
     ...(api ? { api } : {}),
     ...(value.useApi ? { useApi: true } : {}),
     model, reasoningEffort, theme: value.theme ?? DEFAULT_APP_SETTINGS.theme

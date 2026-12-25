@@ -55,11 +55,16 @@ to checking a source next to a follow-up.
   Then emphasize Send and keep the suggestion available as a secondary action.
   Keep cancellation neutral in both windows.
 - Use [motion](https://fluent2.microsoft.design/motion/) to signal a change.
-  Pulse the timer once on start or resume. Show the assistant's current step
+  While recording, pulse the halo around the steady timer dot every two seconds.
+  Pause and stop remove the halo. Keep the outlines on Pause and Finish subtle
+  until hover or keyboard focus. Enabled action and icon buttons compress to
+  98% while held without moving adjacent controls. Show the assistant's current step
   once per window, with two quiet pulses on entry. Keep the text visible
-  after the pulses stop. Fade in saved status and results without moving text.
+  after the pulses stop. Keep saved status and results in place. New lines and
+  first answer text settle by 3px. Reveal the quote and task preview once per
+  opening, keeping the surrounding layout stable.
   [Reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)
-  keeps these transitions static. Never animate every transcript line or token.
+  keeps these transitions static. Never restart an effect for each token.
 - In timeline view, [group related content](https://www.nngroup.com/articles/gestalt-proximity/)
   by placing suggestions under the source question. Use an accessible
   [disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) for each answer.
@@ -167,6 +172,9 @@ Check the Data, Assistant and Appearance tabs at 125% zoom with forced colors an
   Multiline fields scroll internally and have no browser resize grip.
 - Use `FollowLatest` with a translated label. Keep the reading area stable
   when the button appears. Leave space beside the text or use the compact header.
+  Only an explicit return scrolls over 200 ms, following the [Windows motion guidance](https://learn.microsoft.com/windows/apps/develop/motion/motion-in-practice).
+  Wheel, touch, pointer and scrolling keys interrupt the movement. New speech
+  and reduced motion use instant positioning. Leave earlier text in place while the user reads it.
 - Use the shared motion tokens for control feedback (100 ms), surfaces (160 ms)
   and onboarding steps (200 ms). Avoid moving buttons and replaying transitions
   on incoming text, errors or list updates. In both windows, fade in live

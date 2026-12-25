@@ -33,8 +33,8 @@ export class Updates {
     driver.autoInstallOnAppQuit = false;
     driver.allowPrerelease = this.value.currentVersion.includes("-");
     driver.allowDowngrade = false;
-    // Updates use the complete offline installer, including when this version
-    // was installed through the web bootstrap. No unverified secondary payload.
+    // Reconstruct the verified full EXE from cached blocks when possible.
+    // Never switch to the bootstrapper and its separate payload.
     driver.disableWebInstaller = true;
     driver.on("checking-for-update", () => this.set({ state: "checking" }));
     driver.on("update-available", info => this.set({ state: "available", version: info.version }));

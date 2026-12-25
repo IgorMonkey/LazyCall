@@ -3,34 +3,31 @@
 [![CI](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml/badge.svg)](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/IgorMonkey/LazyCall?label=license)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
-![Release](https://img.shields.io/badge/release-0.5.0-ff897a)
+![Release](https://img.shields.io/badge/release-0.6.0-ff897a)
 
-[**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
+**How do you explain AI-written code on a call?**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=e455d23aa739">
-  <img src="docs/screenshots/readme-main-en-light.png?v=8f307bd48249" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
-</picture>
+LazyCall transcribes your call locally. Connect an assistant and a project folder to check an answer against the code while you talk. After the call, review the decisions alongside the original conversation and turn them into a task for your team or coding assistant.
 
-**What did we agree on, and who takes the next step?**
+[**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Watch the demo**](https://raw.githubusercontent.com/IgorMonkey/LazyCall/main/docs/demo/meeting-en.mp4) (38s, MP4) | [Русский](README.ru.md)
 
-LazyCall is a Windows assistant for technical meetings. It transcribes the conversation locally and links decisions, tasks and open questions to the words that prompted them.
+<a href="https://raw.githubusercontent.com/IgorMonkey/LazyCall/main/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Play demo. The assistant checks whether people can see another team’s requests."></a>
 
-Discuss a new feature before you have any code, or bring a repository written by your team with any tools. You can take notes, review decisions and export Markdown without signing in. Connect an assistant if you want suggested answers grounded in the conversation and the materials you choose.
+In the demo, someone asks if they can see another team’s requests. The assistant finds the access check in the code. You turn the decision into a test task and review the draft in Codex before sending it.
 
-New profiles start in the [timeline](#meeting-timeline). Returning users can keep Classic or switch to side replies.
-
-[Русский](README.ru.md) · [Download](https://github.com/IgorMonkey/LazyCall/releases/latest) · [Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
+[Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
 
 > **Experimental early release for Windows x64.** Expect bugs, delays, and suggestions that miss the point. Try it, report reproducible problems, and send PRs — contributions are welcome.
 
-## Download `0.5.0`
+## Download `0.6.0`
 
-Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.5.0):
+Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.6.0):
 
-- [`LazyCall-Web-Setup-0.5.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/LazyCall-Web-Setup-0.5.0.exe) — about 820 KiB; downloads about 919 MiB during installation.
-- [`LazyCall-Setup-0.5.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/LazyCall-Setup-0.5.0.exe) — about 920 MiB; includes the offline payload.
-- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/SHA256SUMS.txt) — verify the file you download.
+- [`LazyCall-Web-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Web-Setup-0.6.0.exe) — about 820 KiB; downloads about 919 MiB during installation.
+- [`LazyCall-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Setup-0.6.0.exe) — about 1.04 GiB. Includes the speech model and runtime.
+- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/SHA256SUMS.txt) — verify the file you download.
+
+Upgrading from 0.5.0 downloads the full installer. [Later updates](docs/UPDATE_DOWNLOADS.md) can reuse cached blocks. [Recording settings](docs/SPEECH_MODELS.md) offer an optional Base model.
 
 The installers are unsigned early-release builds. Windows may show a warning. Local installer checks covered install, corrupted-download retry, and uninstall. The published 0.3.6 → 0.3.7 update was verified through the in-app GitHub updater on one Windows installation, preserving synthetic projects, meeting data, and settings. Review the checksums and use this release only for testing.
 
@@ -73,21 +70,12 @@ Transcription runs on the computer. LazyCall keeps meetings, notes, selected-win
 
 Record calls only with the consent required for the participants and jurisdiction. Never put real recordings, transcript excerpts, screenshots, tokens, or private-source excerpts in a public issue.
 
-## Build from source
+## Meeting timeline
 
-Development requires **Windows x64**, **Node.js 24 LTS**, Corepack, and Yarn **4.13.0**.
-
-```powershell
-corepack enable
-yarn --version
-yarn install --immutable
-yarn build
-yarn test
-```
-
-`yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
-
-### Meeting timeline
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=5bb12dacfa08">
+  <img src="docs/screenshots/readme-main-en-light.png?v=8e3506c5888d" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+</picture>
 
 New profiles open the timeline. Use **Assistant layout** in the meeting header to
 choose where replies appear. LazyCall remembers your choice on this computer.
@@ -121,7 +109,7 @@ Notes may be included as context when you ask Codex.
 In any layout, click a speaker bubble during a call or pause to draft a decision,
 task or open question. Click a marked bubble to review the item.
 
-### Meeting review
+## Meeting review
 
 After **Finish**, click a timestamp to check the source inline. Confirm a draft
 only if it matches the conversation. Select the items to include, choose
@@ -131,7 +119,9 @@ project, the first line of the meeting goal and the date when available.
 The file contains the title as a heading and the reviewed description.
 For matching titles on the same day, the suggestion adds the time.
 **Open in Codex** offers a draft in a separate folder containing only `task.md`.
-Review it before sending. A chat app can choose its own name.
+LazyCall shows the task and the exact prompt prepared for Codex. Use **Back to task**
+to keep editing in LazyCall. Review the draft in Codex before sending it.
+A chat app can choose its own name.
 The separate **More → Export** action can include the entire meeting.
 
 Without an assistant you can use **Edit results** or write a task manually.
@@ -143,6 +133,20 @@ chat, **Review task** returns to this same selection and draft. Choose
 **Full meeting materials** only when you want to share the broader context.
 
 [See a sample review](docs/screenshots/meeting-review-en.png?v=d97454885527) with fictional data.
+## Build from source
+
+Development requires **Windows x64**, **Node.js 24 LTS**, Corepack, and Yarn **4.13.0**.
+
+```powershell
+corepack enable
+yarn --version
+yarn install --immutable
+yarn build
+yarn test
+```
+
+`yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
+
 ## Status and limitations
 
 This is an early open-source project still being tested on real calls. A suggestion can arrive late, misunderstand the question, or give a wrong answer. The interface and behaviour will change as testing continues. Before an important call, check audio capture and the assistant with a short test recording.
@@ -167,8 +171,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=6f22e1e2b551">
-  <img src="docs/screenshots/readme-results-en-light.png?v=c636b4870b72" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=cb980a3a1389">
+  <img src="docs/screenshots/readme-results-en-light.png?v=55d4b21486fb" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

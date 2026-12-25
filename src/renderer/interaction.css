@@ -95,8 +95,21 @@ dialog[open], dialog[open]::backdrop { animation: surface-enter var(--motion-sur
 @keyframes surface-enter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   [data-arrival]:not(:empty) { animation: text-arrive var(--motion-surface) ease-out; }
+  :is(.button, .icon-button) {
+    transition-property: background-color, border-color, color, scale;
+  }
+  :is(.button, .icon-button):enabled:not([aria-disabled="true"]):active {
+    scale: .98;
+    transition-duration: 65ms;
+  }
+  /* The scaled button establishes the containing block. Keep edge clicks inside. */
+  :is(.button, .icon-button):enabled:not([aria-disabled="true"]):active::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1px - 1.03%);
+  }
 }
-@keyframes text-arrive { from { opacity: .68; } to { opacity: 1; } }
+@keyframes text-arrive { from { opacity: .68; transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }

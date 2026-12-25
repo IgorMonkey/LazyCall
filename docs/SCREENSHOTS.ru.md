@@ -16,19 +16,19 @@
 
 Подсказка появляется под репликой, к которой относится. У вопросов и заметок одно поле ввода.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=f2fd746cccca"><img src="screenshots/readme-main-ru-light.png?v=eef7e084c128" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=14d4cd459b17"><img src="screenshots/readme-main-ru-light.png?v=75a9c581dade" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
 ### Сбоку
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=84678a1cf359"><img src="screenshots/readme-pinned-ru-light.png?v=d2e60e56c087" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=93c1c91d71c0"><img src="screenshots/readme-pinned-ru-light.png?v=65866434ef14" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
 ### Классический
 
 У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=aaee0dfa0336"><img src="screenshots/readme-split-ru-light.png?v=1b8c1dabe303" alt="Тот же разговор в двух панелях" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=78ffc287cddf"><img src="screenshots/readme-split-ru-light.png?v=99a11d69542b" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ## Контекст проекта
 
@@ -36,7 +36,7 @@
 
 ## Итоги встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=a774705abc2f"><img src="screenshots/readme-results-ru-light.png?v=8654e76ef263" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=26978176a8b9"><img src="screenshots/readme-results-ru-light.png?v=7654e01a5530" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
 
 ### Выбор договорённостей после встречи
 
@@ -68,9 +68,11 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=a5c70d30af5c"><img src="screenshots/readme-onboarding-ru-light.png?v=5d09ebcd4c27" alt="Русский онбординг, третий шаг" width="560"></picture>
 
-### Восстановление и поддержка в сборке из исходников
+### Восстановление и поддержка
 
-[Проверка источников](screenshots/capture-recovery-ru-dark.png?v=16557fd08f4b) | [Задержка распознавания](screenshots/gallery-delay-ru-dark.png?v=5450a8f32e0d) | [После сбоя](screenshots/gallery-interrupted-ru-dark.png?v=90f379446ae4) | [Отчёт для поддержки](screenshots/gallery-diagnostics-ru-dark.png?v=b91263ca3a7a)
+[Настройки модели речи](screenshots/gallery-speech-ru-dark.png?v=d7b353f403c7) и [руководство по локальным моделям](SPEECH_MODELS.ru.md)
+
+[Проверка источников](screenshots/capture-recovery-ru-dark.png?v=16557fd08f4b) | [Задержка распознавания](screenshots/gallery-delay-ru-dark.png?v=2e96b2f98996) | [После сбоя](screenshots/gallery-interrupted-ru-dark.png?v=90f379446ae4) | [Отчёт для поддержки](screenshots/gallery-diagnostics-ru-dark.png?v=6c7106e9d9fc)
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>

@@ -2,15 +2,15 @@
 
 [Русский](ROADMAP.ru.md)
 
-The [Windows download](../README.md#download-050) is 0.5.0. Transcription,
+The [Windows download](../README.md#download-060) is 0.6.0. Transcription,
 notes, manual meeting results and Markdown export work without signing in.
 Choose Codex or an experimental text API for replies.
 
-## [0.6.0 work in progress](https://github.com/IgorMonkey/LazyCall/milestone/2)
+## [LazyCall 0.6.0](https://github.com/IgorMonkey/LazyCall/milestone/2)
 
 - Check [recording sources after interruptions](CAPTURE_RECOVERY.md), reopen the saved part after a crash and see how long the oldest phrase has waited. [Support diagnostics](TROUBLESHOOTING.md) are available for inspection before copying.
-- [CPU measurements](WHISPER_BENCHMARK.md) compare three multilingual models. Base was faster but less accurate in the Russian sample. Optional model management remains [under discussion](https://github.com/IgorMonkey/LazyCall/issues/67).
-- [Download measurements](UPDATE_DOWNLOADS.md) compare block maps and separate speech resources. The current updater still uses the full installer. Check migration, failure recovery and offline rollback before changing delivery.
+- [Recording settings](SPEECH_MODELS.md) offer an optional multilingual Base download. [CPU measurements](WHISPER_BENCHMARK.md) showed faster results but more Russian errors. The bundled model remains the default.
+- [Updates](UPDATE_DOWNLOADS.md) can reuse cached installer blocks. The first upgrade from 0.5.0 downloads the full EXE.
 
 ## [LazyCall 0.5.0](https://github.com/IgorMonkey/LazyCall/issues/49)
 

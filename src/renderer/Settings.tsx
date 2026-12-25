@@ -1,6 +1,7 @@
 import { WeeklyReport } from "./WeeklyReport";
 import { SupportReport } from "./SupportReport";
 import { MeetingStorage } from "./MeetingStorage";
+import { SpeechModels, useSpeechModels } from "./SpeechModels";
 import { ApiSettings, settingsError } from "./ApiSettings";
 import { AssistantLayout, type Layout } from "./AssistantLayout";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -44,6 +45,9 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
   const dirty = loaded && (settingsChanged || layout !== savedLayout);
   const disabled = loading || saving || !loaded;
   const recognitionLocked = disabled || busy;
+  const speech = useSpeechModels(loaded);
+  const saveDisabled = disabled || !dirty || speech.pending ||
+    (values.speechModel === "base" && original.speechModel !== "base" && speech.status?.state !== "installed");
   const availableModels = agent.state === "ready" && !modelsError ? models : [];
   const selectedModel = availableModels.find(model => model.id === values.model);
   const agentAction = async (action: "connect" | "login" | "logout") => {
@@ -101,7 +105,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
     return () => { active = false; };
   }, [loaded, tab, values.useApi, agent.api, agent.state, modelRetry]);
   const save = async () => {
-    if (disabled || !dirty) return;
+    if (saveDisabled) return;
     setSaving(true); setError("");
     try {
       if (settingsChanged) {
@@ -114,7 +118,10 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
       onLayoutChange(layout);
       setLoaded(false);
       dialog.current?.close();
-    } catch (e) { setError(settingsError(e)); }
+    } catch (e) {
+      if (values.speechModel !== original.speechModel) speech.retry();
+      setError(settingsError(e));
+    }
     finally { setSaving(false); }
   };
   const changeModel = (id: string) => {
@@ -139,13 +146,17 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             className={tab === key ? "is-active" : ""} variant="quiet" type="button" onClick={() => setTab(key)}>{t(key)}</Button>)}
         </nav>
         <div className="settings-body" key={tab} aria-busy={loading || saving}>
-          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{(tab === "assistant" || tab === "data") && <><span /><span /><span /></>}{tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}</div></div>}
+          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{(tab === "assistant" || tab === "data") && <><span /><span /><span /></>}{tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}</div>{tab === "recording" && <div aria-hidden="true" className="settings-card settings-loading"><span /><span /><span /></div>}</div>}
           {loaded && <>
           {tab === "updates" && <div id="settings-panel-updates" role="tabpanel" aria-labelledby="settings-tab-updates"><Updates busy={busy} /></div>}
           {tab === "recording" && <section id="settings-panel-recording" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-recording"><SettingsPanelTitle title={t("recognition")} />
             <div className="settings-card"><Field id="stt-language" label={t("speechLanguage")} layout="inline"><Select id="stt-language" disabled={recognitionLocked} value={values.language} onChange={event => setValues({ ...values, language: event.target.value as AppSettings["language"] })}><option value="ru">{t("russian")}</option><option value="en">{t("english")}</option><option value="auto">{t("detectAutomatically")}</option></Select></Field>
             <Field id="stt-compute" label={t("processing")} layout="inline"><Select id="stt-compute" disabled={recognitionLocked} value={values.compute} onChange={event => setValues({ ...values, compute: event.target.value as AppSettings["compute"] })}><option value="auto">{t("automatic")}</option><option value="cpu">{t("cpuOnly")}</option></Select></Field></div>
             {busy && <p className="settings-notice">{t("Завершите встречу, чтобы изменить распознавание.")}</p>}
+            <SpeechModels manager={speech} disabled={recognitionLocked} active={original.speechModel ?? "bundled"}
+              selected={values.speechModel ?? "bundled"} onSelect={model => setValues(old => ({
+                ...old, speechModel: model === (original.speechModel ?? "bundled") ? original.speechModel : model
+              }))} />
             {status.state === "ready" && <dl className="settings-facts settings-card"><div><dt>{t("Движок")}</dt><dd>Whisper</dd></div><div><dt>{t("Устройство")}</dt><dd>{status.backend === "CUDA" ? t("Видеокарта NVIDIA") : t("Процессор")}</dd></div></dl>}
           </section>}
           {tab === "assistant" && <section id="settings-panel-assistant" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-assistant"><SettingsPanelTitle title={t("assistant")} description={!!values.useApi === !!agent.api ? t(agent.label) : undefined} />
@@ -189,7 +200,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             <Button type="button" onClick={() => void open(tab)}>{t("Загрузить снова")}</Button></div>}
         </div>
         </div>
-        <div className="settings-actions">{loaded && error && <p className="settings-error" role="alert">{t(error)}</p>}{tab === "updates" && !dirty ? <Button type="button" disabled={saving} onClick={cancel}>{t("close")}</Button> : <><Button type="button" disabled={saving} onClick={cancel}>{t("cancel")}</Button><Button type="submit" variant="primary" disabled={disabled || !dirty} loading={saving}>{saving ? t("saving") : t("save")}</Button></>}</div>
+        <div className="settings-actions">{loaded && error && <p className="settings-error" role="alert">{t(error)}</p>}{tab === "updates" && !dirty ? <Button type="button" disabled={saving} onClick={cancel}>{t("close")}</Button> : <><Button type="button" disabled={saving} onClick={cancel}>{t("cancel")}</Button><Button type="submit" variant="primary" disabled={saveDisabled} loading={saving}>{saving ? t("saving") : t("save")}</Button></>}</div>
       </form>
     </dialog>
   </>;

@@ -1,0 +1,12 @@
+.speech-models { grid-template-columns: minmax(0, 1fr); }
+.speech-model-option, .speech-model-option > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.speech-model-option { justify-content: space-between; min-height: 32px; }
+.speech-model-option strong { font-size: 14px; font-weight: 600; }
+@media (max-width: 780px) {
+  .speech-models .field-inline { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
