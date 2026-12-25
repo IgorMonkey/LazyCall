@@ -1,4 +1,5 @@
 import { WeeklyReport } from "./WeeklyReport";
+import { SupportReport } from "./SupportReport";
 import { MeetingStorage } from "./MeetingStorage";
 import { ApiSettings, settingsError } from "./ApiSettings";
 import { AssistantLayout, type Layout } from "./AssistantLayout";
@@ -169,6 +170,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             </>}
           </section>}
           {tab === "data" && <section id="settings-panel-data" className="settings-group settings-data" role="tabpanel" aria-labelledby="settings-tab-data"><SettingsPanelTitle title={t("Сохранённые встречи")} /><div className="settings-card">{loaded && <MeetingStorage />}<p className="settings-help settings-path" title={directory}>{directory || t("Загрузка…")}</p><Button type="button" disabled={!loaded || saving} onClick={() => { void window.callme.openDataFolder().catch(() => setError(t("Не удалось открыть папку встреч."))); }}>{t("Открыть папку")}</Button></div><CodexConnection />
+            <SupportReport />
             <WeeklyReport snapshot={weekly} checked={values.weeklyReport === true} disabled={disabled} onChange={weeklyReport => setValues({ ...values, weeklyReport: weeklyReport || undefined })} />
           </section>}
           {tab === "appearance" && <section id="settings-panel-appearance" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-appearance"><SettingsPanelTitle title={t("appearance")} />

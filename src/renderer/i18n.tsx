@@ -1,9 +1,11 @@
 import { folderCatalog } from "./folder-catalog";
+import { captureEnglish } from "./capture-labels";
 import { handoffEnglish } from "./i18n-handoff";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppSettings } from "../shared";
 import { storageCatalog } from "./storage-catalog";
 import { weeklyEnglish } from "./i18n-weekly";
+import { reliabilityEnglish } from "./i18n-reliability";
 import { apiEnglish } from "./i18n-api";
 import { semanticCatalog } from "./i18n-catalog";
 
@@ -28,6 +30,7 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "{key} — unavailable or occupied": "{key} — недоступно или занято", "{key} — suggest answer": "{key} — подсказать ответ", "Escape — hide window.": "Escape — скрыть окно."
   },
   en: {
+    ...captureEnglish,
     "Показать весь ответ": "Show full answer", "Ответ готов": "Answer ready",
     "Перейти к вводу": "Skip to composer", "Лента встречи": "Meeting timeline", "В ленте": "In timeline", "Классический": "Classic", "Сбоку": "On the side",
     "С прошлых встреч": "From previous meetings",
@@ -105,7 +108,7 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "Не найден микрофон. Подключите устройство и попробуйте ещё раз.": "No microphone found. Connect a device and try again.",
     "Не удалось проверить микрофоны. Проверьте подключение устройства и повторите попытку.": "Could not check microphones. Check the device connection and try again.",
     "Проверка микрофона заняла слишком много времени. Попробуйте ещё раз.": "Checking the microphone took too long. Please try again.",
-    ...semanticCatalog.en, ...storageCatalog.en, ...weeklyEnglish, ...apiEnglish,
+    ...semanticCatalog.en, ...storageCatalog.en, ...weeklyEnglish, ...apiEnglish, ...reliabilityEnglish,
     "Показать сбоку": "Show on the side",
     "Вернуть в ленту": "Return to timeline",
     "Перейти к реплике": "Go to transcript line",

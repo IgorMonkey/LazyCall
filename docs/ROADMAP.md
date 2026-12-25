@@ -6,6 +6,12 @@ The [Windows download](../README.md#download-050) is 0.5.0. Transcription,
 notes, manual meeting results and Markdown export work without signing in.
 Choose Codex or an experimental text API for replies.
 
+## [0.6.0 work in progress](https://github.com/IgorMonkey/LazyCall/milestone/2)
+
+- Check [recording sources after interruptions](CAPTURE_RECOVERY.md), reopen the saved part after a crash and see how long the oldest phrase has waited. [Support diagnostics](TROUBLESHOOTING.md) are available for inspection before copying.
+- [CPU measurements](WHISPER_BENCHMARK.md) compare three multilingual models. Base was faster but less accurate in the Russian sample. Optional model management remains [under discussion](https://github.com/IgorMonkey/LazyCall/issues/67).
+- [Download measurements](UPDATE_DOWNLOADS.md) compare block maps and separate speech resources. The current updater still uses the full installer. Check migration, failure recovery and offline rollback before changing delivery.
+
 ## [LazyCall 0.5.0](https://github.com/IgorMonkey/LazyCall/issues/49)
 
 ### Available in 0.5.0
@@ -47,7 +53,6 @@ The [handoff](https://github.com/IgorMonkey/LazyCall/issues/46) has its own dest
 ## Later
 
 - Remote-speaker separation.
-- Smaller application updates that do not re-download an unchanged speech model.
 - More operating systems after capture and packaging are verified.
 - A wider set of measured scenarios and latency evidence.
 

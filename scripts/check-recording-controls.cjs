@@ -25,9 +25,13 @@ const until = async (check, message, timeout = 30000) => {
     await require("./prepare-ui-fixture.cjs")(page);
     await page.getByRole("heading", { name: "LazyCall", exact: true }).waitFor();
     await page.locator('[data-testid="stt-status"][data-state="ready"]').waitFor({ timeout: 150000 });
-    await page.evaluate(() => {
+    await page.evaluate(async wav => {
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       const originalDisplay = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
+      // Independent, looping remote speech keeps the resume check meaningful even if
+      // the Chromium fake microphone ends its file while the meeting is paused.
+      const context = new AudioContext();
+      const buffer = await context.decodeAudioData(Uint8Array.from(atob(wav), char => char.charCodeAt(0)).buffer);
       navigator.mediaDevices.getUserMedia = async constraints => {
         const stream = await original(constraints);
         window.__captureTestMic = stream.getAudioTracks()[0];
@@ -39,14 +43,19 @@ const until = async (check, message, timeout = 30000) => {
           display.removeTrack(track);
           track.stop();
         }
-        const syntheticAudio = await original({ audio: true, video: false });
-        display.addTrack(syntheticAudio.getAudioTracks()[0]);
+        const speech = context.createBufferSource(), output = context.createMediaStreamDestination();
+        speech.buffer = buffer;
+        speech.loop = true;
+        speech.connect(output);
+        speech.start();
+        await context.resume();
+        display.addTrack(output.stream.getAudioTracks()[0]);
         return display;
       };
-    });
+    }, (await readFile("test-results/speech-16k.wav")).toString("base64"));
     await instance.evaluate(async ({ BrowserWindow, ipcMain }) => {
-      global.__captureCounts = { audio: 0, frame: 0 };
-      ipcMain.on("capture:audio", () => { global.__captureCounts.audio++; });
+      global.__captureCounts = { audio: 0, frame: 0, self: 0, remote: 0 };
+      ipcMain.on("capture:audio", (_, job) => { global.__captureCounts.audio++; global.__captureCounts[job.source]++; });
       ipcMain.on("capture:frame", () => { global.__captureCounts.frame++; });
       const target = new BrowserWindow({ width: 640, height: 420, show: true, title: "LazyCall — pause fixture", webPreferences: { sandbox: true } });
       await target.loadURL("data:text/html;charset=utf-8," + encodeURIComponent('<body style="margin:0"><div id="v" style="height:100vh;background:#202328;color:white;font:32px sans-serif;padding:40px">Synthetic capture</div><script>let n=0;setInterval(()=>{n++;document.body.style.background=`hsl(${n*37%360} 50% 30%)`;document.querySelector("#v").textContent="Synthetic capture "+n},250)</script>'));
@@ -93,7 +102,24 @@ const until = async (check, message, timeout = 30000) => {
     await page.getByRole("button", { name: "Продолжить", exact: true }).click();
     await page.getByText("Идёт встреча", { exact: true }).waitFor({ timeout: 15000 });
     await until(async () => (await instance.evaluate(() => global.__captureCounts)).frame > paused.frame, "Frames did not resume");
-    await until(async () => (await instance.evaluate(() => global.__captureCounts)).audio > paused.audio, "Synthetic PCM did not resume", 45000);
+    await until(async () => {
+      const current = await instance.evaluate(() => global.__captureCounts);
+      return current.self > paused.self && current.remote > paused.remote;
+    }, "Synthetic PCM did not resume on both channels", 45000);
+    await page.evaluate(() => window.__captureTestMic.dispatchEvent(new Event("mute")));
+    await page.locator(".capture-recovery").waitFor();
+    assert.equal(await page.evaluate(() => window.__captureTestMic.readyState), "ended");
+    await page.locator(".capture-recovery .toggle-pause:enabled").press("Enter");
+    await page.getByText("Идёт встреча", { exact: true }).waitFor();
+    await page.evaluate(() => {
+      window.callme.audio("self", 999000, 999100, new Int16Array(1600).buffer, "stale-session");
+      window.callme.frame("data:image/jpeg;base64,AA==", 999000, "stale-session");
+    });
+    await instance.evaluate(({ powerMonitor }) => { powerMonitor.emit("suspend"); powerMonitor.emit("resume"); });
+    await page.locator(".capture-recovery").waitFor();
+    await page.locator(".capture-gap").nth(1).waitFor();
+    await page.getByRole("button", { name: "Продолжить", exact: true }).click();
+    await page.getByText("Идёт встреча", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Пауза", exact: true }).click();
     await page.getByText("Запись на паузе", { exact: true }).waitFor({ timeout: 15000 });
     const secondPause = await instance.evaluate(() => ({ ...global.__captureCounts }));
@@ -104,12 +130,17 @@ const until = async (check, message, timeout = 30000) => {
     const types = events.map(event => event.type);
     assert(types.includes("capture.paused") && types.includes("capture.resumed"), "Native journal must acknowledge pause and resume");
     assert(types.includes("session.stopped"), "Stop while paused must close the same session");
+    const restored = await page.evaluate(id => window.callme.openMeeting(id), session);
+    assert(!events.some(event => event.type === "frame.selected" && event.payload.atMs === 999000),
+      "A late frame from a previous session must never become the current screen");
+    assert.deepEqual(restored.gaps.map(gap => gap.reason), ["microphone", "sleep"], "Paired sleep events must save only one gap");
+    assert(restored.gaps.every(gap => gap.endMs >= gap.startMs), "Recovery must preserve the meeting clock");
     const pause = events.find(event => event.type === "capture.paused");
     const resume = events.find(event => event.type === "capture.resumed");
     assert(Date.parse(resume.payload.atUtc) >= Date.parse(pause.payload.atUtc), "Pause/resume journal time must be monotonic");
     const health = events.filter(event => event.type === "health").map(event => event.payload.message).join(" ");
     assert(health.includes("Микрофон временно отключён") && health.includes("Микрофон снова передаёт звук"), "Track mute/unmute must surface useful health messages");
-    const report = { status: "passed", packaged: !!packaged, counts: { beforePause, settledPaused, afterInjection, paused, resumed: await instance.evaluate(() => ({ ...global.__captureCounts })) }, checks: ["renderer PCM/frame gate", "native direct-IPC pause gate", "native pause journal", "same-session resume timeline", "stop while paused", "track mute/unmute health"], fixture: "isolated Electron fake microphone and owned dynamic capture window" };
+    const report = { status: "passed", packaged: !!packaged, counts: { beforePause, settledPaused, afterInjection, paused, resumed: await instance.evaluate(() => ({ ...global.__captureCounts })) }, checks: ["renderer PCM/frame gate", "native direct-IPC pause gate", "native pause journal", "same-session resume timeline", "stop while paused", "track mute/unmute health", "microphone reconnection", "sleep and resume", "saved gaps", "stale frame rejection"], fixture: "isolated Electron fake microphone and owned dynamic capture window" };
     await writeFile("test-results/recording-controls.json", JSON.stringify(report, null, 2) + "\n");
     console.log(JSON.stringify(report));
   } finally {

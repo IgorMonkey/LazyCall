@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { DEFAULT_APP_SETTINGS, type AgentStatus, type AppSettings, type AssistantMessage, type HealthEvent, type MeetingResults, type MeetingSnapshot, type TranscriptLine, type WhisperStatus, type WindowSource, type WorkspaceSnapshot } from "../shared";
 import { Meter, SoundCheck } from "./SoundCheck";
+import { RecognitionProgress } from "./RecognitionProgress";
+import { RecoveryNotice } from "./RecoveryNotice";
 import { Capture } from "./capture";
+import type { CaptureGap, CaptureInterruption } from "../shared";
+import { interruptionLabel } from "./capture-labels";
+import "./capture-recovery.css";
 import { Settings } from "./Settings";
 import { Button, FollowLatest, Field, Icon, IconButton, Select, TextArea } from "./ui";
 import { Assistant } from "./Assistant";
@@ -61,6 +66,9 @@ export function App() {
   const [status, setStatus] = useState<WhisperStatus>({ state: "loading", label: "Проверяем Whisper…", backend: null });
   const [phase, setPhase] = useState<"idle" | "starting" | "live" | "paused" | "stopping" | "done">("idle");
   const [pauseChanging, setPauseChanging] = useState(false);
+  const [gaps, setGaps] = useState<CaptureGap[]>([]);
+  const [recovery, setRecovery] = useState<CaptureInterruption>();
+  const recovering = useRef<CaptureInterruption | undefined>(undefined);
   const [editingLine, setEditingLine] = useState<TranscriptLine | null>(null);
   const [lines, setLines] = useState<TranscriptLine[]>([]);
   const [note, setNote] = useState("");
@@ -126,16 +134,16 @@ export function App() {
     // Keep the successfully discovered list until another explicit probe refreshes it.
     if (available.length) {
       setMicrophones(available);
-      setMicId(old => !old || available.some(device => device.deviceId === old) ? old : "");
+      if (!capture.current && !recovering.current) setMicId(old => !old || available.some(device => device.deviceId === old) ? old : "");
     }
   };
   const discoverMicrophones = async () => {
-    if (disabled || microphoneCheckPending.current || !microphoneRefreshNeeded.current) return;
+    if ((disabled && !recovery) || microphoneCheckPending.current || !microphoneRefreshNeeded.current) return;
     microphoneCheckPending.current = true; setMicrophoneChecking(true);
     let token: string | undefined, stream: MediaStream | undefined, expired = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      token = await window.callme.prepareMicrophone();
+      if (!recovery) token = await window.callme.prepareMicrophone();
       const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => { expired = true; reject(new Error("Проверка микрофона заняла слишком много времени. Попробуйте ещё раз.")); }, 8000); });
       const acquisition = navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(value => {
         if (expired) { value.getTracks().forEach(track => track.stop()); throw new Error("Проверка микрофона завершена."); }
@@ -156,16 +164,84 @@ export function App() {
     }
   };
   const refresh = async () => {
+    const origin = sessionId.current;
     microphoneRefreshNeeded.current = true;
     setRefreshing(true);
     try {
       const windows = await window.callme.windows();
+      if (origin !== sessionId.current) return;
       setSources(windows);
       setSourceId(old => windows.some(s => s.id === old) ? old : "");
     } catch (e) { report(String(e)); }
     finally { setRefreshing(false); }
     // Device enumeration can wait for an active document. It must not hide the window list.
     void navigator.mediaDevices.enumerateDevices().then(updateMicrophones).catch(() => {});
+  };
+  const interrupt = (reason: CaptureInterruption) => {
+    if (stopInProgress.current) return;
+    const alreadyStopped = !!recovering.current;
+    recovering.current = reason;
+    setRecovery(reason);
+    if (alreadyStopped) return;
+    if (reason === "window") setSourceId("");
+    setPhase("paused"); setLevels({ self: 0, remote: 0 }); setPreview(""); setFrameAt(null);
+    const instance = capture.current;
+    capture.current = null;
+    // Drop queued work immediately on sleep. It must not flush into a fast reconnect.
+    void instance?.stop(true);
+    void refresh();
+  };
+  const connectCapture = async (id: string, recoveringFrom?: CaptureInterruption) => {
+    const instance = new Capture({
+      level(source, value) { setLevels(old => ({ ...old, [source]: value })); },
+      frame(dataUrl, atMs) {
+        setPreview(dataUrl); setFrameAt(atMs);
+        window.callme.frame(dataUrl, atMs, id);
+      },
+      problem(message, severity) { window.callme.health(message, severity); },
+      interrupted(reason) {
+        if (capture.current !== instance || stopInProgress.current) return;
+        void window.callme.setCapturePaused(true, id, reason).catch(() => {
+          if (sessionId.current === id && !stopInProgress.current) void stopRef.current();
+        });
+        interrupt(reason);
+      }
+    }, id, anchor.current);
+    capture.current = instance;
+    try { await instance.start(micId); }
+    catch (error) {
+      if (capture.current !== instance || stopInProgress.current) return;
+      throw error;
+    }
+    if (capture.current !== instance || stopInProgress.current) return;
+    if (recoveringFrom) {
+      if (instance.interruption) throw new Error(interruptionLabel[instance.interruption]);
+      await window.callme.setCapturePaused(false, id, recoveringFrom);
+      if (capture.current !== instance || stopInProgress.current) return;
+      recovering.current = undefined;
+      setRecovery(undefined);
+    }
+    if (instance.activate()) setPhase("live");
+    else if (instance.interruption) {
+      interrupt(instance.interruption);
+      await window.callme.setCapturePaused(true, id, instance.interruption);
+    }
+  };
+  const retryCapture = async () => {
+    const id = sessionId.current;
+    if (!recovery || !sourceId || pauseChanging || microphoneCheckPending.current) return;
+    setPauseChanging(true); setMessages([]);
+    try {
+      await window.callme.selectWindow(sourceId, id);
+      if (id !== sessionId.current || stopInProgress.current) return;
+      await connectCapture(id, recovery);
+    } catch (error) {
+      if (sessionId.current !== id || stopInProgress.current) return;
+      await capture.current?.stop();
+      capture.current = null;
+      report(error instanceof Error && !error.message.includes("Error invoking remote method") ? error.message : "Проверьте источники записи.");
+      void refresh();
+    } finally { setPauseChanging(false); }
   };
   useEffect(() => {
     void refresh();
@@ -183,6 +259,11 @@ export function App() {
         setLines(next);
       }),
       window.callme.onHealth(event => setMessages(old => [...old.slice(-3), event])),
+      window.callme.onCaptureGap(({ sessionId: id, gap }) => {
+        if (id !== sessionId.current || stopInProgress.current) return;
+        if (gap.endMs === undefined) interrupt(gap.reason);
+        setGaps(old => gap.endMs === undefined ? [...old, gap] : [...old.slice(0, -1), gap]);
+      }),
       window.callme.onCaptureStop(() => void stopRef.current())
       ,window.callme.onTranscriptEdited(value => {
         if (value.sessionId !== sessionId.current) return;
@@ -198,7 +279,15 @@ export function App() {
         if (!value.sessionId || !sessionId.current || value.sessionId === sessionId.current) setResults(value);
       })
     ];
-    const onDeviceChange = () => { microphoneRefreshNeeded.current = true; void navigator.mediaDevices.enumerateDevices().then(updateMicrophones).catch(() => {}); };
+    const onDeviceChange = () => {
+      microphoneRefreshNeeded.current = true;
+      const current = capture.current;
+      void navigator.mediaDevices.enumerateDevices().then(devices => {
+        if (current !== capture.current) return;
+        updateMicrophones(devices);
+        current?.devicesChanged(devices);
+      }).catch(() => {});
+    };
     navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
     return () => { off.forEach(fn => fn()); navigator.mediaDevices.removeEventListener("devicechange", onDeviceChange); };
   }, []);
@@ -239,6 +328,7 @@ export function App() {
     setPhase("starting"); setMessages([]); setPreview(""); setFrameAt(null);
     setCompletionSaved(false);
     setInterrupted(false);
+    setGaps([]);
     try {
       await window.callme.selectWindow(sourceId);
       const started = await window.callme.start();
@@ -249,21 +339,12 @@ export function App() {
       await window.callme.note(preparedNote, sessionId.current);
       noteSaved.current = preparedNote; noteEpoch.current++;
       setLines([]); linesRef.current = []; setAssistantMessages([]); setNote(preparedNote); setHasSession(true); setElapsed(0); followLatest(); setMeetingTitle("");
-      anchor.current = performance.now();
-      const instance = new Capture({
-        level(source, value) { setLevels(old => ({ ...old, [source]: value })); },
-        frame(dataUrl, atMs) {
-          setPreview(dataUrl); setFrameAt(atMs);
-          window.callme.frame(dataUrl, atMs);
-        },
-        problem(message, severity) { window.callme.health(message, severity); }
-      });
-      capture.current = instance;
-      await instance.start(micId);
-      setPhase("live");
+      anchor.current = performance.now() - Math.max(0, Date.now() - Date.parse(started.startedAt));
+      if (!recovering.current) await connectCapture(started.sessionId);
     } catch (e) {
       await capture.current?.stop();
       capture.current = null;
+      recovering.current = undefined; setRecovery(undefined);
       await window.callme.stop().catch(() => {});
       setPhase("idle"); setLevels({ self: 0, remote: 0 });
       setSessionEpoch(old => old + 1);
@@ -273,6 +354,7 @@ export function App() {
   const stop = async () => {
     if (stopInProgress.current || phase === "stopping") return;
     stopInProgress.current = true;
+    recovering.current = undefined; setRecovery(undefined);
     setPhase("stopping");
     let failure: unknown;
     try { await capture.current?.stop(); } catch (error) { failure = error; }
@@ -290,20 +372,23 @@ export function App() {
   stopRef.current = stop;
   const togglePause = async () => {
     const instance = capture.current;
+    const id = sessionId.current;
     if (!instance || pauseChanging || (phase !== "live" && phase !== "paused")) return;
     setPauseChanging(true);
     try {
       if (phase === "live") {
         await instance.pause();
+        if (capture.current !== instance || stopInProgress.current) return;
         setPhase("paused"); setLevels({ self: 0, remote: 0 }); setPreview(""); setFrameAt(null);
-        await window.callme.setCapturePaused(true);
+        await window.callme.setCapturePaused(true, id);
       } else {
-        await window.callme.setCapturePaused(false);
-        try { await instance.resume(); setPhase("live"); }
-        catch (error) { await window.callme.setCapturePaused(true).catch(() => {}); throw error; }
+        await window.callme.setCapturePaused(false, id);
+        await instance.resume();
+        if (capture.current === instance && !stopInProgress.current) setPhase("live");
       }
     } catch (error) {
-      if (instance.isPaused()) { setPhase("paused"); setLevels({ self: 0, remote: 0 }); await window.callme.setCapturePaused(true).catch(() => {}); }
+      if (capture.current !== instance || stopInProgress.current) return;
+      if (instance.isPaused()) { setPhase("paused"); setLevels({ self: 0, remote: 0 }); await window.callme.setCapturePaused(true, id).catch(() => {}); }
       report(error instanceof Error ? error.message : String(error));
     }
     finally { setPauseChanging(false); }
@@ -330,7 +415,10 @@ export function App() {
       setCompletionSaved(true);
       setStartedAt(snapshot.meeting.startedAt);
       setInterrupted(snapshot.meeting.interrupted);
-      setPreview(""); setSourceId(""); setFrameAt(null); setElapsed(ordered.at(-1)?.endMs || 0);
+      setGaps(snapshot.gaps ?? []);
+      setPreview(""); setSourceId(""); setFrameAt(null);
+      const lastGap = snapshot.gaps?.at(-1);
+      setElapsed(Math.max(ordered.at(-1)?.endMs || 0, lastGap?.endMs ?? lastGap?.startMs ?? 0));
       followLatest();
     } catch (e) { report(e instanceof Error ? e.message : String(e)); throw e; }
     finally { setLoadingMeeting(false); }
@@ -349,6 +437,7 @@ export function App() {
     const draft = parkedNotes.current.get(key) ?? "";
     parkedNotes.current.delete(key);
     noteSaved.current = ""; sessionId.current = "";
+    setGaps([]);
     setWorkspace(next); setLines([]); linesRef.current = []; setNote(draft); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
     setHasSession(false); setMeetingTitle(""); setPreview(""); setFrameAt(null); setElapsed(0); setPhase("idle"); followLatest(); setSessionEpoch(old => old + 1);
   };
@@ -399,7 +488,7 @@ export function App() {
       <Meter source="remote" name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
       {phase === "idle" && <SoundCheck micId={micId} sourceId={sourceId} disabled={!sourceId || disabled || microphoneChecking || refreshing} />}
       {inCall && <div className="capture-controls">
-        {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? t("Распознавание отстаёт") : t("Распознаём речь")}{status.pending > 1 ? ` (${status.pending})` : ""}</span>}
+        {!!status.pending && <RecognitionProgress {...status} />}
         {phase === "paused" && <span className="capture-progress" role="status">{t("Звук и кадры не поступают")}</span>}
       </div>}
     </div>
@@ -447,31 +536,38 @@ export function App() {
     </header>
     <Onboarding requestOpen={onboardingRequest} showTrigger={false} />
 
-    {phase === "done" ? !reviewOpen && completion : <><section className={inCall ? "live-controls" : "setup"} aria-label={t("Источники встречи")}>
-      {inCall ? <>
+    {phase === "done" ? !reviewOpen && completion : <>
+    {recovery && <div className="capture-interruption" role="alert">
+      <Icon name="warning" /><strong>{t(interruptionLabel[recovery])}</strong>
+      <span>{t("Проверьте источники и продолжите эту встречу.")}</span>
+    </div>}
+    <section className={recovery ? "setup capture-recovery" : inCall ? "live-controls" : "setup"} aria-label={t("Источники встречи")}>
+      {inCall && !recovery ? <>
         <span className="recorded-window" title={source?.name}><Icon name="screen" /><span>{source?.id.startsWith("screen:") && t("Весь экран: ")}{source?.name || t("Окно созвона")}</span></span>
         {meters}
       </> : <>
         <Field id="microphone" label={t("Микрофон")} icon="mic">
-          <Select id="microphone" aria-label={t("Микрофон")} disabled={disabled} value={micId} onOpen={() => void discoverMicrophones()} title={t("При открытии списка кратко включаем микрофон. Звук не сохраняется.")} onChange={e => setMicId(e.target.value)}>
+          <Select id="microphone" aria-label={t("Микрофон")} disabled={recovery ? pauseChanging : disabled} value={micId} onOpen={() => void discoverMicrophones()} title={t("При открытии списка кратко включаем микрофон. Звук не сохраняется.")} onChange={e => setMicId(e.target.value)}>
             <option value="">{t("По умолчанию")}</option>
+            {micId && !microphones.some(m => m.deviceId === micId) && <option value={micId} disabled>{t("Микрофон недоступен")}</option>}
             {microphoneChecking && <option value="checking" disabled>{t("Ищем микрофоны…")}</option>}
             {microphones.filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications").map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || t("Микрофон {number}", { number: i + 1 })}</option>)}
           </Select>
         </Field>
         <Field id="meeting-window" label={t("Окно созвона")} icon="screen">
-          <Select id="meeting-window" aria-label={t("Окно созвона")} disabled={disabled} value={sourceId} onChange={e => setSourceId(e.target.value)}>
+          <Select id="meeting-window" aria-label={t("Окно созвона")} disabled={recovery ? pauseChanging || refreshing : disabled} value={sourceId} onChange={e => setSourceId(e.target.value)}>
             <option value="">{refreshing ? t("Ищем доступные окна…") : sources.length ? t("Выберите окно созвона") : t("Откройте окно созвона")}</option>
             {sources.map(s => <option key={s.id} value={s.id}>{s.id.startsWith("screen:") ? t("Весь экран: ") : ""}{s.name}</option>)}
           </Select>
         </Field>
-        <IconButton icon="refresh" loading={refreshing} disabled={disabled || microphoneChecking} onClick={() => void refresh()} aria-label={t("Обновить список окон и устройств")} title={t("Обновить окна и устройства")} />
+        <IconButton icon="refresh" loading={refreshing} disabled={(recovery ? pauseChanging : disabled) || microphoneChecking} onClick={() => void refresh()} aria-label={t("Обновить список окон и устройств")} title={t("Обновить окна и устройства")} />
       </>}
       <div className="start-control">
         <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={t("Длительность встречи: {time}", { time: time(elapsed) })}><span className="status-dot" /><span>{time(elapsed)}</span></div>
         {inCall ?
           <>
-            <Button className="toggle-pause" icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging} onClick={() => void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
+            <Button className="toggle-pause" variant={recovery ? "primary" : "secondary"} icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging}
+              disabled={!!recovery && (!sourceId || refreshing || microphoneChecking)} onClick={() => recovery ? void retryCapture() : void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
             <Button className="finish-meeting" icon="stop" disabled={pauseChanging} onClick={() => void stop()}>{t("Завершить")}</Button>
           </> :
           <Button variant="primary" icon="play" loading={phase === "starting" || phase === "stopping"} disabled={disabled || microphoneChecking || status.state !== "ready" || !sourceId} onClick={() => void start()}
@@ -482,6 +578,8 @@ export function App() {
     </section>
 
     {!inCall && meters}</>}
+    {phase === "idle" && <RecoveryNotice revision={historyRevision} disabled={projectDisabled}
+      onOpen={id => openHistory(id, false)} />}
 
     {message && <div className={"alert " + message.severity} role={message.severity === "error" ? "alert" : "status"}>
       <Icon name={message.severity === "error" ? "warning" : "check"} /><span>{t(message.message)}</span>
@@ -508,12 +606,12 @@ export function App() {
               projectDisabled={projectDisabled} openProject={() => projectTrigger.current?.click()} openMaterials={() => materialsTrigger.current?.click()} time={time} />
             {workspace.project && <ProjectRecap key={"recap-" + workspace.project.id + "-" + historyRevision} projectId={workspace.project.id} time={time} />}
           </> :
-          lines.length === 0 && !hasInline && <div className="empty-transcript">
+          lines.length === 0 && !gaps.length && !hasInline && <div className="empty-transcript">
             <p>{phase === "live" ? t("Слушаем…") :
               phase === "stopping" ? t("Обрабатываем последние фразы…") :
               phase === "done" ? t("Речь не распознана.") : t("Реплики появятся во время встречи.")}</p>
           </div>}
-          <TranscriptRows lines={lines} pinnedId={pinned?.id} questionId={question?.id} onPin={pinReply} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
+          <TranscriptRows lines={lines} gaps={gaps} pinnedId={pinned?.id} questionId={question?.id} onPin={pinReply} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
             phase={phase} blocked={phase === "done" && (postActionBusy || loadingMeeting)} onEdit={setEditingLine} time={time}
             results={results} onSave={saveResults} onOpenResults={openResults} onAddNote={addNote} onError={report} />
           </div>

@@ -8,6 +8,7 @@ export class Journal {
   private pending: Promise<void> = Promise.resolve();
   private seq = 0;
   private closing = false;
+  private repair?: { validBytes: number; needsNewline: boolean; size: number };
   directory = "";
   async start(root: string): Promise<string> {
     await this.close();
@@ -23,13 +24,13 @@ export class Journal {
     await this.close();
     const file = await sessionPath(root, id);
     const recovered = await readJournal(file);
-    const handle = await open(file, "r+");
-    try {
-      await handle.truncate(recovered.validBytes);
-      if (recovered.needsNewline) await handle.write("\n", recovered.validBytes, "utf8");
-      await handle.datasync();
-    } finally { await handle.close(); }
+    const { size } = recovered;
     this.handle = await open(file, "a");
+    // Reviewing a recovered meeting is read-only. Repair a torn final write
+    // only if the user later saves a change, inside the ordered append queue.
+    if (recovered.validBytes < size || recovered.needsNewline) {
+      this.repair = { validBytes: recovered.validBytes, needsNewline: recovered.needsNewline, size };
+    }
     this.directory = path.dirname(file);
     this.seq = recovered.events.at(-1)?.seq ?? 0;
     this.closing = false;
@@ -42,6 +43,24 @@ export class Journal {
       recordedAtUtc: new Date().toISOString(), type, payload
     }) + "\n";
     this.pending = this.pending.then(async () => {
+      if (this.repair) {
+        const current = await handle.stat({ bigint: true });
+        if (current.size !== BigInt(this.repair.size)) throw new Error("Журнал изменён после открытия");
+        if (this.repair.validBytes < this.repair.size) {
+          // On Windows an append-only handle cannot truncate a torn row.
+          const writable = await open(path.join(this.directory, "events.jsonl"), "r+");
+          try {
+            const target = await writable.stat({ bigint: true });
+            if (target.dev !== current.dev || target.ino !== current.ino || target.size !== current.size) {
+              throw new Error("Журнал изменён после открытия");
+            }
+            await writable.truncate(this.repair.validBytes);
+          }
+          finally { await writable.close(); }
+        }
+        if (this.repair.needsNewline) await handle.writeFile("\n");
+        this.repair = undefined;
+      }
       await handle.writeFile(row);
       await handle.datasync();
     });
@@ -53,6 +72,7 @@ export class Journal {
     try { await this.pending; } finally {
       await this.handle?.close();
       this.handle = null;
+      this.repair = undefined;
       this.pending = Promise.resolve();
     }
   }

@@ -1,4 +1,4 @@
-import type { SourceRole } from "../shared";
+import type { CaptureInterruption, SourceRole } from "../shared";
 
 export const speechRms = 0.008;
 export const minimumSpeechSeconds = 0.18;
@@ -7,6 +7,12 @@ interface Callbacks {
   level(source: SourceRole, level: number): void;
   frame(dataUrl: string, atMs: number): void;
   problem(message: string, severity?: "info" | "error"): void;
+  interrupted(reason: CaptureInterruption): void;
+}
+
+function defaultRoute(devices: MediaDeviceInfo[], kind: MediaDeviceKind) {
+  const route = devices.find(device => device.kind === kind && device.deviceId === "default");
+  return route?.groupId || route?.label || "";
 }
 export function acquireMicrophone(micId: string) {
   return navigator.mediaDevices.getUserMedia({ audio: {
@@ -21,40 +27,86 @@ export class Capture {
   private nodes: AudioWorkletNode[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private video: HTMLVideoElement | null = null;
-  private anchor = 0;
+  private readonly listeners = new AbortController();
+  private ready = false;
+  private failed?: CaptureInterruption;
+  private microphone = "";
+  private defaultMicrophone = "";
+  private output = "";
   private stopped = true;
   private paused = false;
   private pausing = false;
   private resetters: (() => void)[] = [];
-  constructor(private callbacks: Callbacks) {}
+  constructor(private callbacks: Callbacks, private readonly sessionId: string, private readonly anchor: number) {}
+  private async acquire(request: Promise<MediaStream>) {
+    const stream = await request;
+    if (this.stopped) {
+      stream.getTracks().forEach(track => track.stop());
+      throw new Error("Запись прервана");
+    }
+    this.streams.push(stream);
+    return stream;
+  }
+  get interruption() { return this.failed; }
+  private interrupt(reason: CaptureInterruption) {
+    if (this.stopped || this.failed) return;
+    this.failed = reason;
+    this.paused = true;
+    if (this.ready) this.callbacks.interrupted(reason);
+  }
+  devicesChanged(devices: MediaDeviceInfo[]) {
+    if (!this.ready || this.stopped || this.failed) return;
+    if ((this.microphone && !devices.some(d => d.kind === "audioinput" && d.deviceId === this.microphone))
+        || (this.defaultMicrophone && this.defaultMicrophone !== defaultRoute(devices, "audioinput"))) this.interrupt("microphone");
+    else if (this.output && this.output !== defaultRoute(devices, "audiooutput")) this.interrupt("output");
+  }
   async start(micId: string) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        this.open(micId),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Время подключения истекло")), 12000);
+        })
+      ]);
+    } catch (error) {
+      await this.stop();
+      throw error;
+    } finally { clearTimeout(timer); }
+  }
+  private async open(micId: string) {
     this.stopped = false;
     this.paused = false;
     this.pausing = false;
-    this.anchor = performance.now();
     let setup: "microphone" | "display" = "microphone";
     try {
-      const mic = await acquireMicrophone(micId);
-      this.streams.push(mic);
+      const mic = await this.acquire(acquireMicrophone(micId));
       const micTrack = mic.getAudioTracks()[0];
       const actualDevice = micTrack?.getSettings().deviceId;
-      if (micId && actualDevice && actualDevice !== micId) this.callbacks.problem("Выбранный микрофон не подтверждён браузером. Проверьте источник перед записью.");
+      if (!micTrack || (micId && actualDevice !== micId)) throw new Error("Выбранный микрофон больше недоступен. Обновите список устройств и выберите микрофон снова.");
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      if (this.stopped) return;
+      this.microphone = actualDevice && actualDevice !== "default" && devices.some(d => d.kind === "audioinput" && d.deviceId === actualDevice) ? actualDevice : "";
+      this.defaultMicrophone = micId ? "" : defaultRoute(devices, "audioinput");
+      this.output = defaultRoute(devices, "audiooutput");
       setup = "display";
-      const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 3 }, audio: true });
-      this.streams.push(screen);
-      if (!screen.getAudioTracks().length) this.callbacks.problem("Системный звук не получен. Сейчас распознаётся только микрофон.");
-      for (const track of mic.getAudioTracks()) this.watchTrack(track, "Микрофон");
-      for (const track of screen.getAudioTracks()) this.watchTrack(track, "Системный звук");
-      for (const track of screen.getVideoTracks()) this.watchTrack(track, "Окно созвона");
+      const screen = await this.acquire(navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 3 }, audio: true }));
+      if (!screen.getAudioTracks().length) this.interrupt("audio");
+      if (!screen.getVideoTracks().length) this.interrupt("window");
+      if (this.failed) return;
       await this.attach(new MediaStream(mic.getAudioTracks()), "self");
-      if (screen.getAudioTracks().length) await this.attach(new MediaStream(screen.getAudioTracks()), "remote");
+      if (this.stopped) return;
+      await this.attach(new MediaStream(screen.getAudioTracks()), "remote");
+      if (this.stopped) return;
       this.video = document.createElement("video");
       this.video.muted = true;
       this.video.srcObject = screen;
       await this.video.play();
-      this.sampleFrames();
+      if (this.stopped) return;
+      this.watchTrack(micTrack, "microphone");
+      for (const track of screen.getAudioTracks()) this.watchTrack(track, "audio");
+      for (const track of screen.getVideoTracks()) this.watchTrack(track, "window");
     } catch (e) {
-      await this.stop();
       if (!(e instanceof DOMException)) throw e;
       const display = setup === "display";
       const messages: Record<string, string> = display ? {
@@ -71,15 +123,29 @@ export class Capture {
       throw messages[e.name] ? new Error(messages[e.name]) : e;
     }
   }
-  private watchTrack(track: MediaStreamTrack, label: string) {
-    track.addEventListener("mute", () => { if (!this.stopped) this.callbacks.problem(label + " временно отключён."); });
-    track.addEventListener("unmute", () => { if (!this.stopped) this.callbacks.problem(label + (track.kind === "video" ? " снова доступно." : " снова передаёт звук."), "info"); });
-    track.addEventListener("ended", () => { if (!this.stopped) this.callbacks.problem(label + " отключён: " + (track.label || "без названия")); });
+  activate() {
+    if (this.stopped || this.failed) return false;
+    this.ready = true;
+    this.sampleFrames();
+    return true;
+  }
+  private watchTrack(track: MediaStreamTrack, reason: CaptureInterruption) {
+    const options = { signal: this.listeners.signal };
+    track.addEventListener("mute", () => {
+      if (!this.paused) this.interrupt(reason);
+      else if (reason === "microphone") this.callbacks.problem("Микрофон временно отключён.");
+    }, options);
+    track.addEventListener("unmute", () => {
+      if (this.paused && reason === "microphone") this.callbacks.problem("Микрофон снова передаёт звук.", "info");
+    }, options);
+    track.addEventListener("ended", () => this.interrupt(reason), options);
+    if (track.readyState === "ended" || track.muted) this.interrupt(reason);
   }
   private async attach(stream: MediaStream, source: SourceRole) {
     const context = new AudioContext();
     this.contexts.push(context);
     await context.audioWorklet.addModule(new URL("./pcm-worklet.js", import.meta.url).href);
+    if (this.stopped) return;
     const node = new AudioWorkletNode(context, "callme-pcm");
     this.nodes.push(node);
     let pieces: Float32Array[] = [], count = 0, silence = 0, speech = 0;
@@ -94,14 +160,14 @@ export class Capture {
         let offset = 0;
         for (const p of pieces) { combined.set(p, offset); offset += p.length; }
         const pcm = resampleTo16k(combined, context.sampleRate);
-        window.callme.audio(source, startMs, startMs + count / context.sampleRate * 1000, pcm.buffer as ArrayBuffer);
+        window.callme.audio(source, startMs, startMs + count / context.sampleRate * 1000, pcm.buffer as ArrayBuffer, this.sessionId);
       }
       reset();
     };
     node.port.onmessage = event => {
       if (event.data.flushed) { send(); return; }
       const { samples, rms } = event.data as { samples: Float32Array; rms: number };
-      if (this.paused) { reset(); return; }
+      if (!this.ready || this.paused) { reset(); return; }
       this.callbacks.level(source, Math.min(1, rms * 7));
       const voiced = rms > speechRms;
       if (count === 0 && !voiced) { tail.push(samples); if (tail.length > 3) tail.shift(); return; }
@@ -122,7 +188,7 @@ export class Capture {
     await context.resume();
   }
   private sampleFrames() {
-    if (this.paused || this.timer) return;
+    if (this.stopped || this.paused || this.timer) return;
     const canvas = document.createElement("canvas");
     const tiny = document.createElement("canvas");
     tiny.width = 32; tiny.height = 18;
@@ -131,7 +197,7 @@ export class Capture {
     let lastSent = -2000;
     this.timer = setInterval(() => {
       const video = this.video;
-      if (!video || !video.videoWidth) return;
+      if (this.stopped || this.paused || !video || !video.videoWidth) return;
       tinyCtx.drawImage(video, 0, 0, 32, 18);
       const pixels = tinyCtx.getImageData(0, 0, 32, 18).data;
       let difference = previous ? 0 : 255;
@@ -149,7 +215,7 @@ export class Capture {
   }
   snapshot(): boolean {
     const video = this.video;
-    if (this.stopped || this.paused || !video?.videoWidth) return false;
+    if (!this.ready || this.stopped || this.paused || !video?.videoWidth) return false;
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1280 / video.videoWidth);
     canvas.width = Math.round(video.videoWidth * scale);
@@ -201,13 +267,22 @@ export class Capture {
     } finally { this.pausing = false; }
   }
   async resume(): Promise<void> {
-    if (this.stopped || !this.paused) return;
+    if (this.stopped || this.failed || !this.paused) return;
+    for (const [index, stream] of this.streams.entries()) {
+      for (const track of stream.getTracks()) {
+        if (track.muted || track.readyState === "ended") {
+          this.interrupt(index === 0 ? "microphone" : track.kind === "video" ? "window" : "audio");
+          return;
+        }
+      }
+    }
     try {
       await Promise.all(this.contexts.map(async context => {
         await context.resume();
         if (context.state !== "running") throw new Error("Не удалось возобновить обработку звука");
       }));
       this.resetters.forEach(reset => reset());
+      if (this.stopped || this.failed) return;
       this.paused = false;
       this.sampleFrames();
     } catch (error) {
@@ -217,12 +292,17 @@ export class Capture {
       throw error;
     }
   }
-  async stop() {
+  async stop(discardPending = false) {
+    if (this.stopped) return;
     this.stopped = true;
+    if (discardPending) this.paused = true;
+    this.listeners.abort();
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    if (this.paused) this.resetters.forEach(reset => reset());
+    if (this.paused || !this.ready) this.resetters.forEach(reset => reset());
     else await this.flushNodes();
+    this.ready = false;
+    this.nodes.forEach(node => { node.port.onmessage = null; node.port.close(); node.disconnect(); });
     this.streams.forEach(s => s.getTracks().forEach(t => t.stop()));
     await Promise.all(this.contexts.map(c => c.close().catch(() => {})));
     this.streams = []; this.nodes = []; this.contexts = []; this.resetters = [];

@@ -22,13 +22,13 @@
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=9eb2a72596c0"><img src="screenshots/readme-pinned-ru-light.png?v=d2e60e56c087" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=84678a1cf359"><img src="screenshots/readme-pinned-ru-light.png?v=d2e60e56c087" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
 ### Классический
 
 У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=73c12216e1a6"><img src="screenshots/readme-split-ru-light.png?v=d6aebfdb0f60" alt="Тот же разговор в двух панелях" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=aaee0dfa0336"><img src="screenshots/readme-split-ru-light.png?v=1b8c1dabe303" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ## Контекст проекта
 
@@ -58,15 +58,19 @@
 
 ### Размер журналов и сохранённых кадров
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-ru-dark.png?v=49e0f4f40ea2"><img src="screenshots/gallery-storage-ru-light.png?v=b99b6ded81c2" alt="Размер журналов и сохранённых кадров" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-ru-dark.png?v=afe5e7bfa5ec"><img src="screenshots/gallery-storage-ru-light.png?v=868ae1ff828e" alt="Размер журналов и сохранённых кадров" width="960"></picture>
 
 ### Пример добровольной недельной сводки. Данные никуда не отправляются.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-weekly-ru-dark.png?v=50d946ab5354"><img src="screenshots/gallery-weekly-ru-light.png?v=aa9cfed28ef3" alt="Пример добровольной недельной сводки. Данные никуда не отправляются." width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-weekly-ru-dark.png?v=bba7abd6083e"><img src="screenshots/gallery-weekly-ru-light.png?v=c0c8e6e7d226" alt="Пример добровольной недельной сводки. Данные никуда не отправляются." width="960"></picture>
 
 ## Знакомство с приложением
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=a5c70d30af5c"><img src="screenshots/readme-onboarding-ru-light.png?v=5d09ebcd4c27" alt="Русский онбординг, третий шаг" width="560"></picture>
+
+### Восстановление и поддержка в сборке из исходников
+
+[Проверка источников](screenshots/capture-recovery-ru-dark.png?v=16557fd08f4b) | [Задержка распознавания](screenshots/gallery-delay-ru-dark.png?v=5450a8f32e0d) | [После сбоя](screenshots/gallery-interrupted-ru-dark.png?v=90f379446ae4) | [Отчёт для поддержки](screenshots/gallery-diagnostics-ru-dark.png?v=b91263ca3a7a)
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>

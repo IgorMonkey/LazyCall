@@ -3,6 +3,7 @@ import type { AssistantMessage } from "../shared";
 import { Button } from "./ui";
 import { useI18n } from "./i18n";
 import { MessageText } from "./MessageText";
+import { ReplyText } from "./ReplyText";
 import { assistantActivity } from "./assistant-activity";
 
 const contextLabel = (message: AssistantMessage, t: (key: string, vars?: Record<string, string | number>) => string) => {
@@ -62,7 +63,7 @@ export const Reply = memo(function Reply({ message, inline, pinned, corrected, o
     </div>
     {!collapsed && <>
       {(corrected || (!inline && !pinned && assistant && message.replyToLine)) && <p className="reply-original">{t("Ответ на исходную реплику")} «{message.replyToLine?.text}»</p>}
-      <div className="assistant-message-text">{content()}</div>
+      <ReplyText className="assistant-message-text" message={message}>{content()}</ReplyText>
       {preview && <Button size="compact" variant="text" onClick={() => setDisplay("full")}>{t("Показать весь ответ")}</Button>}
       {assistant && !preview && message.state === "done" && message.text && <div className="assistant-message-actions"><Button size="compact" variant="quiet" onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button><Button size="compact" variant="quiet" onClick={() => onAddNote(message.text)}>{t("addToNotes")}</Button></div>}
     </>}

@@ -56,7 +56,10 @@ export interface RecapChange { projectId: string; sessionId: string; itemId: str
 export interface MeetingSummary { id: string; startedAt: string; endedAt?: string; title: string; interrupted: boolean; projectId?: string; projectName?: string }
 export interface MeetingStorageUsage { journalBytes: number; frameBytes: number; skipped: number }
 export type MeetingDeletion = "deleted" | "busy" | "unsafe" | "partial";
-export interface MeetingSnapshot { meeting: MeetingSummary; lines: TranscriptLine[]; note: string; messages: AssistantMessage[]; goal: string; results: MeetingResults }
+export const captureInterruptions = ["microphone", "audio", "window", "output", "sleep"] as const;
+export type CaptureInterruption = typeof captureInterruptions[number];
+export interface CaptureGap { reason: CaptureInterruption; startMs: number; endMs?: number }
+export interface MeetingSnapshot { meeting: MeetingSummary; lines: TranscriptLine[]; note: string; messages: AssistantMessage[]; goal: string; results: MeetingResults; gaps?: CaptureGap[] }
 export interface WindowSource { id: string; name: string; thumbnail: string }
 export interface TranscriptLine {
   id: string;
@@ -83,7 +86,7 @@ export interface MeetingState {
 }
 export interface HealthEvent { message: string; severity: "info" | "error" }
 export interface CompactShortcuts { toggle: string; reply: string; toggleRegistered: boolean; replyRegistered: boolean }
-export interface CompactSnapshot { phase: "idle" | "live" | "paused" | "done"; theme: AppSettings["theme"]; /** Optional while older main-process snapshots are still supported. */ locale?: AppSettings["locale"]; agent: AgentStatus; target: TranscriptLine | null; answer: AssistantMessage | null; answerTarget: TranscriptLine | null; busy: boolean; error: string; shortcuts: CompactShortcuts }
+export interface CompactSnapshot { phase: "idle" | "live" | "paused" | "done"; interruption?: CaptureInterruption; theme: AppSettings["theme"]; /** Optional while older main-process snapshots are still supported. */ locale?: AppSettings["locale"]; agent: AgentStatus; target: TranscriptLine | null; answer: AssistantMessage | null; answerTarget: TranscriptLine | null; busy: boolean; error: string; shortcuts: CompactShortcuts }
 export interface CompactApi {
   snapshot(): Promise<CompactSnapshot>;
   onSnapshot(fn: (value: CompactSnapshot) => void): () => void;
@@ -115,7 +118,8 @@ export interface DesktopApi {
   suggestContextFiles(previewId: string, topic: string): Promise<ContextFolderPreview>;
   editTranscript(value: { sessionId: string; lineId: string; text: string; expectedText: string }): Promise<{ line: TranscriptLine; results: MeetingResults }>;
   onTranscriptEdited(fn: (value: { sessionId: string; line: TranscriptLine; results: MeetingResults }) => void): () => void;
-  setCapturePaused(paused: boolean): Promise<void>;
+  setCapturePaused(paused: boolean, sessionId?: string, reason?: CaptureInterruption): Promise<void>;
+  onCaptureGap(fn: (value: { sessionId: string; gap: CaptureGap }) => void): () => void;
   analyzeProject(): Promise<ProjectKnowledge>;
   onProjectAnalysisProgress(fn: (progress: ProjectAnalysisProgress) => void): () => void;
   cancelProjectAnalysis(): Promise<void>;
@@ -148,6 +152,8 @@ export interface DesktopApi {
   importContextFolder(previewId: string, fileIds: string[], confirmed?: boolean): Promise<ProjectContext>;
   removeContextFile(id: string): Promise<ProjectContext>;
   listMeetings(): Promise<MeetingSummary[]>;
+  interruptedMeeting(): Promise<Pick<MeetingSummary, "id" | "startedAt"> | null>;
+  dismissInterrupted(id: string): Promise<void>;
   meetingStorage(): Promise<MeetingStorageUsage>;
   deleteMeeting(id: string): Promise<MeetingDeletion>;
   openMeeting(id: string): Promise<MeetingSnapshot>;
@@ -155,6 +161,7 @@ export interface DesktopApi {
   copyText(text: string, reviewedSession?: string): Promise<void>;
   reviewSelection(sessionId: string): void;
   settings(): Promise<SettingsSnapshot>;
+  supportReport(): Promise<string>;
   saveSettings(values: AppSettings, apiKey?: string): Promise<AppSettings>;
   apiEndpoint(endpoint: string): Promise<{ endpoint: string; local: boolean; configured: boolean }>;
   removeApiKey(endpoint: string): Promise<void>;
@@ -162,12 +169,12 @@ export interface DesktopApi {
   windows(): Promise<WindowSource[]>;
   prepareMicrophone(checkSource?: string): Promise<string>;
   finishMicrophone(token: string): Promise<void>;
-  selectWindow(id: string): Promise<void>;
+  selectWindow(id: string, recoveringSession?: string): Promise<void>;
   whisperStatus(): Promise<WhisperStatus>;
   start(): Promise<{ sessionId: string; startedAt: string; results: MeetingResults }>;
   stop(completedSession?: string): Promise<void>;
-  audio(source: SourceRole, startMs: number, endMs: number, pcm: ArrayBuffer): void;
-  frame(dataUrl: string, atMs: number): void;
+  audio(source: SourceRole, startMs: number, endMs: number, pcm: ArrayBuffer, sessionId?: string): void;
+  frame(dataUrl: string, atMs: number, sessionId?: string): void;
   health(message: string, severity?: "info" | "error"): void;
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;

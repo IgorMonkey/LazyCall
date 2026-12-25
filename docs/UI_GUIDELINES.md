@@ -169,7 +169,11 @@ Check the Data, Assistant and Appearance tabs at 125% zoom with forced colors an
   when the button appears. Leave space beside the text or use the compact header.
 - Use the shared motion tokens for control feedback (100 ms), surfaces (160 ms)
   and onboarding steps (200 ms). Avoid moving buttons and replaying transitions
-  on incoming text, errors or list updates. Respect reduced motion.
+  on incoming text, errors or list updates. In both windows, fade in live
+  utterances and the first words after a pending reply once (160 ms, 68–100%
+  opacity). Keep layout, reading position and history stable. Skip the fade
+  with [reduced motion](https://www.w3.org/WAI/WCAG22/Techniques/css/C39.html)
+  or forced colors.
 
 See [WCAG focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
 and [Windows motion timing](https://learn.microsoft.com/en-us/windows/apps/design/motion/timing-and-easing).

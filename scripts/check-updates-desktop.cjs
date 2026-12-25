@@ -36,6 +36,7 @@ function yaml(version, sha512) {
 function startFeed() {
   const releases = new Map([
     ["good", { version: "0.3.5-alpha.2", sha512: validSha512 }],
+    ["interrupted", { version: "0.3.5-alpha.2", sha512: validSha512, interruptOnce: true }],
     ["bad", { version: "0.3.5-alpha.2", sha512: createHash("sha512").update("wrong").digest("base64") }],
     ["older", { version: "0.3.4", sha512: validSha512 }]
   ]);
@@ -50,6 +51,12 @@ function startFeed() {
     }
     if (parts[1] === `LazyCall-${release.version}.exe`) {
       response.writeHead(200, { "content-type": "application/octet-stream", "content-length": payload.length });
+      if (release.interruptOnce) {
+        release.interruptOnce = false;
+        // Disconnect after a real prefix has left the server. A later request gets the full file.
+        response.write(payload.subarray(0, 64 * 1024), () => response.destroy());
+        return;
+      }
       let offset = 0;
       const timer = setInterval(() => {
         if (offset >= payload.length) { clearInterval(timer); response.end(); return; }
@@ -197,11 +204,16 @@ async function main() {
     assert(!bad.cacheFiles.some(file => /pending|LazyCall-0\.3\.5-alpha\.2\.exe/i.test(file)), "invalid payload must not remain installable in cache");
     report.scenarios.badSha512 = { afterDownload: bad.afterDownload, cacheFiles: bad.cacheFiles, quitAndInstallCalls: bad.quitAndInstallCalls };
 
-    const offline = await runScenario(root, "offline-retry", { feed: "http://127.0.0.1:9/offline", retryFeed: feed.url("good") });
+    const offline = await runScenario(root, "offline-retry", { feed: "http://127.0.0.1:9/offline", retryFeed: feed.url("interrupted"), download: true });
     assert.equal(offline.afterCheck.state, "error");
     assert.equal(offline.afterCheck.message, "Не удалось проверить обновления. Повторите попытку позже.");
     assert.equal(offline.afterRetry.state, "available");
-    report.scenarios.offlineRetry = { afterCheck: offline.afterCheck, afterRetry: offline.afterRetry };
+    assert.equal(offline.interrupted.status.state, "error");
+    assert.equal(offline.interrupted.canInstall, false, "an incomplete transfer must not allow installation");
+    assert.equal(offline.afterDownload.state, "downloaded", "retry must recover from partial cache data");
+    assert.equal(offline.quitAndInstallCalls, 1);
+    report.scenarios.offlineRetry = { afterCheck: offline.afterCheck, afterRetry: offline.afterRetry,
+      interrupted: offline.interrupted, afterDownload: offline.afterDownload };
 
     const older = await runScenario(root, "downgrade", { feed: feed.url("older") });
     assert.equal(older.driver.allowDowngrade, false);

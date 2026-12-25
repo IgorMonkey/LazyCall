@@ -23,7 +23,8 @@ const { execFileSync } = require('node:child_process');
     const page = await browser.newPage({ viewport: { width: 1264, height: 841 } });
     const fixtureUrl = 'http://127.0.0.1:' + server.address().port;
     const workspaceReview = process.argv.includes('--workspace-review');
-    const readmeFixture = process.argv.some(value => value.startsWith('--readme-')) || workspaceReview;
+    const recoveryReview = process.argv.includes('--capture-recovery');
+    const readmeFixture = process.argv.some(value => value.startsWith('--readme-')) || workspaceReview || recoveryReview;
     if (readmeFixture) await page.clock.install({ time: new Date('2026-10-27T09:00:00.000Z') });
     page.setDefaultTimeout(10000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -52,7 +53,11 @@ const { execFileSync } = require('node:child_process');
       const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360;
       const x = canvas.getContext('2d'); x.fillStyle = '#25272b'; x.fillRect(0, 0, 640, 360);
       x.fillStyle = '#ddd'; x.font = '24px sans-serif'; x.fillText('Обсуждение проекта', 32, 60);
+      if (new URLSearchParams(location.search).has('interrupted')) preferences.locale = fixtureLocale;
       window.callme = {
+        interruptedMeeting: async () => new URLSearchParams(location.search).has('interrupted') && !window.uiFixture.dismissed
+          ? {id:'saved', startedAt:'2026-10-25T09:30:00Z'} : null,
+        dismissInterrupted: async id => { window.uiFixture.dismissed = id; },
         codexRuntime: async () => window.uiFixture.runtimeStatus || { source: 'missing', executable: null, version: null },
         refreshCodexRuntime: async () => (window.uiFixture.runtimeStatus = { source: 'installed', executable: 'C:\\fixture\\codex.exe', version: '0.145.0' }),
         chooseCodexRuntime: async () => (window.uiFixture.runtimeStatus = { source: 'installed', executable: 'C:\\fixture\\codex.exe', version: '0.145.0' }),
@@ -66,6 +71,7 @@ const { execFileSync } = require('node:child_process');
         connectCodexIntegration: async () => { window.uiFixture.codexConnects++; codexIntegration = { enabled: true, prepared: true }; return structuredClone(codexIntegration); },
         disconnectCodexIntegration: async () => { window.uiFixture.codexDisconnects++; codexIntegration = { enabled: false, prepared: false }; return structuredClone(codexIntegration); },
         setCapturePaused: async paused => { window.uiFixture.pauses.push(paused); },
+        onCaptureGap: on('captureGap'),
         editTranscript: async ({ sessionId, lineId, text, expectedText }) => {
           window.uiFixture.transcriptEdits.push({ sessionId, lineId, text, expectedText });
           const originalText = transcriptOriginal.get(lineId) || expectedText; transcriptOriginal.set(lineId, originalText);
@@ -166,6 +172,76 @@ const { execFileSync } = require('node:child_process');
     };
     await page.goto(fixtureUrl);
     await page.evaluate(() => document.fonts.ready);
+    if (recoveryReview) {
+      await fs.mkdir('test-results', { recursive: true });
+      for (const locale of ['ru', 'en']) {
+        await page.goto(fixtureUrl + '?fixtureLocale=' + locale);
+        await page.locator('.preparation').waitFor();
+        if (locale === 'en') {
+          await page.locator('.header-settings-trigger').click();
+          await page.locator('#settings-tab-appearance').click();
+          await page.locator('#interface-locale').click();
+          await page.getByRole('option', {name:'English', exact:true}).click();
+          await page.getByRole('button', {name:'Save', exact:true}).click();
+        }
+        await page.evaluate(() => {
+          const f = window.uiFixture;
+          f.output = 'speakers';
+          navigator.mediaDevices.enumerateDevices = async () => [{deviceId:'default',kind:'audiooutput',groupId:f.output}];
+          const display = navigator.mediaDevices.getDisplayMedia;
+          navigator.mediaDevices.getDisplayMedia = async () => {
+            if (f.denied) throw new DOMException('denied','NotAllowedError');
+            return f.display = await display();
+          };
+          window.callme.setCapturePaused = async (paused, sessionId, reason) => {
+            f.pauses.push(paused);
+            f.emit('captureGap',{sessionId, gap:{reason,startMs:52000,...(paused ? {} : {endMs:62000})}});
+          };
+        });
+        await page.locator('#meeting-window').click();
+        await page.getByRole('option',{name:/Zoom/}).click();
+        await page.locator('.start-control .button-primary').click();
+        await page.locator('.timer.is-live').waitFor();
+        await page.clock.fastForward(52000);
+        await page.evaluate(locale => {
+          const lines = locale === 'en'
+            ? ['Can managers find requests from another project?', 'No. We check access before searching by request number.', 'Let’s verify this for the mobile app too.']
+            : ['Менеджер может найти заявку из чужого проекта?', 'Нет. Мы проверяем доступ до поиска по номеру заявки.', 'Давайте проверим это и в мобильном приложении.'];
+          lines.forEach((text,i) => window.uiFixture.emit('transcript',{id:'line-'+i,source:i===1?'self':'remote',startMs:12000*(i+1),endMs:12000*(i+1)+3200,text}));
+          navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+        },locale);
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.pauses), [], 'Unrelated device changes must not interrupt capture');
+        await page.evaluate(() => { window.uiFixture.output='headset'; navigator.mediaDevices.dispatchEvent(new Event('devicechange')); });
+        await page.locator('.capture-gap').waitFor();
+        assert(await page.evaluate(() => window.uiFixture.display.getTracks().every(t => t.readyState === 'ended')));
+        for (const theme of ['dark','light']) {
+          await page.setViewportSize(theme==='dark' ? {width:1180,height:800} : {width:920,height:680});
+          await page.evaluate(async theme => { document.documentElement.dataset.theme = theme; await document.fonts.ready; }, theme);
+          assert(await page.locator('.capture-recovery .finish-meeting').evaluate(button => button.getBoundingClientRect().right <= innerWidth),
+            'Finish must stay visible while reselecting sources');
+          await page.mouse.move(2, 2);
+          await page.screenshot({path:'test-results/capture-recovery-'+locale+'-'+theme+'.png', animations:'disabled'});
+        }
+        await page.evaluate(() => { window.uiFixture.denied=true; });
+        await page.locator('.capture-recovery .toggle-pause:enabled').press('Enter');
+        await page.locator('.alert.error').waitFor();
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.pauses), [true], 'Failed recovery must leave the native gate closed');
+        await page.evaluate(() => { window.uiFixture.denied=false; });
+        await page.clock.fastForward(10000);
+        await page.locator('.toggle-pause').click();
+        await page.locator('.timer.is-live').waitFor();
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.pauses), [true,false]);
+        assert.match(await page.locator('.capture-gap').textContent(),/00:52–01:02/);
+        await page.evaluate(() => window.uiFixture.display.getVideoTracks()[0].dispatchEvent(new Event('ended')));
+        await page.locator('.capture-recovery').waitFor();
+        assert.equal(await page.locator('.capture-gap').count(),2);
+        await page.locator('.finish-meeting').click();
+        await page.locator('.completion-status').waitFor();
+      }
+      assert.deepEqual(errors,[]);
+      console.log('Capture recovery, retry and display loss passed');
+      return;
+    }
     if (process.argv.includes('--data-controls')) {
       for (const locale of ['ru', 'en']) for (const theme of ['light', 'dark']) {
         await page.setViewportSize({width: 1100, height: 810});
@@ -178,15 +254,30 @@ const { execFileSync } = require('node:child_process');
           document.documentElement.dataset.theme = values.theme;
           api.apiEndpoint = async endpoint => ({ endpoint, local: true, configured: false });
         }, { locale, theme });
-        await page.locator('.header-settings-trigger').click();
-        await page.locator('#settings-tab-data').click();
         const shot = async name => {
           await page.evaluate(() => document.fonts.ready);
           await page.mouse.move(2, 2);
           await page.screenshot({path: 'test-results/gallery-' + name + '-' + locale + '-' + theme + '.png', animations: 'disabled'});
         };
+        await page.locator('.header-settings-trigger').click();
+        await page.locator('#settings-tab-data').click();
         await page.locator('.weekly-report').waitFor();
         await shot('storage');
+        const report = JSON.stringify({
+          schema: 1, app: require('../package.json').version, electron: require('../package.json').devDependencies.electron, node: '24.13.0',
+          system: {platform:'win32', release:'10.0.26100', arch:'x64'},
+          recognition: {state:'ready', backend:'CPU', pending:0, droppedSinceEngineStart:1},
+          assistant: {provider:'codex', state:'disconnected'}, updates:'idle'
+        }, null, 2);
+        await page.evaluate(value => { window.callme.supportReport = async () => value; }, report);
+        await page.locator('.support-report button[aria-expanded]').click();
+        await page.locator('#support-preview').waitFor();
+        await page.locator('.support-report').evaluate(element => element.scrollIntoView({block:'start'}));
+        await shot('diagnostics');
+        await page.locator('.support-report button').nth(1).press('Enter');
+        await page.locator('.support-report [role="status"]').waitFor();
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.copied), [report]);
+        await page.locator('.support-report button[aria-expanded]').click();
         await page.locator('.weekly-report button[aria-expanded]').click();
         await page.locator('.weekly-report').evaluate(element => element.scrollIntoView({block:'start'}));
         await shot('weekly');
@@ -199,6 +290,19 @@ const { execFileSync } = require('node:child_process');
         await page.locator('#settings-panel-assistant h3').click();
         await shot('api');
         await page.keyboard.press('Escape');
+        await page.goto(fixtureUrl + '?fixtureLocale=' + locale + '&interrupted');
+        await page.locator('.recovery-notice').getByRole('button', {name: locale === 'en' ? 'Open recording' : 'Открыть запись'}).waitFor();
+        await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+        await shot('interrupted');
+        if (theme === 'dark') {
+          await page.locator('.recovery-notice button').first().press('Enter');
+          await page.locator('.post-recording').waitFor();
+          assert.equal(await page.evaluate(() => window.uiFixture.requests.length), 0);
+        } else {
+          await page.locator('.recovery-notice button').nth(1).click();
+          await page.locator('.recovery-notice').waitFor({state:'hidden'});
+          assert.equal(await page.evaluate(() => window.uiFixture.dismissed), 'saved');
+        }
       }
       assert.deepEqual(errors, []);
       return;
@@ -518,6 +622,16 @@ const { execFileSync } = require('node:child_process');
         await page.locator('.pinned-quote').hover();
         const pinned = `readme-pinned-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${pinned}`, animations: 'disabled' }); screenshots.push(pinned);
+        await page.evaluate(() => window.uiFixture.emit('sttStatus', {
+          state:'ready', backend:'CPU', pending:2, oldestQueuedAt:Date.now() - 11500
+        }));
+        await page.locator('.capture-progress').waitFor();
+        await page.clock.fastForward(550);
+        await page.locator('.queue-age').waitFor();
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: `test-results/gallery-delay-${locale}-${theme}.png`, animations:'disabled' });
+        await page.evaluate(() => window.uiFixture.emit('sttStatus', {state:'ready', backend:'CPU', pending:0}));
+        await page.locator('.capture-progress').waitFor({state:'hidden'});
         if (locale === 'en' && theme === 'light') {
           await page.setViewportSize({ width: 744, height: 800 });
           await page.mouse.move(0, 0);
@@ -542,7 +656,7 @@ const { execFileSync } = require('node:child_process');
             startMs: 54000 + i * 8000, endMs: 59000 + i * 8000, text
           }));
         }, locale === 'en');
-        await page.clock.fastForward(24_000);
+        await page.clock.fastForward(24_000 - 550); // Already advanced for the queue age.
         await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['review-line-' + index], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items: fixture.result, assignee: fixture.assignee, dueDate: fixture.dueDate });
         await page.getByText(fixture.result[0][1], { exact: true }).waitFor();
         await clearFocus(`results ${locale} ${theme}`);
