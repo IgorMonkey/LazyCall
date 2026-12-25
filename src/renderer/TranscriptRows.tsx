@@ -9,6 +9,7 @@ type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
   lines: TranscriptLine[];
   messages?: AssistantMessage[];
   pinnedId?: string;
+  questionId?: string;
   onPin?: (id: string) => void;
   startedAt: string;
   phase: string;
@@ -18,7 +19,7 @@ type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
   time: (ms: number) => string;
 };
 
-const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, ...mark }: Omit<Props, "lines" | "messages" | "pinnedId" | "onPin" | "startedAt" | "onAddNote"> & {
+const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, ...mark }: Omit<Props, "lines" | "messages" | "pinnedId" | "questionId" | "onPin" | "startedAt" | "onAddNote"> & {
   line: TranscriptLine;
 }) {
   const { t } = useI18n();
@@ -48,7 +49,7 @@ function precedingLine(lines: TranscriptLine[], elapsed: number) {
   return lo - 1;
 }
 
-export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pinnedId, onPin, startedAt, phase, blocked, onEdit, time,
+export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pinnedId, questionId, onPin, startedAt, phase, blocked, onEdit, time,
   results, onSave, onError, onOpenResults, onAddNote }: Props) {
   const timeline = !!messages;
   // Keep the transcript elements stable while assistant tokens arrive.
@@ -70,9 +71,9 @@ export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pi
     const index = target ?? (message.replyToLineId || message.kind === "summary" || !Number.isFinite(start)
       ? lines.length : precedingLine(lines, created - start));
     const group = groups.get(index) ?? [];
-    if (message.id === pinnedId) return;
+    if (message.id === pinnedId || message.id === questionId) return;
     group.push(<Reply key={"reply-" + message.id} inline message={message} onError={onError} onAddNote={onAddNote}
-      onPin={target !== undefined ? onPin : undefined}
+      onPin={onPin}
       corrected={target !== undefined && !!message.replyToLine && message.replyToLine.text !== lines[target].text} />);
     groups.set(index, group);
   });

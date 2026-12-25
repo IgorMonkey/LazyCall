@@ -63,7 +63,7 @@ function optionsFromChildren(children: ReactNode): SelectOption[] {
 }
 
 /** A select-shaped control without the platform popup, preserving select's value/onChange API. */
-export function Select({ className = "", children, disabled = false, value, defaultValue, onChange, onOpen, id, title, autoFocus, tabIndex, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }: SelectHTMLAttributes<HTMLSelectElement> & { onOpen?: () => void }) {
+export function Select({ className = "", children, disabled = false, value, defaultValue, onChange, onOpen, id, icon, title, autoFocus, tabIndex, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }: SelectHTMLAttributes<HTMLSelectElement> & { onOpen?: () => void; icon?: IconName }) {
   const options = optionsFromChildren(children);
   const controlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(String(defaultValue ?? options[0]?.value ?? ""));
@@ -178,6 +178,7 @@ export function Select({ className = "", children, disabled = false, value, defa
 
   return <div className={`select-wrap ${className}`}>
     <button id={id} ref={trigger} type="button" title={title} autoFocus={autoFocus} tabIndex={tabIndex} disabled={disabled} className="ui-select" role="combobox" aria-label={ariaLabel} aria-describedby={ariaDescribedBy} aria-controls={listboxId} aria-expanded={open} aria-activedescendant={open ? optionId(activeIndex) : undefined} onClick={() => open ? close() : show()} onKeyDown={onKeyDown}>
+      {icon && <Icon name={icon} />}
       <span className="ui-select-value" title={selected?.label}>{selected?.label}</span><Icon name="chevron" />
     </button>
     <div ref={popup} className="ui-select-popover" popover="manual" id={listboxId} role="listbox" aria-label={ariaLabel} onToggle={event => { if (event.newState === "closed") setOpen(false); }}>

@@ -4,6 +4,7 @@ const artwork = {
     <path d="M7 12q1.5 2.5 3 0m3 0q1.5 2.5 3 0M16 4l3-3h-3m5 4h2l-2 2h2" strokeWidth="1.5" />
   </>,
   panels: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M12 4v16" /></>,
+  sidebar: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M6 9h5m-5 4h3m5-5h4v8h-4z" /></>,
   timeline: <path d="M4 5h16M4 12h16M4 19h11" />,
   history: <>
     <path d="M21.5 11.5a9.5 9.5 0 0 1-12.8 8.9L3 22l1.5-5a9.5 9.5 0 1 1 17-5.5Z" />

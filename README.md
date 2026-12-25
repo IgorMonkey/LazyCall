@@ -8,15 +8,17 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=0b19e3e0fcc3">
-  <img src="docs/screenshots/readme-main-en-light.png?v=a3b8d44d0ca5" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=4edb37f04071">
+  <img src="docs/screenshots/readme-main-en-light.png?v=bb5ef89a5263" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
-**What did we agree on, and where does the code stand?**
+**What did we agree on, and who takes the next step?**
 
 LazyCall is a Windows assistant for technical meetings. It transcribes the conversation locally and links decisions, tasks and open questions to the words that prompted them.
 
-Start with a project idea or bring an existing codebase. You can take notes and review the meeting without an AI account. For a suggested reply, connect an assistant and choose which project materials it can read.
+Discuss a new feature before you have any code, or bring a repository written by your team with any tools. You can take notes, review decisions and export Markdown without signing in. Connect an assistant if you want suggested answers grounded in the conversation and the materials you choose.
+
+The screenshots show the [current source build](#meeting-timeline-in-source-builds). The Windows download is **0.4.0** and uses the original two-pane layout.
 
 [Русский](README.ru.md) · [Download](https://github.com/IgorMonkey/LazyCall/releases/latest) · [Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -35,8 +37,8 @@ The installers are unsigned early-release builds. Windows may show a warning. Lo
 ## What it does
 
 - Transcribes microphone and system audio locally with Whisper on CPU or NVIDIA CUDA.
-- Drafts short replies tied to a specific participant utterance, with a follow-up chat.
-- Lets you optionally connect a repository folder, meeting goal, and documents.
+- With a connected assistant, drafts replies to a participant’s question and answers follow-ups.
+- Lets you add a meeting goal, documents or a repository folder.
 - Keeps editable transcripts, notes, history, and evidence-linked outcomes.
 - Searches saved meetings by title or project name within the selected project or across all projects.
 - Includes a compact always-on-top window, shortcuts, and light and dark themes.
@@ -45,11 +47,11 @@ Recording and transcription do not need a project folder or an AI provider. AI r
 
 ## A first call
 
-1. Select a microphone and the call window. System audio can include other applications on the same output device.
-2. Optionally connect a project folder from **Screen and files**. The assistant has bounded read-only access and does not modify code.
-3. Start the meeting and take notes. For optional reply drafts, set up the [assistant](#ai-providers) in Settings.
-4. With an assistant connected, choose **Suggest an answer** or type a question. Check the reply against its source.
-5. After recording, open **Meeting results** to check decisions and tasks. Use **More → Export** for a Markdown copy. Review the full file before sharing it with another tool.
+1. Select your microphone and the meeting window. System audio can include other applications using the same output device.
+2. Optionally add a goal or requirements under **Screen & files**. For a code review, you can also connect a folder for limited read-only access. If you want reply drafts, connect the [assistant](#ai-providers) in **Settings → Assistant**.
+3. Click **Start meeting** and take notes. With an assistant connected, choose **Suggest an answer** or type a question. Check the answer against the conversation and your files.
+4. After **Finish**, open **Meeting results**. Choose **Add item manually** to capture an agreement without an assistant, or check any suggested items against the transcript.
+5. To share the meeting, choose **More → Export** and review the Markdown before passing it on. To share just a task, see [meeting review in source builds](#meeting-review-in-source-builds).
 
 The **More** menu contains **Mini window**, **Export**, and **How it works**. `Ctrl+Alt+Space` shows or hides the compact window. `Ctrl+Alt+Enter` asks for a reply during recording. `Enter` sends a question and `Shift+Enter` inserts a line; this can be changed in Settings. Another application can reserve a system shortcut, and LazyCall shows that status.
 
@@ -57,7 +59,7 @@ The **More** menu contains **Mini window**, **Export**, and **How it works**. `C
 
 **Codex is the only implemented provider.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
 
-The [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49) separates the model used during a call from the app that receives the result. See the [roadmap](docs/ROADMAP.md) for planned API connections, local models and desktop integrations.
+In source builds you can [share a reviewed task](https://github.com/IgorMonkey/LazyCall/issues/46) with any chat or tracker by copying it, regardless of which assistant you used. Opening a draft directly is available for Codex. The [provider proposal](https://github.com/IgorMonkey/LazyCall/issues/4) and [configurable API](https://github.com/IgorMonkey/LazyCall/issues/44) are part of the [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49). See the [roadmap](docs/ROADMAP.md) for other planned connections.
 
 ## Data and privacy
 
@@ -81,11 +83,19 @@ yarn test
 
 ### Meeting timeline in source builds
 
-New profiles open the timeline. If you have already dismissed the tutorial,
-choose **Timeline** next to **Screen & files**. **Split view** restores both
-panes. Switching preserves the recording, question and notes. LazyCall remembers
-the layout locally. In **Settings → Appearance**, preview either layout and
-choose **Save** to keep it. Cancel or Escape restores your previous layout.
+New profiles open the timeline. Use **Assistant layout** in the meeting header to
+choose where replies appear. LazyCall remembers your choice on this computer.
+Switching keeps the recording, unfinished question and notes. You can also preview
+the layouts in **Settings → Appearance**. **Save** keeps your choice. **Cancel**
+or Escape restores the previous layout.
+
+- **In timeline** places suggested answers below the original questions. Choose
+  **Show on the side** on an answer to move it beside the transcript.
+- **On the side** shows the latest reply beside the transcript. New replies
+  update the card automatically and earlier replies stay in the timeline.
+  Changing the layout sends no request. Click a quote to find the original line.
+- **Classic** keeps the transcript and assistant history in two panes with
+  separate fields for notes and questions. The other layouts share one field.
 
 You can start without a project. Try **Example without recording** or set a goal.
 After selecting a meeting window, **Check audio** tests the microphone and system
@@ -98,14 +108,12 @@ materials or continue without code.
 
 In **Question**, Enter sends what you typed. During a call, Enter in an empty
 field asks for a reply to the latest participant line. Shift+Enter adds a line.
-If Enter-to-send is off, use Ctrl+Enter. **Suggest an answer** places the reply
-under the participant’s question. Choose **Pin to side** to keep one suggestion visible
-as new lines arrive. Click the quote to find the original line. Use **Return to timeline**
-in the card header to put the answer back. The two-pane view is still available.
-In either layout, click a speaker bubble during a call or pause to draft a decision, task or open
-question. Click a marked bubble to review the item.
-Use **Note** to write without sending a question. Notes can be included as
-context when you ask the assistant. **Question** restores your unfinished question.
+If Enter-to-send is off, use Ctrl+Enter. In the shared field, choose **Note** to
+write without sending a question. **Question** restores your unfinished question.
+Notes may be included as context when you ask the assistant.
+
+In any layout, click a speaker bubble during a call or pause to draft a decision,
+task or open question. Click a marked bubble to review the item.
 
 ### Meeting review in source builds
 
@@ -155,8 +163,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=54e7aa2f2099">
-  <img src="docs/screenshots/readme-results-en-light.png?v=c1fb8dd97893" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=1d03542f6e11">
+  <img src="docs/screenshots/readme-results-en-light.png?v=f34e53ad3516" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

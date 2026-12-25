@@ -66,7 +66,7 @@ to checking a source next to a follow-up.
   Cancel, Escape and Close restore the previous layout, following the
   [user control heuristic](https://www.nngroup.com/articles/user-control-and-freedom/) (2020).
   Keep notes and questions intact. Load the model list only when the connected assistant tab opens.
-- In both layouts, keep transcript text on one reading edge. The speaker label, tint and tail
+- In all three layouts, keep transcript text on one reading edge. The speaker label, tint and tail
   direction distinguish voices even when text spans several lines. This applies
   [visual similarity](https://www.nngroup.com/articles/gestalt-similarity/) to
   the labels and preserves [conversation density](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
@@ -84,7 +84,7 @@ to checking a source next to a follow-up.
 - Like [meeting preparation in Outlook](https://support.microsoft.com/en-us/outlook/prepare-for-your-meeting-with-copilot?preview=true),
   surface previous context before a repeat call. LazyCall shows items the user confirmed
   and lets them inspect the original quote in place.
-- In split view the panes share grid rows for their headings, histories, field labels,
+- In Classic the panes share grid rows for their headings, histories, field labels,
   text areas and actions. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.
 - Dialog titles and footer actions stay visible while body content scrolls.
@@ -93,9 +93,21 @@ to checking a source next to a follow-up.
   Use synthetic content when producing public screenshots.
 
 During capture, keep the selected window, levels, timer and recording controls in
-one row. Reveal the speaker action on hover or keyboard focus. A pinned reply keeps
-its source quote and a single composer. Collapse the card in place and restore
-focus when returning to the thread.
+one row. Reveal the speaker action on hover or keyboard focus. Use the same names in
+[meeting controls](https://support.microsoft.com/en-us/teams/meetings/customize-your-meeting-view-in-microsoft-teams)
+and Appearance. Show the [selected value](https://fluent2.microsoft.design/components/web/react/core/dropdown/usage)
+when space allows. In timeline and On the side share one composer. When a new
+answer starts, return the previous answer to its source. Preserve the active
+draft and keyboard focus. On narrow screens the card sits above the composer.
+Choosing a layout never requests a suggestion. Show the search scope when retrying
+a web request. Classic keeps separate notes and questions.
+
+In Appearance, show the three layouts as labeled, static previews. Use the
+accent for the answer and show one or two input fields. Reserve
+[loading placeholders](https://fluent2.microsoft.design/components/web/react/core/skeleton/usage)
+for the actual wait. In the side card, highlight the source on hover and
+keyboard focus. Keep ordinary replies free of extra headings. Preserve
+progress, project context, research, draft and error labels.
 
 Use a soft scrolling edge under transcript controls, following the [Apple materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials)
 and [Windows acrylic guidance](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic).

@@ -13,18 +13,18 @@ const content: Record<"ru" | "en", Copy> = {
     trigger: "Как пользоваться", skip: "Пропустить", back: "Назад", next: "Дальше", done: "Готово",
     progress: step => `Шаг ${step} из 3`,
     steps: [
-      { eyebrow: "Первый созвон", title: "Выберите звук и начните", body: "Выберите окно созвона. LazyCall запишет микрофон и системный звук, а расшифровка появится по ходу разговора.", aside: "Код сгенерировал. Теперь объясняй." },
-      { eyebrow: "Подсказки", title: "Подключите помощника — если нужен", body: "В настройках можно войти через ChatGPT. Тогда помощник использует расшифровку и контекст проекта для подсказок. Без входа работает локальная расшифровка.", action: "Открыть настройки помощника" },
-      { eyebrow: "Контекст и итоги", title: "Папка проекта — по желанию", body: "Перед встречей можно подключить папку проекта и указать цель. Без них помощник опирается на разговор. После встречи — проверьте итоги, экспортируйте расшифровку или продолжите работу в Codex." }
+      { eyebrow: "Первый созвон", title: "Выберите микрофон и окно созвона", body: "Нажмите «Начать встречу». LazyCall расшифрует речь с микрофона и системный звук на этом компьютере.", aside: "Для расшифровки и заметок не нужны аккаунт и папка проекта." },
+      { eyebrow: "Во время встречи", title: "Нужна подсказка?", body: "Войдите через ChatGPT и нажмите «Подсказать ответ». Codex получит фрагменты встречи и доступные материалы. Папку с кодом можно подключить через «Экран и файлы».", action: "Открыть настройки помощника" },
+      { eyebrow: "После встречи", title: "Соберите задачу из договорённостей", body: "Нажмите на время, чтобы сверить решение с репликой. Отметьте нужные пункты и нажмите «Подготовить задачу». Проверьте текст и скопируйте его в чат или трекер." }
     ]
   },
   en: {
     trigger: "How it works", skip: "Skip", back: "Back", next: "Next", done: "Done",
     progress: step => `Step ${step} of 3`,
     steps: [
-      { eyebrow: "First call", title: "Choose your audio and start", body: "Choose the meeting window. LazyCall records your microphone and system audio, then builds the transcript as you talk.", aside: "You generated the code. Now explain it." },
-      { eyebrow: "Suggestions", title: "Connect an assistant if you need one", body: "In Settings, sign in with ChatGPT. The assistant can then use the transcript and project context for suggestions. Local transcription works without sign-in.", action: "Open assistant settings" },
-      { eyebrow: "Context and results", title: "Project folder? Optional.", body: "You can connect a project folder and set a goal before a meeting. Without them, the assistant uses the conversation. Afterwards, review the results, export the transcript, or continue in Codex." }
+      { eyebrow: "First call", title: "Choose a microphone and meeting window", body: "Click Start meeting. LazyCall transcribes microphone and system audio on this computer as you talk.", aside: "Transcription and notes work without an account or project folder." },
+      { eyebrow: "During the meeting", title: "Need a suggested reply?", body: "Sign in with ChatGPT and click Suggest an answer. Codex receives meeting excerpts and relevant materials. To include code, connect a folder under Screen & files.", action: "Open assistant settings" },
+      { eyebrow: "After the meeting", title: "Turn decisions into a task", body: "Click a timestamp to check a decision against the transcript. Select the items you need and click Prepare task. Review the text and copy it into a chat or issue tracker." }
     ]
   }
 };

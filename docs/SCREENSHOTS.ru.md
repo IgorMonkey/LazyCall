@@ -2,52 +2,66 @@
 
 [English](SCREENSHOTS.md)
 
-[Правила компоновки](UI_GUIDELINES.ru.md): общая сетка панелей, прокрутка диалогов и источники рекомендаций, использованные при оформлении интерфейса.
+На снимках из сборки по исходникам команда возвращается к обсуждению поиска заявок. Тема снимков меняется вместе с темой страницы. Все данные вымышлены.
 
-Вымышленный разговор о поиске заявок. Язык совпадает с этой страницей; у каждого кадра есть светлая и тёмная пара. Реальных встреч, репозиториев, аккаунтов или ответов провайдера здесь нет.
+## Возврат к проекту
 
-## Выбранный синтетический пример на русском
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=3d6d2ab11ff5"><img src="screenshots/readme-recap-ru-light.png?v=26246c51cb9f" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
 
-Восемь кадров показывают повторную встречу вымышленной команды по поиску заявок. При смене темы просмотра они автоматически выбирают парный светлый или тёмный вариант.
+## Сравнение режимов помощника
 
-### Возврат к проекту
+Выберите режим в шапке встречи или в разделе **Настройки → Вид**. LazyCall запомнит выбор на этом компьютере. Подробности о прокрутке и управлении есть в [правилах компоновки](UI_GUIDELINES.ru.md).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=40984de34524"><img src="screenshots/readme-recap-ru-light.png?v=5132b31041db" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
+### В ленте
 
-### Лента встречи
+Подсказка появляется под репликой, к которой относится. У вопросов и заметок одно поле ввода.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=37227ab31ed9"><img src="screenshots/readme-main-ru-light.png?v=891e1c745ffc" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=b817f8b0fd25"><img src="screenshots/readme-main-ru-light.png?v=2ea34441bdfe" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
-### Закреплённая подсказка
+### Сбоку
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=5a07f3c94d61"><img src="screenshots/readme-pinned-ru-light.png?v=4d7698ea97b2" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-### Две панели
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=0e8797a81634"><img src="screenshots/readme-pinned-ru-light.png?v=e09aa04ff3ee" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=100cf16be9fb"><img src="screenshots/readme-split-ru-light.png?v=63c00bcaae51" alt="Тот же разговор в двух панелях" width="960"></picture>
+### Классический
 
-### Контекст проекта
+У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=a411ae0f7cfc"><img src="screenshots/readme-split-ru-light.png?v=17ad855cbeee" alt="Тот же разговор в двух панелях" width="960"></picture>
+
+## Контекст проекта
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=c8248e97e5e0"><img src="screenshots/readme-context-ru-light.png?v=2afe5f4a38da" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
 
-### Итоги встречи
+## Итоги встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=d4f50bc496f7"><img src="screenshots/readme-results-ru-light.png?v=333ccecfa625" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=e3875084d15c"><img src="screenshots/readme-results-ru-light.png?v=5f89c6531647" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
 
-### Компактное окно
+### Выбор договорённостей после встречи
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-ru-dark.png?v=e14b5bb1d62a"><img src="screenshots/readme-review-ru-light.png?v=e93285192ab1" alt="Выбор договорённостей после встречи" width="960"></picture>
+
+### Черновик задачи для чата или трекера
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-ru-dark.png?v=e39d47f53c06"><img src="screenshots/readme-task-ru-light.png?v=6b50ef19deb5" alt="Черновик задачи для чата или трекера" width="960"></picture>
+
+## Компактное окно
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-compact-ru-dark.png?v=2e3fd0837243"><img src="screenshots/readme-compact-ru-light.png?v=2f96e22fa052" alt="Синтетическая русская подсказка в компактном окне" width="404"></picture>
 
-### Онбординг
+## Знакомство с приложением
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=df50f37485ba"><img src="screenshots/readme-onboarding-ru-light.png?v=515996d30e45" alt="Русский онбординг, третий шаг" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=bae36cd081cb"><img src="screenshots/readme-onboarding-ru-light.png?v=67c100ee9941" alt="Русский онбординг, третий шаг" width="560"></picture>
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>
 
-Полная локальная галерея пересобирается командой `node scripts/build-screenshot-gallery.cjs` в `release/maintainer-review/full-gallery/index.html`; рядом лежит машиночитаемый `index.json`. Используются только локальные Playwright-фикстуры.
+Выполните `yarn build`, затем `node scripts/build-screenshot-gallery.cjs`. Откройте `release/maintainer-review/full-gallery/index.html` или обновите уже открытую страницу. В шапке указано время обновления и видно, пересобрана ли вся галерея. В соседнем `index.json` перечислены снимки и их контрольные суммы.
 
-- Основной сценарий: ожидание, запись, пауза, сохранённая встреча, правка расшифровки, следование за последней репликой, адаптивная шапка и меню «Ещё».
-- Помощник: пустое/неподключённое состояние, чтение проекта в потоке, ответ, повторяемая ошибка, найденный/отсутствующий Codex и состояния обновления.
+Первые четыре группы показывают все три режима на русском и английском языках в обеих темах. Нажмите на снимок, чтобы открыть его в полном размере. Дальше можно посмотреть и другие состояния.
+
+- Подготовка к встрече, запись, пауза, сохранённая встреча, правка расшифровки и адаптивная шапка.
+- Боковая карточка в ожидании ответа, при ошибке и в узком окне. Отдельно показаны чтение проекта, вход, передача в Codex и загрузка обновления.
 - Материалы, проекты, история встреч, итоги, все вкладки настроек, русский и английский, светлая и тёмная темы, все шаги онбординга и состояния компактного окна.
 </details>

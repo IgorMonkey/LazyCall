@@ -30,7 +30,7 @@ export const Reply = memo(function Reply({ message, inline, pinned, corrected, o
   const assistant = message.role === "assistant";
   const long = inline && assistant && (message.text.length > 420 || message.text.split("\n", 7).length > 6);
   const preview = long && display === "auto";
-  const label = !assistant ? t("Ваш запрос") : message.kind === "summary" ? t("Итоги (черновик)") : message.kind === "research" ? t("Проверка") : t("Можно ответить");
+  const label = message.state === "error" ? t("Ответ прерван") : !assistant ? t("Ваш запрос") : message.kind === "summary" ? t("Итоги (черновик)") : message.kind === "research" ? t("Проверка") : pinned ? null : t("Можно ответить");
   function content() {
     if (!message.text) return message.state === "streaming" ? null : t("Ответ без текста.");
     if (!assistant) {
@@ -52,10 +52,10 @@ export const Reply = memo(function Reply({ message, inline, pinned, corrected, o
   };
   return <article data-reply-id={message.id} className={"assistant-message message-" + message.role + " message-" + message.state}>
     <div className="assistant-message-label">
-      {label}
+      {message.state === "error" ? <span role="alert" className="reply-error-label">{label}</span> : label}
       {message.state === "streaming" && <span className="secondary-label activity-label">{assistantActivity(message, t)}</span>}
       {assistant && context && <span className="secondary-label" title={context.title}>{context.label}</span>}
-      {onPin && assistant && <Button size="compact" variant="quiet" className="pin-reply" icon="panels" onClick={() => onPin(message.id)}>{t("Закрепить сбоку")}</Button>}
+      {onPin && assistant && <Button size="compact" variant="quiet" className="pin-reply" icon="sidebar" onClick={() => onPin(message.id)}>{t("Показать сбоку")}</Button>}
       {inline && assistant && <Button size="compact" variant="quiet" aria-expanded={!collapsed} onClick={() => setDisplay(collapsed ? "full" : "closed")}>
         {collapsed ? t("Развернуть") : t("Свернуть")}
       </Button>}
@@ -67,6 +67,5 @@ export const Reply = memo(function Reply({ message, inline, pinned, corrected, o
       {assistant && !preview && message.state === "done" && message.text && <div className="assistant-message-actions"><Button size="compact" variant="quiet" onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button><Button size="compact" variant="quiet" onClick={() => onAddNote(message.text)}>{t("addToNotes")}</Button></div>}
     </>}
     {inline && assistant && <span className="reply-status" role="status">{message.state === "done" ? t("Ответ готов") : ""}</span>}
-    {message.state === "error" && <span className="assistant-failure" role="alert">{t("Ответ прерван. Можно отправить запрос ещё раз.")}</span>}
   </article>;
 });

@@ -23,6 +23,8 @@ const checks = [
   ['check-assistant-ui.cjs', '--header'],
   ['check-assistant-ui.cjs', '--spacing'],
   ['check-assistant-ui.cjs', '--transcript-follow'],
+  ['check-assistant-ui.cjs', '--transcript-edit'],
+  ['check-assistant-ui.cjs', '--codex-handoff'],
   ['check-assistant-ui.cjs', '--workflow-ui'],
   ['check-assistant-ui.cjs', '--project-context'],
   ['check-assistant-ui.cjs', '--gallery-extra'],
@@ -39,33 +41,42 @@ const showcaseChecks = [
   ['check-compact-ui.cjs', '--readme-compact']
 ];
 
+// Compare the same conversation across all layouts before changing language or theme.
+const layouts = [
+  ['main', 'В ленте', 'In timeline'],
+  ['pinned', 'Сбоку', 'On the side'],
+  ['split', 'Классический', 'Classic']
+];
+const comparisons = [
+  ['ru-dark', 'Русский — тёмная тема'], ['ru-light', 'Русский — светлая тема'],
+  ['en-dark', 'English — dark theme'], ['en-light', 'English — light theme']
+].flatMap(([variant, group]) => layouts.map(([name, ru, en]) => [
+  `readme-${name}-${variant}.png`, group, variant.startsWith('ru') ? ru : en
+]));
+
 const screens = [
+  ...comparisons,
+  ['side-waiting-ru.png', 'On the side', 'Ожидание ответа'],
+  ['side-error-ru.png', 'On the side', 'Ошибка помощника'],
+  ['side-paused-ru.png', 'On the side', 'Запись на паузе'],
+  ['side-narrow-en.png', 'On the side', 'Narrow window'],
   ['callme-idle.png', 'Idle', 'Idle meeting screen'],
+  ['callme-small.png', 'Idle', 'Meeting window selected at minimum size'],
   ['callme-live.png', 'Live', 'Live recording'],
   ['assistant-main-done-v8.png', 'Done', 'Saved meeting with transcript, assistant reply, and outcomes'],
-  ['readme-split-en-light.png', 'Split view', 'English light split view'],
-  ['readme-split-en-dark.png', 'Split view', 'English dark split view'],
-  ['readme-split-ru-light.png', 'Split view', 'Russian light split view'],
-  ['readme-split-ru-dark.png', 'Split view', 'Russian dark split view'],
+  ['assistant-main-done-small-v8.png', 'Done', 'Saved meeting at minimum size'],
   ...['en', 'ru'].flatMap(locale => ['light', 'dark'].map(theme => [
     'readme-recap-' + locale + '-' + theme + '.png', 'README project recap', locale + ' ' + theme + ' confirmed items with a source quote'
   ])),
-  ...['en', 'ru'].flatMap(locale => ['light', 'dark'].map(theme => [
-    'readme-pinned-' + locale + '-' + theme + '.png', 'Pinned reply', locale + ' ' + theme + ' reply linked to its original question'
-  ])),
-  ['readme-main-en-light.png', 'README main', 'English light synthetic order-search discussion'],
-  ['readme-main-en-dark.png', 'README main', 'English dark synthetic order-search discussion'],
-  ['readme-main-ru-light.png', 'README main', 'Russian light synthetic order-search discussion'],
-  ['readme-main-ru-dark.png', 'README main', 'Russian dark synthetic order-search discussion'],
   ['readme-context-en-light.png', 'README context', 'English light synthetic project folder and overview'],
   ['readme-context-en-dark.png', 'README context', 'English dark synthetic project folder and overview'],
   ['readme-context-ru-light.png', 'README context', 'Russian light synthetic project folder and overview'],
   ['readme-context-ru-dark.png', 'README context', 'Russian dark synthetic project folder and overview'],
-  ['assistant-live-target-v8.png', 'Assistant answer', 'Reply target during a live meeting'],
-  ['theme-light-main-1264.png', 'Assistant answer', 'Assistant answer in the main window'],
+  ['assistant-live-target-v8.png', 'Live', 'Classic layout with a question ready for a suggestion'],
   ['assistant-project-reading.png', 'Assistant streaming', 'Assistant reads connected project context'],
   ['results-noauth-dark-904.png', 'Assistant disconnected', 'Assistant unavailable until Codex sign-in'],
-  ['compact-dark-error.png', 'Assistant error', 'Retryable compact-window error'],
+  ['callme-materials-small.png', 'Materials', 'Meeting goal and screen at minimum size'],
+  ['callme-materials-live.png', 'Materials', 'Synthetic window preview during recording'],
   ['repository-empty-light.png', 'Materials — no folder', 'Optional project folder before it is connected'],
   ['repository-analysis-reading.png', 'Materials — progress', 'Project overview progress'],
   ['repository-connected-light.png', 'Materials — overview', 'Connected repository overview'],
@@ -80,7 +91,15 @@ const screens = [
   ['gallery-meetings-long-dark.png', 'Meetings', 'Long history with a persistent title at minimum width in the dark theme'],
   ['gallery-meetings-empty.png', 'Meetings', 'Empty saved-meetings state'],
   ['callme-transcript.png', 'Transcript', 'Saved transcript'],
+  ['transcript-correction-dialog.png', 'Transcript', 'Editing a transcript line'],
+  ['transcript-stale-results.png', 'Transcript', 'Reviewing results after correcting a line'],
+  ...['ru', 'en'].flatMap(locale => ['dark', 'light'].flatMap(theme => [
+    ['readme-review-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Выбор договорённостей' : 'Select agreements'],
+    ['readme-task-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Черновик задачи' : 'Task draft']
+  ])),
+  ['codex-handoff-dark.png', 'Handoff', 'Codex desktop handoff options'],
   ['assistant-results-v7.png', 'Outcomes', 'Generated decisions, tasks, and questions'],
+  ['results-generated-dark-904.png', 'Outcomes', 'Draft decision at minimum width'],
   ['readme-results-en-light.png', 'README outcomes', 'English light synthetic decisions, task, and question'],
   ['readme-results-en-dark.png', 'README outcomes', 'English dark synthetic decisions, task, and question'],
   ['readme-results-ru-light.png', 'README outcomes', 'Russian light synthetic decisions, task, and question'],
@@ -90,7 +109,10 @@ const screens = [
   ['assistant-settings-v8.png', 'Settings', 'Codex and assistant settings'],
   ['gallery-settings-recording.png', 'Settings', 'Recording settings'],
   ['gallery-settings-data.png', 'Settings', 'Stored meetings and local integration settings'],
-  ['gallery-settings-appearance.png', 'Settings', 'Appearance and keyboard shortcuts'],
+  ['gallery-settings-appearance.png', 'Settings', 'Appearance and assistant layout'],
+  ['theme-dark-settings-1264.png', 'Settings', 'Assistant layout preview in the dark theme'],
+  ['theme-light-dropdown-1264.png', 'Settings', 'Theme picker'],
+  ['assistant-settings-small.png', 'Settings', 'Assistant settings at minimum size'],
   ['gallery-settings-updates-unconfigured.png', 'Updates', 'Update channel unavailable'],
   ['gallery-settings-updates-progress.png', 'Updates', 'Update download progress fixture'],
   ['gallery-settings-updates-error.png', 'Updates', 'Retryable update error fixture'],
@@ -132,10 +154,9 @@ const heroAliases = [
 ];
 const publicScreens = new Set([
   'assistant-main-done-v8.png', 'assistant-live-target-v8.png', 'assistant-results-v7.png',
-  'readme-split-en-light.png', 'readme-split-en-dark.png', 'readme-split-ru-light.png', 'readme-split-ru-dark.png',
+  ...comparisons.map(([file]) => file),
+  ...screens.filter(([file]) => /^readme-(review|task)-/.test(file)).map(([file]) => file),
   'readme-recap-en-light.png', 'readme-recap-en-dark.png', 'readme-recap-ru-light.png', 'readme-recap-ru-dark.png',
-  'readme-pinned-en-light.png', 'readme-pinned-en-dark.png', 'readme-pinned-ru-light.png', 'readme-pinned-ru-dark.png',
-  'readme-main-en-light.png', 'readme-main-en-dark.png', 'readme-main-ru-light.png', 'readme-main-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',
   'readme-results-en-light.png', 'readme-results-en-dark.png', 'readme-results-ru-light.png', 'readme-results-ru-dark.png',
   'readme-compact-en-light.png', 'readme-compact-en-dark.png', 'readme-compact-ru-light.png', 'readme-compact-ru-dark.png',
@@ -177,6 +198,48 @@ async function refreshScreenshotReferences() {
   }
 }
 
+function renderGallery(manifest, generatedAt) {
+  const grouped = new Map();
+  for (const screen of manifest) {
+    if (!grouped.has(screen.group)) grouped.set(screen.group, []);
+    grouped.get(screen.group).push(screen);
+  }
+  const comparisonGroups = new Set(comparisons.map(([, group]) => group));
+  const sections = [...grouped].map(([group, items]) => {
+    const compare = comparisonGroups.has(group);
+    const cards = items.map(({ file, title, sha256 }) => {
+      const url = `screens/${encodeURIComponent(file)}?v=${encodeURIComponent(sha256.slice(0, 12))}`;
+      return `<figure><a href="${url}"><img src="${url}" alt="${escape(title)}" loading="lazy"></a>
+        <figcaption>${escape(title)}<small>${escape(file)}</small></figcaption></figure>`;
+    });
+    return `<section><h2>${escape(group)}</h2><div class="grid${compare ? ' compare' : ''}">${cards.join('\n')}</div></section>`;
+  });
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>LazyCall — synthetic UI gallery</title>
+<style>
+body{margin:0;background:#13161c;color:#f1f3f6;font:16px/1.5 system-ui}
+main{max-width:1320px;margin:auto;padding:24px clamp(12px,3vw,32px)}
+h1,h2,p{margin:0}h1{font-size:1.75rem}h2{font-size:1.2rem;margin:32px 0 12px}
+p{color:#b8c0ca;margin-top:8px;max-width:85ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.compare{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.compare{grid-template-columns:1fr}}
+figure{display:flex;flex-direction:column;margin:0;border-radius:12px;background:#1d222b;overflow-wrap:anywhere}
+a{display:block;border-radius:12px 12px 0 0}a:focus-visible{outline:2px solid #ff9484;outline-offset:3px}
+img{width:100%;height:auto;display:block;border-radius:inherit}
+figcaption{margin-top:auto;padding:10px 14px;font-weight:650}small{display:block;color:#aab3bf;font-weight:400}
+</style></head>
+<body><main>
+<h1>LazyCall — UI gallery</h1>
+<small>${manifest.length} screenshots · ${showcaseOnly ? 'README refresh' : 'Full refresh'} · <time datetime="${generatedAt}">${generatedAt.slice(0, 16).replace('T', ' ')} UTC</time></small>
+<p lang="ru">Сравните три режима на примере одной встречи. В режимах «В ленте» и «Сбоку» у вопросов и заметок одно поле ввода, в классическом — два. Нажмите на снимок, чтобы увеличить.</p>
+<p>Compare the same meeting in three layouts. “In timeline” and “On the side” share one input for questions and notes. Classic keeps them separate. Open a screenshot for full size.</p>
+<p>All captures use synthetic fixtures. No real meetings, repositories, accounts or provider responses are shown.</p>
+${sections.join('\n')}
+</main></body></html>`;
+}
+
 (async () => {
   if (process.argv.includes('--refresh-references')) {
     await refreshScreenshotReferences();
@@ -184,10 +247,15 @@ async function refreshScreenshotReferences() {
     return;
   }
   const activeChecks = showcaseOnly ? showcaseChecks : checks;
-  const activeScreens = showcaseOnly ? screens.filter(([file]) => file.startsWith('readme-')) : screens;
+  const activeScreens = showcaseOnly ? screens.filter(([file]) => file.startsWith('readme-') || file === 'side-narrow-en.png') : screens;
+  const started = Date.now();
   for (const [script, ...args] of activeChecks) {
     console.log(`fixture capture: ${script} ${args.join(' ')}`);
     execFileSync(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd: root, stdio: 'inherit', env: { ...process.env, CALLME_UI_DIST: process.env.CALLME_UI_DIST || path.join(root, 'dist') } });
+  }
+  // A stale fixture must fail the run before any existing gallery files are replaced.
+  for (const [file] of activeScreens) {
+    if ((await fs.stat(path.join(results, file))).mtimeMs < started) throw new Error(`Fixture did not refresh ${file}`);
   }
   // Refresh only files owned by this manifest. Preserve other captures.
   await validateGallery(docsOutput);
@@ -195,12 +263,11 @@ async function refreshScreenshotReferences() {
   await validateGallery(path.join(reviewOutput, 'screens'));
   await fs.mkdir(docsOutput, { recursive: true });
   await fs.mkdir(path.join(reviewOutput, 'screens'), { recursive: true });
-  let manifest = [];
+  const captures = new Map();
   if (showcaseOnly) {
     try {
       const prior = JSON.parse(await fs.readFile(path.join(reviewOutput, 'index.json'), 'utf8'));
-      const names = new Set(activeScreens.map(([file]) => file));
-      manifest = Array.isArray(prior.screens) ? prior.screens.filter(item => !names.has(item.file)) : [];
+      for (const item of prior.screens ?? []) captures.set(item.file, item);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   for (const [file, group, title] of activeScreens) {
@@ -209,16 +276,16 @@ async function refreshScreenshotReferences() {
     const digest = createHash('sha256').update(data).digest('hex');
     if (publicScreens.has(file)) await copy(source, path.join(docsOutput, file));
     await copy(source, path.join(reviewOutput, 'screens', file));
-    manifest.push({ file, group, title, bytes: data.length, sha256: digest, fixture: true });
+    captures.set(file, { file, group, title, bytes: data.length, sha256: digest, fixture: true });
   }
   for (const [sourceFile, alias] of heroAliases) {
     await copy(path.join(results, sourceFile), path.join(docsOutput, alias));
     await copy(path.join(results, sourceFile), path.join(reviewOutput, 'screens', alias));
   }
   await refreshScreenshotReferences();
-  const groups = [...new Set(manifest.map(item => item.group))];
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LazyCall ${version} — synthetic UI gallery</title><style>body{margin:0;background:#13161c;color:#f1f3f6;font:16px/1.55 system-ui}main{max-width:1320px;margin:auto;padding:30px 20px}p{color:#b8c0ca;max-width:960px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}figure{margin:0;border:1px solid #39414d;border-radius:10px;overflow:hidden;background:#1d222b}img{width:100%;display:block;background:#fff}figcaption{padding:10px 12px;font-weight:600}small{display:block;color:#aab3bf;font-weight:400}h2{margin-top:42px}</style><main><h1>LazyCall ${version} — synthetic UI gallery</h1><p>Every image is regenerated from a local Playwright fixture. No real meeting, recording, repository, account, provider response, audit, or replay material is included.</p>${groups.map(group => `<section><h2>${escape(group)}</h2><div class="grid">${manifest.filter(item => item.group === group).map(item => `<figure><a href="screens/${encodeURIComponent(item.file)}"><img src="screens/${encodeURIComponent(item.file)}" alt="${escape(item.title)}" loading="lazy"></a><figcaption>${escape(item.title)}<small>${escape(item.file)}</small></figcaption></figure>`).join('')}</div></section>`).join('')}</main>`;
-  await fs.writeFile(path.join(reviewOutput, 'index.html'), html, 'utf8');
-  await fs.writeFile(path.join(reviewOutput, 'index.json'), JSON.stringify({ version, syntheticOnly: true, generatedBy: 'scripts/build-screenshot-gallery.cjs', screens: manifest }, null, 2) + '\n');
+  const manifest = screens.map(([file]) => captures.get(file)).filter(Boolean);
+  const generatedAt = new Date().toISOString();
+  await fs.writeFile(path.join(reviewOutput, 'index.html'), renderGallery(manifest, generatedAt), 'utf8');
+  await fs.writeFile(path.join(reviewOutput, 'index.json'), JSON.stringify({ version, generatedAt, showcaseOnly, syntheticOnly: true, generatedBy: 'scripts/build-screenshot-gallery.cjs', screens: manifest }, null, 2) + '\n');
   console.log(JSON.stringify({ status: 'passed', output: reviewOutput, docsOutput, screenshots: manifest.length, fixtureChecks: activeChecks.length, syntheticOnly: true, showcaseOnly }));
 })().catch(error => { console.error(error); process.exitCode = 1; });

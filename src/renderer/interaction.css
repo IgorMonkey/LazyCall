@@ -44,7 +44,7 @@ a:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
 .ui-select:disabled { color: var(--disabled-ink); background: var(--disabled); border-color: var(--disabled); cursor: default; }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select .icon { width: 16px; height: 16px; flex-basis: 16px; color: var(--secondary); transition: transform var(--motion-control) ease-out; }
-.ui-select[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.ui-select[aria-expanded="true"] .icon-chevron { transform: rotate(180deg); }
 .ui-select-popover {
   position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid var(--control-border); border-radius: 8px;
   color: var(--ink); background: var(--surface); box-shadow: 0 8px 24px var(--shadow); overflow: auto; z-index: 2147483647;
@@ -89,7 +89,6 @@ a:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }
 }
 
 .settings-dialog { overflow: hidden; max-height: calc(100dvh - 48px); }
-.settings-dialog .settings-form { height: min(620px, calc(100dvh - 48px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; overflow: hidden; }
 .settings-dialog .settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .settings-dialog .settings-heading, .settings-dialog .settings-actions { flex: 0 0 auto; }
 dialog[open], dialog[open]::backdrop { animation: surface-enter var(--motion-surface) ease-out; }

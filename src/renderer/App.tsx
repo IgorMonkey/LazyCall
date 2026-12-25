@@ -5,7 +5,8 @@ import { Capture } from "./capture";
 import { Settings } from "./Settings";
 import { Button, FollowLatest, Field, Icon, IconButton, Select, TextArea } from "./ui";
 import { Assistant } from "./Assistant";
-import { PinnedReply } from "./PinnedReply";
+import { useAssistantLayout } from "./useAssistantLayout";
+import { AssistantLayout } from "./AssistantLayout";
 import { Materials } from "./Materials";
 import { MeetingReview } from "./MeetingReview";
 import { Meetings } from "./Meetings";
@@ -13,13 +14,12 @@ import { Preparation } from "./Preparation";
 import { ProjectRecap } from "./ProjectRecap";
 import { Projects } from "./Projects";
 import { Results } from "./Results";
-import { useTranscriptFollow } from "./useTranscriptFollow";
 import { CodexHandoff } from "./CodexHandoff";
 import { cachedTheme, useTheme } from "./theme";
 import { TranscriptEditor } from "./TranscriptEditor";
 import { useI18n } from "./i18n";
 import { TranscriptRows } from "./TranscriptRows";
-import { Onboarding, ONBOARDING_DISMISSED_KEY } from "./Onboarding";
+import { Onboarding } from "./Onboarding";
 import { BrandMark, BrandWordmark } from "./BrandMark";
 import { HeaderMore } from "./HeaderMore";
 
@@ -38,23 +38,7 @@ function whisperStatusLabel(status: WhisperStatus, t: (key: string) => string) {
   return known[status.label] ? t(known[status.label]) : status.label;
 }
 
-const layoutKey = "lazycall.meeting-layout";
-
-function initialTimeline() {
-  try {
-    const saved = localStorage.getItem(layoutKey);
-    return saved ? saved === "timeline" : !localStorage.getItem(ONBOARDING_DISMISSED_KEY);
-  } catch { return false; }
-}
-
 export function App() {
-  const [savedTimeline, setSavedTimeline] = useState(initialTimeline);
-  const [previewTimeline, setPreviewTimeline] = useState<boolean>();
-  const timeline = previewTimeline ?? savedTimeline;
-  useEffect(() => {
-    try { localStorage.setItem(layoutKey, savedTimeline ? "timeline" : "split"); }
-    catch { /* The view can still be changed for this session. */ }
-  }, [savedTimeline]);
   const headerActions = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleHints = (event: KeyboardEvent) => {
@@ -99,8 +83,11 @@ export function App() {
   const materialsTrigger = useRef<HTMLButtonElement>(null);
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot>({ project: null, context: { goal: "", files: [] } });
   const preparing = phase === "idle" && !lines.length;
-  const readingRecap = preparing && (!timeline || !assistantMessages.length);
-  const { viewport: transcript, body: transcriptBody, awayFromBottom, followLatest, jumpTo: jumpToEvidence, onScroll: onTranscriptScroll } = useTranscriptFollow(lines, !readingRecap);
+  const { follow, readingRecap, hasInline, layout, savedLayout, changeLayout, pinReply, returnReply, pinned, pinnedSource, question, selection } =
+    useAssistantLayout(assistantMessages, lines, sessionEpoch, preparing);
+  const { viewport: transcript, body: transcriptBody, awayFromBottom, followLatest, jumpTo: jumpToEvidence, onScroll: onTranscriptScroll } = follow;
+  const timeline = layout !== "split";
+  const showSide = layout === "side" && (!readingRecap || !!pinned);
   useLayoutEffect(() => {
     if (readingRecap && transcript.current) transcript.current.scrollTop = 0;
   }, [readingRecap, workspace.project?.id, sessionEpoch, transcript]);
@@ -389,38 +376,6 @@ export function App() {
   const latestRemote = useMemo(() => {
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].source === "remote") return lines[i];
   }, [lines]);
-  const [pin, setPin] = useState<{ epoch: number; id: string }>();
-  const pinReply = useCallback((id: string) => setPin({ epoch: sessionEpoch, id }), [sessionEpoch]);
-  const pinned = useMemo(() => timeline && pin?.epoch === sessionEpoch
-    ? assistantMessages.find(message => message.id === pin.id) : undefined, [timeline, assistantMessages, pin, sessionEpoch]);
-  const pinnedSource = useMemo(() => pinned?.replyToLineId
-    ? lines.find(line => line.id === pinned.replyToLineId) : undefined, [pinned?.replyToLineId, lines]);
-  const returnReply = () => {
-    if (!pinned) return;
-    setPin(undefined);
-    requestAnimationFrame(() => transcript.current?.querySelector<HTMLButtonElement>(
-      `[data-reply-id="${CSS.escape(pinned.id)}"] .pin-reply`)?.focus());
-  };
-  const visibleTop = (area: HTMLElement) => area.getBoundingClientRect().top + (parseFloat(getComputedStyle(area).scrollPaddingTop) || 0);
-  const readingPosition = useRef<{ id: string; top: number } | null>(null);
-  const changeLayout = (next: boolean, preview = false) => {
-    setPreviewTimeline(preview ? next : undefined);
-    if (!preview) setSavedTimeline(next);
-    if (timeline === next) return;
-    const area = transcript.current;
-    if (area && awayFromBottom) {
-      const top = visibleTop(area);
-      const visible = Array.from(area.querySelectorAll<HTMLElement>("[data-line-id]")).find(row => row.getBoundingClientRect().bottom > top);
-      if (visible) readingPosition.current = { id: visible.dataset.lineId!, top: visible.getBoundingClientRect().top - top };
-    }
-  };
-  useLayoutEffect(() => {
-    const position = readingPosition.current, area = transcript.current;
-    readingPosition.current = null;
-    if (!area || !position) return;
-    const row = area.querySelector<HTMLElement>(`[data-line-id="${CSS.escape(position.id)}"]`);
-    if (row) area.scrollTop += row.getBoundingClientRect().top - visibleTop(area) - position.top;
-  }, [timeline, transcript]);
   const summary = phase === "done" ? [...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary") : undefined;
   const projectDisabled = disabled || assistantMessages.some(message => message.state === "streaming");
   const postActionBusy = autoSummaryPending || assistantMessages.some(message => message.state === "streaming");
@@ -485,7 +440,7 @@ export function App() {
       <div className="header-actions" ref={headerActions} onPointerOver={event => event.currentTarget.removeAttribute("data-hints-dismissed")}>
         <Projects trigger={projectTrigger} workspace={workspace} disabled={projectDisabled} onSelected={selectProject} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
         <Meetings disabled={disabled} onOpen={openHistory} projectId={workspace.project?.id} />
-        <Settings timeline={timeline} savedTimeline={savedTimeline} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
+        <Settings layout={layout} savedLayout={savedLayout} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
         <HeaderMore exportDisabled={!hasSession || phase === "stopping"} onExport={exportMeeting} onCompact={() => void window.callme.showCompact().catch(error => report(String(error)))} onHelp={() => setOnboardingRequest(value => value + 1)} />
       </div>
     </header>
@@ -537,13 +492,11 @@ export function App() {
       project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
-    <main className={timeline ? "workspace timeline" : "workspace"} data-pinned={pinnedSource ? "true" : undefined} hidden={phase === "done" && reviewOpen}>
+    <main className={timeline ? "workspace timeline" : "workspace"} data-pinned={showSide ? "true" : undefined} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
         <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
           {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
-          <Button size="compact" className="layout-switch" aria-label={timeline ? t("Две панели") : t("Лента")} title={timeline ? t("Две панели") : t("Лента")} variant="quiet" icon={timeline ? "panels" : "timeline"} onClick={() => changeLayout(!timeline)}>
-            <span>{timeline ? t("Две панели") : t("Лента")}</span>
-          </Button>
+          <AssistantLayout value={layout} onChange={changeLayout} />
         </div>
         <div className="conversation-history">
         <Button className="skip-feed" size="compact" onClick={event => event.currentTarget.closest("main")?.querySelector<HTMLElement>(".quick-notes textarea:enabled, .timeline-entry textarea:enabled, .timeline-entry .assistant-empty button:enabled, .timeline-modes button:last-child")?.focus()}>{t("Перейти к вводу")}</Button>
@@ -554,12 +507,12 @@ export function App() {
               projectDisabled={projectDisabled} openProject={() => projectTrigger.current?.click()} openMaterials={() => materialsTrigger.current?.click()} time={time} />
             {workspace.project && <ProjectRecap key={"recap-" + workspace.project.id} projectId={workspace.project.id} time={time} />}
           </> :
-          lines.length === 0 && (!timeline || !assistantMessages.length) && <div className="empty-transcript">
+          lines.length === 0 && !hasInline && <div className="empty-transcript">
             <p>{phase === "live" ? t("Слушаем…") :
               phase === "stopping" ? t("Обрабатываем последние фразы…") :
               phase === "done" ? t("Речь не распознана.") : t("Реплики появятся во время встречи.")}</p>
           </div>}
-          <TranscriptRows lines={lines} pinnedId={pinnedSource && pinned?.id} onPin={pinReply} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
+          <TranscriptRows lines={lines} pinnedId={pinned?.id} questionId={question?.id} onPin={pinReply} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
             phase={phase} blocked={phase === "done" && (postActionBusy || loadingMeeting)} onEdit={setEditingLine} time={time}
             results={results} onSave={saveResults} onOpenResults={openResults} onAddNote={addNote} onError={report} />
           </div>
@@ -571,9 +524,8 @@ export function App() {
         </section>}
       </section>
 
-      {pinned && pinnedSource && <PinnedReply key={pinned.id} message={pinned} line={pinnedSource} time={time}
-        onJump={jumpToEvidence} onReturn={returnReply} onAddNote={addNote} onError={report} />}
-      <Assistant status={agent} messages={assistantMessages} timeline={timeline} notes={noteField} noteLabel={noteStatus} phase={phase} enterToSend={preferences.enterToSend} replyTarget={latestRemote} sessionEpoch={sessionEpoch} note={note} onPrepared={id => { sessionId.current = id; noteSaved.current = note; setHasSession(true); }} onAddNote={addNote} onError={report} onOpenResults={openResults} />
+      <Assistant side={showSide ? { reveal: selection, message: pinned, question: question?.text, line: pinnedSource, onJump: jumpToEvidence, onReturn: returnReply } : undefined}
+        status={agent} messages={assistantMessages} timeline={timeline} notes={noteField} noteLabel={noteStatus} phase={phase} enterToSend={preferences.enterToSend} replyTarget={latestRemote} sessionEpoch={sessionEpoch} note={note} onPrepared={id => { sessionId.current = id; noteSaved.current = note; setHasSession(true); }} onAddNote={addNote} onError={report} onOpenResults={openResults} />
     </main>
     <TranscriptEditor line={editingLine} sessionId={sessionId.current} blocked={phase !== "done" || postActionBusy} onClose={() => setEditingLine(null)} onEdited={value => { const next = linesRef.current.map(line => line.id === value.line.id ? value.line : line); linesRef.current = next; setLines(next); setResults(value.results); }} />
     <Results value={results} lines={lines} phase={phase} agent={agent} busy={postActionBusy} hasProject={!!workspace.project} summaryText={[...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary" && message.state === "done")?.text || ""} generating={assistantMessages.some(message => message.state === "streaming" && message.kind === "summary")} canGenerate={agent.state === "ready" && lines.length > 0} onGenerate={generateResults} onCancel={async () => { const message = [...assistantMessages].reverse().find(item => item.state === "streaming" && item.kind === "summary"); if (message) await window.callme.agentCancel(message.id); }} onSave={saveResults} onJump={id => {
