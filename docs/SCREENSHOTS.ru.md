@@ -6,29 +6,29 @@
 
 ## Возврат к проекту
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=64272f490b1c"><img src="screenshots/readme-recap-ru-light.png?v=6b06d6f589f1" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=d02c2297ce4a"><img src="screenshots/readme-recap-ru-light.png?v=6e0bc156db0b" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
 
 ## Сравнение режимов помощника
 
 Выберите режим в шапке встречи или в разделе **Настройки → Вид**. LazyCall запомнит выбор на этом компьютере. Подробности о прокрутке и управлении есть в [правилах компоновки](UI_GUIDELINES.ru.md).
 
-### В ленте
+### Ответы в ленте
 
 Подсказка появляется под репликой, к которой относится. У вопросов и заметок одно поле ввода.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=14d4cd459b17"><img src="screenshots/readme-main-ru-light.png?v=75a9c581dade" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=63316acfa0fa"><img src="screenshots/readme-main-ru-light.png?v=ccfeab1f4374" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
-### Сбоку
+### Ответ сбоку
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=8066b40288a0"><img src="screenshots/readme-pinned-ru-light.png?v=61cba7c3f34b" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=3faba01523a0"><img src="screenshots/readme-pinned-ru-light.png?v=9e6c71b0b100" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
-### Классический
+### Две панели
 
 У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=78ffc287cddf"><img src="screenshots/readme-split-ru-light.png?v=99a11d69542b" alt="Тот же разговор в двух панелях" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=e364528defc7"><img src="screenshots/readme-split-ru-light.png?v=f87943104bc3" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ## Контекст проекта
 
@@ -36,15 +36,15 @@
 
 ## Итоги встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=26978176a8b9"><img src="screenshots/readme-results-ru-light.png?v=7654e01a5530" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=ec5f70beadce"><img src="screenshots/readme-results-ru-light.png?v=449a5d7cf626" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
 
 ### Выбор договорённостей после встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-ru-dark.png?v=e14b5bb1d62a"><img src="screenshots/readme-review-ru-light.png?v=e93285192ab1" alt="Выбор договорённостей после встречи" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-ru-dark.png?v=f3cf25daee1c"><img src="screenshots/readme-review-ru-light.png?v=a9ef548fa97b" alt="Выбор договорённостей после встречи" width="960"></picture>
 
 ### Черновик задачи для чата или трекера
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-ru-dark.png?v=e39d47f53c06"><img src="screenshots/readme-task-ru-light.png?v=6b50ef19deb5" alt="Черновик задачи для чата или трекера" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-ru-dark.png?v=36812704419d"><img src="screenshots/readme-task-ru-light.png?v=732bfe0a7913" alt="Черновик задачи для чата или трекера" width="960"></picture>
 
 ## Компактное окно
 
@@ -54,11 +54,11 @@
 
 ### Текстовый API на локальном сервере
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-api-ru-dark.png?v=8e88cb715ff2"><img src="screenshots/gallery-api-ru-light.png?v=282421c90fbb" alt="Текстовый API на локальном сервере" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-api-ru-dark.png?v=8e88cb715ff2"><img src="screenshots/gallery-api-ru-light.png?v=e4c68c1d6b56" alt="Текстовый API на локальном сервере" width="960"></picture>
 
 ### Размер журналов и сохранённых кадров
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-ru-dark.png?v=afe5e7bfa5ec"><img src="screenshots/gallery-storage-ru-light.png?v=868ae1ff828e" alt="Размер журналов и сохранённых кадров" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-ru-dark.png?v=f967facfc3f6"><img src="screenshots/gallery-storage-ru-light.png?v=12acbeff09a5" alt="Размер журналов и сохранённых кадров" width="960"></picture>
 
 ### Пример добровольной недельной сводки. Данные никуда не отправляются.
 
@@ -66,13 +66,13 @@
 
 ## Знакомство с приложением
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=a5c70d30af5c"><img src="screenshots/readme-onboarding-ru-light.png?v=5d09ebcd4c27" alt="Русский онбординг, третий шаг" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=b1e4ea4dc054"><img src="screenshots/readme-onboarding-ru-light.png?v=92b6e9740c43" alt="Русский онбординг, третий шаг" width="560"></picture>
 
 ### Восстановление и поддержка
 
 [Настройки модели речи](screenshots/gallery-speech-ru-dark.png?v=d7b353f403c7) и [руководство по локальным моделям](SPEECH_MODELS.ru.md)
 
-[Проверка источников](screenshots/capture-recovery-ru-dark.png?v=16557fd08f4b) | [Задержка распознавания](screenshots/gallery-delay-ru-dark.png?v=2e96b2f98996) | [После сбоя](screenshots/gallery-interrupted-ru-dark.png?v=90f379446ae4) | [Отчёт для поддержки](screenshots/gallery-diagnostics-ru-dark.png?v=6c7106e9d9fc)
+[Проверка источников](screenshots/capture-recovery-ru-dark.png?v=d9c0e8b656f5) | [Задержка распознавания](screenshots/gallery-delay-ru-dark.png?v=d876f3af0a78) | [После сбоя](screenshots/gallery-interrupted-ru-dark.png?v=8302dede0489) | [Отчёт для поддержки](screenshots/gallery-diagnostics-ru-dark.png?v=6c7106e9d9fc)
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>

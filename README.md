@@ -35,23 +35,28 @@ The first upgrade from 0.5.0 downloads the entire installer. [Later updates](doc
 
 ## Meeting timeline
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-pinned-en-dark.png?v=afed6cda9a63"><img src="docs/screenshots/readme-pinned-en-light.png?v=6cf478f9b5c8" alt="Assistant reply next to its source message" width="960"></picture>
+The screenshots below show the current source build. The 0.6.0 installer has earlier layout names and review controls.
 
-The screenshot shows **On the side**. The latest reply stays beside the conversation. Click its quote to jump back to the question. Choose **In timeline** for inline answers or **Classic** for separate panes. Switching layouts preserves the recording and your drafts.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-pinned-en-dark.png?v=0ef63300a594"><img src="docs/screenshots/readme-pinned-en-light.png?v=242c479a4d85" alt="Assistant reply next to its source message" width="960"></picture>
+
+The screenshot shows **Reply sidebar**. The latest reply stays beside the conversation. Click its quote to jump back to the question. Choose **Inline replies** for inline answers or **Split view** for separate panes. Switching layouts preserves the recording and your drafts.
 
 - **Suggest an answer** uses the latest participant message. Type a follow-up and press `Enter` to ask your own question.
 - Click a speaker bubble to mark a decision, task or open question while it is fresh.
+- **Screen & files** shows when a frame was saved. Capture a fresh frame before asking Codex about a design.
 - `Ctrl+Alt+Space` toggles the compact window. `Ctrl+Alt+Enter` requests a reply while recording.
 
 ## Meeting review
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-review-en-dark.png?v=027d3160de19"><img src="docs/screenshots/readme-review-en-light.png?v=a1de5b36550c" alt="Choosing agreements after the meeting" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-review-en-dark.png?v=9102aebf3c78"><img src="docs/screenshots/readme-review-en-light.png?v=7a0b821a5513" alt="Choosing agreements after the meeting" width="960"></picture>
 
-1. Click **Finish**, then a timestamp to read the original quote. Correct or confirm each item. You can also add items manually without an assistant.
-2. Select the agreements you want and choose **Prepare task**. Check the title, description, owner and deadline.
-3. Copy the task to your tracker, save Markdown or open a draft in Codex. Codex gets a separate folder containing `task.md`. Review the prompt before sending.
+1. Click **Finish**. For a Markdown copy of the conversation, choose **Export meeting**. For a task, click a timestamp to check the source messages.
+2. Choose items or **Select all**. **Confirm and prepare task** saves the selected drafts and opens the task editor. Use **Edit** to review items with corrected sources first.
+3. Copy the task into a tracker, save Markdown or choose **Open in Codex**. The new folder contains only `task.md`. Review the prompt and send it yourself.
 
-Reopen saved results in **Meetings → Review**. To export the entire meeting, use **More → Export**. Save your task draft before switching projects or meetings.
+**All materials in Codex** includes unselected items too. Choose **Existing chat**, copy the prompt and paste it into your conversation. For recurring calls, link a local `codex://threads/…` URL to the project. This works without a plugin.
+
+Reopen a saved meeting in **Meetings → Review**. Save your edited task as Markdown before switching meetings or closing the app.
 
 ## Transcription and recovery
 

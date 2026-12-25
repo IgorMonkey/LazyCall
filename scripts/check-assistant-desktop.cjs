@@ -116,7 +116,7 @@ async function clipboardGuard() {
     await page.locator('.message-assistant.message-error').last().waitFor();
     await page.getByRole('button', { name: 'Ещё', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Экспорт', exact: true }).click();
-    await page.getByText('Расшифровка и заметки сохранены в файл.', { exact: true }).waitFor();
+    await page.getByText('Встреча сохранена в Markdown.', { exact: true }).waitFor();
     const markdown = await readFile(exported, 'utf8');
     assert(markdown.includes('FIXTURE_NOTE_A')); assert(markdown.includes('FIXTURE_ONLY_CALLME_ИТОГИ')); assert(markdown.includes('Запрос отменён'));
     await page.screenshot({ path: 'test-results/assistant-desktop.png' });

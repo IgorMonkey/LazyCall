@@ -5,7 +5,8 @@ export const minimumSpeechSeconds = 0.18;
 
 interface Callbacks {
   level(source: SourceRole, level: number): void;
-  frame(dataUrl: string, atMs: number): void;
+  framesEnabled(): boolean;
+  frame(dataUrl: string, atMs: number, manual?: boolean): void;
   problem(message: string, severity?: "info" | "error"): void;
   interrupted(reason: CaptureInterruption): void;
 }
@@ -197,7 +198,7 @@ export class Capture {
     let lastSent = -2000;
     this.timer = setInterval(() => {
       const video = this.video;
-      if (this.stopped || this.paused || !video || !video.videoWidth) return;
+      if (this.stopped || this.paused || !video || !video.videoWidth || !this.callbacks.framesEnabled()) return;
       tinyCtx.drawImage(video, 0, 0, 32, 18);
       const pixels = tinyCtx.getImageData(0, 0, 32, 18).data;
       let difference = previous ? 0 : 255;
@@ -215,13 +216,13 @@ export class Capture {
   }
   snapshot(): boolean {
     const video = this.video;
-    if (!this.ready || this.stopped || this.paused || !video?.videoWidth) return false;
+    if (!this.ready || this.stopped || this.paused || !video?.videoWidth || !this.callbacks.framesEnabled()) return false;
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1280 / video.videoWidth);
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-    this.callbacks.frame(canvas.toDataURL("image/jpeg", 0.75), performance.now() - this.anchor);
+    this.callbacks.frame(canvas.toDataURL("image/jpeg", 0.75), performance.now() - this.anchor, true);
     return true;
   }
   isPaused(): boolean { return this.paused; }

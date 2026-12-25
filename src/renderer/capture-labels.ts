@@ -8,6 +8,13 @@ export const interruptionLabel: Record<CaptureInterruption, string> = {
   sleep: "Компьютер перешёл в спящий режим"
 };
 export const captureEnglish = {
+  "Сохранено 200 кадров. До конца встречи помощник работает без экрана.": "200 frames saved. The assistant will continue without the screen for this meeting.",
+  "Передача кадров выключена в настройках помощника.": "Screen sharing is off in Assistant settings.",
+  "Кадр устарел. Обновите его, чтобы показать окно помощнику.": "This frame has expired. Capture a new one to show the assistant.",
+  "Сохраняем кадр…": "Saving frame…",
+  "Новый кадр не сохранён. Повторите через две секунды.": "New frame not saved. Try again in two seconds.",
+  "Сохранён кадр {time}. Codex может получить его в течение 30 секунд.": "Saved frame at {time}. Codex can receive it for 30 seconds.",
+  "Ожидаем первый кадр выбранного окна.": "Waiting for the first frame from the selected window.",
   "Микрофон временно отключён.": "Microphone temporarily unavailable.",
   "Микрофон снова передаёт звук.": "Microphone is available again.",
   "Микрофон недоступен": "Microphone unavailable",

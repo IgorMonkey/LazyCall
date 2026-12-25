@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
-import type { Project, ProjectContext, WindowSource } from "../shared";
+import type { FrameStatus, Project, ProjectContext, WindowSource } from "../shared";
 import { Button, Disclosure, Field, Icon, IconButton, TextArea } from "./ui";
 import { ProjectContext as ProjectContextPanel } from "./ProjectContext";
 import { useI18n } from "./i18n";
 import "./materials.css";
 
-export function Materials({ api, trigger, onClosed, source, preview, frameAt, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+export function Materials({ api, trigger, onClosed, source, preview, frameTime, frameState, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
   api?: boolean; trigger: React.Ref<HTMLButtonElement>; onClosed: (context: ProjectContext) => void;
-  source?: WindowSource; preview: string; frameAt: number | null; phase: string; epoch: number; project: Project | null; onGoalSaved: (goal: string) => void; onSnapshot: () => void; onChooseWindow?: () => void;
+  source?: WindowSource; preview: string; frameTime?: string; frameState?: FrameStatus | "saving" | "stale";
+  phase: string; epoch: number; project: Project | null; onGoalSaved: (goal: string) => void; onSnapshot: () => void; onChooseWindow?: () => void;
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,8 +81,16 @@ export function Materials({ api, trigger, onClosed, source, preview, frameAt, ph
         <section className="materials-screen" aria-label={t("Экран созвона")}>
           {source ? <Disclosure defaultOpen={phase === "live" || phase === "paused"} label={<><span>{t("Экран созвона")}</span><span className="materials-screen-summary screen-caption" title={source.name}>{source.name}</span></>}>
             {preview || source.thumbnail ? <div className="preview"><img src={preview || source.thumbnail} alt={t("Выбранное окно созвона")} /></div> : <p className="materials-help">{t("Кадр появится после начала встречи.")}</p>}
-            {phase === "live" && frameAt !== null && <p className="materials-help">{t("Кадр обновляется при изменениях окна.")}</p>}
-            {!api && phase === "live" && <Button size="compact" icon="screen" onClick={onSnapshot}>{t("Кадр сейчас")}</Button>}
+            {!api && phase === "live" && <>
+              <p className="materials-help" role="status">{frameState === "limit" ? t("Сохранено 200 кадров. До конца встречи помощник работает без экрана.") :
+                frameState === "off" ? t("Передача кадров выключена в настройках помощника.") :
+                frameState === "stale" ? t("Кадр устарел. Обновите его, чтобы показать окно помощнику.") :
+                frameState === "saving" ? t("Сохраняем кадр…") :
+                frameState === "skipped" ? t("Новый кадр не сохранён. Повторите через две секунды.") :
+                frameTime ? t("Сохранён кадр {time}. Codex может получить его в течение 30 секунд.", { time: frameTime }) :
+                t("Ожидаем первый кадр выбранного окна.")}</p>
+              {frameState !== "limit" && frameState !== "off" && <Button size="compact" icon="screen" loading={frameState === "saving"} onClick={onSnapshot}>{t("Кадр сейчас")}</Button>}
+            </>}
           </Disclosure> : <div className="materials-screen-empty">
             <div><h3>{t("Экран созвона")}</h3><p className="materials-help">{phase === "idle" ? t("Окно ещё не выбрано.") : t("Окно выбирается перед началом новой встречи.")}</p></div>
             {phase === "idle" && onChooseWindow && <Button size="compact" variant="secondary" icon="screen" disabled={loading || saving || contextBusy} onClick={() => void chooseWindow()}>{t("К выбору окна")}</Button>}

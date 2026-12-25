@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AssistantMessage, MeetingResults, ResultItem, TranscriptLine } from "../shared";
 import { codexTaskPrompt, taskDestinations, taskTitle } from "../task-handoff";
-import { setResultStatus } from "./Results";
+import { CodexHandoff, ProjectChat } from "./CodexHandoff";
+import { ResultEditor } from "./Results";
 import { ResultEvidence, resultDetails } from "./ResultEvidence";
 import { MessageText } from "./MessageText";
 import { useI18n } from "./i18n";
@@ -16,6 +17,7 @@ interface ReviewProps {
   lines: TranscriptLine[];
   note: string;
   project?: string;
+  projectId?: string;
   goal?: string;
   startedAt: string;
   summary?: AssistantMessage;
@@ -24,20 +26,25 @@ interface ReviewProps {
   busy: boolean;
   onSave: (value: MeetingResults) => Promise<MeetingResults>;
   onRetry?: () => Promise<void>;
-  onEdit: () => void;
+  saved: boolean;
+  onLock: (locked: boolean) => void;
+  onCancel: () => Promise<void>;
+  beforeTransfer: () => Promise<void>;
   time: (ms: number) => string;
 }
 
 const groups = ["decision", "task", "question"] as const;
-const selectable = (item: ResultItem) => item.status === "confirmed" && !item.evidenceStale;
+const selectable = (item: ResultItem) => item.status !== "rejected" && !item.evidenceStale;
 const textLimit = 100_000;
 type Transfer = keyof typeof taskDestinations | "title";
 
-export function MeetingReview({ weeklyReport, completion, open, results, lines, note, project, goal, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
+export function MeetingReview({ weeklyReport, completion, open, results, lines, note, project, projectId, goal, startedAt, summary, pending, connected, busy, onSave, saved, onLock, onCancel, beforeTransfer, onRetry, time }: ReviewProps) {
   const { locale, t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const [retrying, setRetrying] = useState(false);
-  const [saving, setSaving] = useState("");
+  const [editing, setEditing] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const [showRejected, setShowRejected] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [selected, setSelected] = useState<Map<string, string>>(new Map());
   useEffect(() => {
@@ -57,16 +64,15 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
   const [lookup, setLookup] = useState<{ key: string; collision: boolean }>();
   const key = JSON.stringify([results.sessionId, locale, project, goal]);
   const collision = lookup?.key === key ? lookup.collision : undefined;
-  const hasDraft = !!draft;
   useEffect(() => {
-    if (!open || hasDraft || collision !== undefined) return;
+    if (!open || collision !== undefined) return;
     let active = true;
     // The title check is a convenience. It must not block offline handoff on a broken journal.
     void window.callme.taskTitleCollision(results.sessionId, locale)
       .then(value => { if (active) setLookup({ key, collision: value }); })
       .catch(() => { if (active) setLookup({ key, collision: false }); });
     return () => { active = false; };
-  }, [open, hasDraft, key, collision, results.sessionId, locale]);
+  }, [open, key, collision, results.sessionId, locale]);
   const [transferring, setTransferring] = useState<Transfer>();
   const [handoff, setHandoff] = useState<{ title: string; body: string; prompt: string }>();
   const [notice, setNotice] = useState("");
@@ -75,36 +81,60 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     if (open) heading.current?.focus();
     else setHandoff(undefined);
   }, [open, preview, handoff]);
+  useEffect(() => {
+    onLock(!!(editing || saving || transferring || retrying));
+    return () => onLock(false);
+  }, [editing, saving, transferring, retrying, onLock]);
   if (!open) return null;
 
   const labels = { decision: t("Решение"), task: t("Задача"), question: t("Открытый вопрос") };
   const items = groups.flatMap(type => results.items.filter(item => item.type === type && item.status !== "rejected"));
   // A corrected or edited fact must be explicitly selected again.
   const chosen = items.filter(item => selectable(item) && selected.get(item.id) === JSON.stringify(item));
+  const candidates = items.filter(selectable);
+  const rejected = results.items.filter(item => item.status === "rejected");
+  const needsConfirmation = chosen.some(item => item.status === "draft");
+  const select = (values: ResultItem[]) => {
+    if (weeklyReport && values.length > selected.size) window.callme.reviewSelection(results.sessionId);
+    setSelected(new Map(values.map(item => [item.id, JSON.stringify(item)])));
+  };
   const notesOnly = !items.length && !!note.trim();
   const selectedNote = includedNote === note.trim() ? includedNote : "";
   const source = JSON.stringify([chosen, selectedNote]);
   const changed = !!draft && draft.source !== source;
   const generating = pending || retrying || summary?.state === "streaming";
+  const locked = busy || generating || saving || !!editing;
   const retry = async () => {
     setRetrying(true);
+    setSaveError("");
     try { await onRetry?.(); }
-    catch { /* The failed state and retry action remain visible. */ }
+    catch { setSaveError("Не удалось составить итоги."); }
     finally { setRetrying(false); }
   };
-  const confirm = async (id: string) => {
-    setSaving(id);
-    setSaveError("");
-    try {
-      await onSave(setResultStatus(results, id, "confirmed"));
-      requestAnimationFrame(() => document.getElementById("review-" + id)?.focus({ preventScroll: true }));
-    } catch { setSaveError(id); }
-    finally { setSaving(""); }
-  };
-  const prepare = () => {
+  const defaultTitle = taskTitle(project, goal, startedAt, locale, collision);
+  const prepare = async () => {
+    if (locked) return;
+    let reviewed = chosen;
+    if (needsConfirmation) {
+      // One revision for the entire selection. Never confirm changed evidence.
+      const ids = new Set(chosen.map(item => item.id));
+      setSaving(true);
+      setSaveError("");
+      try {
+        const updated = await onSave({ ...results, items: results.items.map(item =>
+          ids.has(item.id) && item.status === "draft" ? { ...item, status: "confirmed" } : item) });
+        const confirmed = new Map(updated.items.filter(item => selectable(item) && item.status === "confirmed").map(item => [item.id, item]));
+        reviewed = chosen.flatMap(item => confirmed.get(item.id) ?? []);
+        if (reviewed.length !== chosen.length) throw Error();
+        setSelected(new Map(reviewed.map(item => [item.id, JSON.stringify(item)])));
+      } catch {
+        setSaveError("Не удалось сохранить итоги.");
+        return;
+      } finally { setSaving(false); }
+    }
     if (!draft || changed) {
-      const title = draft?.title ?? taskTitle(project, goal, startedAt, locale, collision);
-      const body = chosen.map(item => {
+      const title = draft?.title ?? defaultTitle;
+      const body = reviewed.map(item => {
         const times = item.evidenceIds.flatMap(id => {
           const line = byId.get(id);
           return line ? [time(line.startMs)] : [];
@@ -114,7 +144,7 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
         return labels[item.type] + sourceTimes + " — " + item.text + (details ? "\n" + details : "");
       });
       if (selectedNote) body.push(t("Заметки") + "\n" + selectedNote);
-      setDraft({ source, title, body: body.join("\n\n") });
+      setDraft({ source: JSON.stringify([reviewed, selectedNote]), title, body: body.join("\n\n") });
     }
     setNotice("");
     setPreview(true);
@@ -134,6 +164,7 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     setNotice("");
     try {
       if (target === "codex") {
+        await beforeTransfer();
         await window.callme.openTaskInCodex(text, locale);
         setHandoff({ title, body, prompt: codexTaskPrompt(locale) });
       } else if (target === "markdown") {
@@ -153,7 +184,7 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     <div className="review-sheet">
       <header className="review-header">
         {completion}
-        <h2 id="review-heading" ref={heading} tabIndex={-1}>{handoff ? t("Черновик для Codex") : preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
+        <h2 id="review-heading" ref={heading} tabIndex={-1}>{handoff ? t("Черновик для Codex") : preview ? t("Черновик задачи") : t("Итоги встречи")}</h2>
       </header>
       {handoff ? <>
         <div className="review-handoff">
@@ -166,8 +197,9 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
           </div>
         </div>
         <div className="review-actions">
-          <span role="status">{t("Проверьте черновик в Codex. Сообщение не отправлено.")}</span>
-          <Button onClick={() => setHandoff(undefined)}>{t("Вернуться к задаче")}</Button>
+          <span role="status">{t("Откройте Codex, проверьте запрос и отправьте его сами.")} {saved && t("Задача сохранена в task.md. LazyCall можно закрыть.")}</span>
+          <Button variant="quiet" onClick={() => setHandoff(undefined)}>{t("Вернуться к задаче")}</Button>
+          <Button onClick={() => { setHandoff(undefined); setPreview(false); }}>{t("Готово")}</Button>
         </div>
       </> : preview && draft ? <>
         <Field id="task-title" label={t("Название задачи")}>
@@ -183,7 +215,9 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
         {plainText.length > textLimit ? <p role="alert">{t("Сократите текст до 100 000 символов вместе с названием.")}</p> :
           markdown.length > textLimit && <p role="alert">{t("Для Markdown оставьте два символа перед названием.")}</p>}
         {changed && <p role="alert">{t("Итоги изменились. Проверьте выбор и соберите черновик заново.")}</p>}
-        <p className="review-destination" id="task-codex-help">{t("Для нового чата Codex получит путь к отдельной папке только с task.md. Папка проекта не откроется.")}</p>
+        <p className="review-destination" id="task-codex-help">{t("Для текущего чата скопируйте задачу и вставьте её в чат. «Открыть в Codex» создаст черновик в отдельной папке с task.md.")}</p>
+        <p className="review-destination">{t("Правки задачи хранятся в этом окне. Чтобы оставить копию, сохраните Markdown.")}</p>
+        {projectId && <ProjectChat key={projectId} projectId={projectId} />}
         <div className="review-actions review-transfer">
           <Button variant="quiet" disabled={!!transferring} onClick={() => setPreview(false)}>{t("К выбору пунктов")}</Button>
           <Button loading={transferring === "markdown"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("markdown")}>{t("Сохранить Markdown")}</Button>
@@ -192,50 +226,73 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
           <p role="status">{notice && t(notice)}</p>
         </div>
       </> : <>
-        <div className="review-intro">
-          <p role="status" className={generating ? "activity-label" : undefined}>{generating ? t("Составляем итоги…") : summary?.state === "error" ? t("Не удалось составить итоги.") :
-            items.some(item => !selectable(item)) ? t("Проверьте черновики по репликам. Отметьте только то, что войдёт в задачу.") :
-            items.length ? t("Выберите подтверждённые пункты. Нажмите на время, чтобы проверить реплику.") :
+        {generating && <div className="review-progress">
+          <div className="review-intro">
+            <div role="status">
+              <strong className="activity-label">{t("Составляем итоги…")}</strong>
+              <p>{t("Ищем решения, задачи и открытые вопросы в расшифровке.")}</p>
+            </div>
+            {summary?.state === "streaming" && <Button size="compact" icon="stop" onClick={() => void onCancel().catch(() => setSaveError("Не удалось остановить разбор."))}>{t("stop")}</Button>}
+          </div>
+          {!items.length && <div className="review-placeholders" aria-hidden="true">
+            {groups.map(group => <div key={group}><span>{labels[group]}</span><i /><i /></div>)}
+          </div>}
+        </div>}
+        {!generating && <div className="review-intro">
+          <p role="status">{summary?.state === "error" ? t("Не удалось составить итоги.") :
+            results.transcriptStale ? t("Расшифровка исправлена. Проверьте отмеченные пункты перед подтверждением.") :
+            items.length ? t("Выберите пункты для задачи. Нажмите на время, чтобы свериться с разговором.") :
             !lines.length ? t("Речь не распознана. Можно добавить пункты вручную.") :
             !connected ? t("Помощник не подключён. Можно добавить пункты вручную.") :
             summary?.state === "done" ? t("В итоге нет отдельных пунктов. Можно добавить их вручную.") : t("Добавьте пункты вручную или составьте итоги с помощником.")}</p>
-          {summary?.state === "error" && onRetry && <Button size="compact" disabled={busy} loading={retrying} onClick={retry}>{t("Повторить запрос")}</Button>}
-          <Button size="compact" disabled={busy || !!saving} onClick={onEdit}>{t("Редактировать итоги")}</Button>
-        </div>
+          {onRetry && <Button variant="quiet" icon="refresh" size="compact" disabled={locked} onClick={retry}
+            title={t("Помощник заново прочитает расшифровку и добавит новые пункты. Подтверждённые сохранятся.")}>
+            {summary?.state === "error" ? t("Повторить запрос") : summary || results.transcriptStale ? t("Пересобрать итоги по расшифровке") : t("Составить итоги")}</Button>}
+        </div>}
         {summary?.state === "done" && !results.transcriptStale && <section className="review-summary" aria-label={t("Краткий итог")}><MessageText text={summary.text} /></section>}
-        {items.length > 0 && <div className="review-list">{items.map(item => {
-          const key = JSON.stringify(item);
-          const allowed = selectable(item);
-          return <div key={item.id} className="review-row">
-            <Checkbox id={"review-" + item.id} disabled={!allowed} checked={allowed && selected.get(item.id) === key} onChange={event => {
-              const next = new Map(selected);
-              if (weeklyReport && event.target.checked) window.callme.reviewSelection(results.sessionId);
-              if (event.target.checked) next.set(item.id, key); else next.delete(item.id);
-              setSelected(next);
-            }}>
-              <span>{labels[item.type]}{!allowed && <em>{item.evidenceStale ? t("Проверьте исправленную реплику") : t("Черновик")}</em>}</span>
-              <strong>{item.text}</strong>
-              {resultDetails(item) && <span>{resultDetails(item)}</span>}
-            </Checkbox>
-            <ResultEvidence quotes={item.evidenceIds.flatMap(id => byId.get(id) ?? [])} missing={!!item.evidenceIds.length} time={time}>
-              {!allowed && <Button size="compact" loading={saving === item.id} disabled={busy || !!saving}
-                onClick={() => void confirm(item.id)}>{t("Подтвердить")}</Button>}
-            </ResultEvidence>
-            {saveError === item.id && <p role="alert">{t("Не удалось сохранить итоги.")}</p>}
-          </div>;
-        })}</div>}
+        {(!generating || items.length > 0) && <>
+          <div className="review-tools">
+            {candidates.length > 0 && <Button size="compact" variant="text" disabled={locked}
+              onClick={() => select(chosen.length === candidates.length ? [] : candidates)}>
+              {chosen.length === candidates.length ? t("Снять выбор") : t("Выбрать все")}</Button>}
+            {!!rejected.length && <Button size="compact" variant="quiet" aria-expanded={showRejected} disabled={locked}
+              onClick={() => setShowRejected(!showRejected)}>{t("Отклонено: {count}", { count: rejected.length })}</Button>}
+            <Button icon="plus" size="compact" variant="quiet" disabled={locked} onClick={() => setEditing("new")}>{t("Добавить пункт")}</Button>
+          </div>
+          {editing === "new" && <ResultEditor results={results} lines={lines} onSave={onSave} onClose={() => setEditing(undefined)} />}
+          {(items.length > 0 || showRejected && rejected.length > 0) && <div className="review-list">{(showRejected ? [...items, ...rejected] : items).map(item => {
+            if (editing === item.id) return <ResultEditor key={item.id} item={item} results={results} lines={lines} onSave={onSave} onClose={() => setEditing(undefined)} />;
+            const checked = selectable(item) && selected.get(item.id) === JSON.stringify(item);
+            return <div key={item.id} className="review-row">
+              <Checkbox id={"review-" + item.id} disabled={locked || !selectable(item)} checked={checked}
+                onChange={event => select(event.target.checked ? [...chosen, item] : chosen.filter(other => other.id !== item.id))}>
+                <span>{labels[item.type]}{(item.status !== "confirmed" || item.evidenceStale) && <em>{item.status === "rejected" ? t("Отклонено") : item.evidenceStale ? t("Проверьте исправленную реплику") : t("Черновик")}</em>}</span>
+                <strong>{item.text}</strong>
+                {resultDetails(item) && <span>{resultDetails(item)}</span>}
+              </Checkbox>
+              <ResultEvidence quotes={item.evidenceIds.flatMap(id => byId.get(id) ?? [])} missing={!!item.evidenceIds.length} time={time}>
+                <Button size="compact" variant="quiet" disabled={locked} onClick={() => setEditing(item.id)}>{t("Изменить")}</Button>
+              </ResultEvidence>
+            </div>;
+          })}</div>}
+        </>}
         {note.trim() && <div className="review-note">
-          <Checkbox checked={!!selectedNote} onChange={event => {
+          <Checkbox checked={!!selectedNote} disabled={locked} onChange={event => {
             if (weeklyReport && event.target.checked) window.callme.reviewSelection(results.sessionId);
             setIncludedNote(event.target.checked ? note.trim() : "");
           }}>{t("Включить заметки в задачу")}</Checkbox>
           <p>{note}</p>
         </div>}
-        {changed && <p role="status">{t("Новый выбор заменит текст черновика.")}</p>}
-        <div className="review-actions">
-          {items.length > 0 && <span>{t("Выбрано пунктов: {count}", { count: chosen.length })}</span>}
-          <Button variant="primary" loading={!draft && collision === undefined} disabled={busy || !!saving} onClick={prepare}>{draft && !changed ? t("Открыть черновик") : notesOnly && selectedNote ? t("Создать из заметок") : chosen.length || selectedNote ? t("Подготовить задачу") : t("Написать задачу вручную")}</Button>
-        </div>
+        {saveError && <p role="alert">{t(saveError)}</p>}
+        {!generating && !editing && <div className="review-actions review-next">
+          <div>
+            {items.length > 0 && <strong>{t("Выбрано пунктов: {count}", { count: chosen.length })}</strong>}
+            {needsConfirmation && project && <p>{t("Подтверждённые решения и задачи войдут в контекст проекта.")}</p>}
+            {changed && <p role="status">{t("Новый выбор заменит текст черновика.")}</p>}
+          </div>
+          <CodexHandoff projectId={projectId} saved={saved} onLock={onLock} sessionId={results.sessionId} disabled={locked || collision === undefined} defaultTitle={defaultTitle} beforeTransfer={beforeTransfer} />
+          <Button variant="primary" loading={saving || (!draft && collision === undefined)} disabled={locked} onClick={prepare}>{needsConfirmation ? t("Подтвердить и подготовить задачу") : draft && !changed ? t("Открыть черновик") : notesOnly && selectedNote ? t("Создать из заметок") : chosen.length || selectedNote ? t("Подготовить задачу") : t("Написать задачу вручную")}</Button>
+        </div>}
       </>}
     </div>
   </main>;

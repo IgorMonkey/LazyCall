@@ -28,7 +28,8 @@ const until = async (check, message) => {
     instance = await electron.launch({ executablePath: require("electron"), args: [path.resolve("scripts/fixtures/assistant-main.cjs")], env, timeout: 30000 });
     const page = await instance.firstWindow();
     await page.getByRole("heading", { name: "LazyCall", exact: true }).waitFor();
-    await instance.evaluate(({ dialog, shell }) => {
+    await instance.evaluate(({ app, dialog, shell }) => {
+      app.getApplicationNameForProtocol = () => "Codex";
       global.__dialogMode = "folder";
       global.__opened = [];
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [global.__dialogMode === "folder" ? global.__fixtureFolder : global.__fixtureManual] });
@@ -94,6 +95,8 @@ const until = async (check, message) => {
     await instance.evaluate(({ clipboard }) => { clipboard.writeText = text => { global.__copied = text; }; });
     await page.evaluate(() => window.callme.copyText("Selected task only"));
     assert.equal(await instance.evaluate(() => global.__copied), "Selected task only", "Project material must stay out of task copies");
+    const prepared = await page.evaluate(() => window.callme.prepareCodexIntegration());
+    assert.deepEqual(prepared, { enabled: false, prepared: true });
     const integration = await page.evaluate(() => window.callme.connectCodexIntegration());
     assert.deepEqual(integration, { enabled: true, prepared: true });
     const opened = await instance.evaluate(() => global.__opened);

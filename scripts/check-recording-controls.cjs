@@ -69,6 +69,9 @@ const until = async (check, message, timeout = 30000) => {
     await page.getByRole("button", { name: "Начать встречу", exact: true }).click();
     await page.getByText("Идёт встреча", { exact: true }).waitFor({ timeout: 20000 });
     await until(async () => (await instance.evaluate(() => global.__captureCounts)).frame > 0, "Initial frame was not delivered");
+    await page.getByRole("button", { name: "Экран и файлы", exact: true }).click();
+    await page.getByText(/Сохранён кадр .*Codex/).waitFor();
+    await page.keyboard.press("Escape");
     await until(async () => (await instance.evaluate(() => global.__captureCounts)).audio > 0, "Initial synthetic PCM was not delivered", 90000);
     const beforePause = await instance.evaluate(() => ({ ...global.__captureCounts }));
     await page.getByRole("button", { name: "Пауза", exact: true }).click();

@@ -4,6 +4,7 @@ import { Meter, SoundCheck } from "./SoundCheck";
 import { RecognitionProgress } from "./RecognitionProgress";
 import { RecoveryNotice } from "./RecoveryNotice";
 import { Capture } from "./capture";
+import { FRAME_MAX_AGE_MS, type FrameStatus } from "../shared";
 import type { CaptureGap, CaptureInterruption } from "../shared";
 import { interruptionLabel } from "./capture-labels";
 import "./capture-recovery.css";
@@ -19,7 +20,6 @@ import { Preparation } from "./Preparation";
 import { ProjectRecap } from "./ProjectRecap";
 import { Projects } from "./Projects";
 import { Results } from "./Results";
-import { CodexHandoff } from "./CodexHandoff";
 import { cachedTheme, useTheme } from "./theme";
 import { TranscriptEditor } from "./TranscriptEditor";
 import { useI18n } from "./i18n";
@@ -75,12 +75,23 @@ export function App() {
   const [levels, setLevels] = useState({ self: 0, remote: 0 });
   const [preview, setPreview] = useState("");
   const [frameAt, setFrameAt] = useState<number | null>(null);
+  const [frameState, setFrameState] = useState<FrameStatus | "saving" | "stale">();
+  const pendingFrame = useRef<{ dataUrl: string; atMs: number; manual: boolean } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [messages, setMessages] = useState<HealthEvent[]>([]);
   const [hasSession, setHasSession] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [noteState, setNoteState] = useState<"draft" | "saving" | "saved" | "error">("draft");
   const [preferences, setPreferences] = useState<AppSettings>({ ...DEFAULT_APP_SETTINGS, theme: cachedTheme() });
+  const screenEnabled = preferences.screenContext && !preferences.useApi;
+  const captureFrames = useRef(false);
+  useLayoutEffect(() => {
+    captureFrames.current = screenEnabled && frameState !== "limit" && frameState !== "off";
+    if (phase !== "live" || !screenEnabled) {
+      pendingFrame.current = null;
+      setFrameState(undefined);
+    }
+  }, [screenEnabled, frameState, phase]);
   useTheme(preferences.theme);
   const [agent, setAgent] = useState<AgentStatus>({ state: "disconnected", label: "Помощник не подключён" });
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
@@ -104,6 +115,8 @@ export function App() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [interrupted, setInterrupted] = useState(false);
   const [startedAt, setStartedAt] = useState("");
+  const [reviewLocked, setReviewLocked] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [resultsOpen, setResultsOpen] = useState(0);
   const [autoSummaryPending, setAutoSummaryPending] = useState(false);
   const [completionSaved, setCompletionSaved] = useState(false);
@@ -194,8 +207,10 @@ export function App() {
   const connectCapture = async (id: string, recoveringFrom?: CaptureInterruption) => {
     const instance = new Capture({
       level(source, value) { setLevels(old => ({ ...old, [source]: value })); },
-      frame(dataUrl, atMs) {
-        setPreview(dataUrl); setFrameAt(atMs);
+      framesEnabled: () => captureFrames.current && !pendingFrame.current,
+      frame(dataUrl, atMs, manual = false) {
+        pendingFrame.current = { dataUrl, atMs, manual };
+        if (manual) setFrameState("saving");
         window.callme.frame(dataUrl, atMs, id);
       },
       problem(message, severity) { window.callme.health(message, severity); },
@@ -259,6 +274,18 @@ export function App() {
         setLines(next);
       }),
       window.callme.onHealth(event => setMessages(old => [...old.slice(-3), event])),
+      window.callme.onFrameStatus(({ sessionId: id, atMs, status }) => {
+        const pending = pendingFrame.current;
+        if (id !== sessionId.current || !pending || pending.atMs !== atMs) return;
+        pendingFrame.current = null;
+        if (status === "saved") {
+          setPreview(pending.dataUrl);
+          setFrameAt(atMs);
+        } else if (status !== "skipped") {
+          setPreview(""); setFrameAt(null);
+        }
+        if (status !== "skipped" || pending.manual) setFrameState(status);
+      }),
       window.callme.onCaptureGap(({ sessionId: id, gap }) => {
         if (id !== sessionId.current || stopInProgress.current) return;
         if (gap.endMs === undefined) interrupt(gap.reason);
@@ -296,8 +323,8 @@ export function App() {
     if (agent.api || agent.state !== "ready") { setAutoSummaryPending(false); return; }
     if (!lines.length || assistantMessages.some(message => message.state === "streaming")) return;
     autoSummaryAttempted.current = true;
-    setAutoSummaryPending(false);
-    void generateResults(true).catch(error => report(error instanceof Error ? error.message : String(error)));
+    void generateResults(true).catch(error => report(error instanceof Error ? error.message : String(error)))
+      .finally(() => setAutoSummaryPending(false));
   }, [autoSummaryPending, agent.api, agent.state, lines.length, assistantMessages]);
   useEffect(() => {
     if (phase !== "live" && phase !== "paused") return;
@@ -456,7 +483,10 @@ export function App() {
     }
     setResults(saved); return saved;
   }, []);
-  const openResults = useCallback(() => setResultsOpen(old => old + 1), []);
+  const openResults = useCallback(() => {
+    if (phase === "done") setReviewOpen(true);
+    else setResultsOpen(old => old + 1);
+  }, [phase]);
   const addNote = useCallback((text: string) => {
     const draft = latestNote.current;
     const combined = draft.trim() ? draft.trimEnd() + "\n\n" + text : text;
@@ -467,8 +497,9 @@ export function App() {
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].source === "remote") return lines[i];
   }, [lines]);
   const summary = phase === "done" ? [...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary") : undefined;
-  const projectDisabled = disabled || assistantMessages.some(message => message.state === "streaming");
   const postActionBusy = autoSummaryPending || assistantMessages.some(message => message.state === "streaming");
+  const followUpBusy = phase === "done" && (postActionBusy || reviewLocked || exporting);
+  const projectDisabled = disabled || postActionBusy || followUpBusy;
   const source = sources.find(s => s.id === sourceId);
   const activeMic = microphones.find(device => device.deviceId === micId)?.label || t("По умолчанию");
   const message = messages.at(-1);
@@ -493,10 +524,21 @@ export function App() {
       </div>}
     </div>
   );
-  const exportMeeting = () => void window.callme.export().then(ok => {
-    if (ok) report("Расшифровка и заметки сохранены в файл.", "info");
-  }).catch(e => report(String(e)));
-  const prepareCodexTransfer = async () => {
+  const exportDisabled = !hasSession || phase === "stopping" || exporting || followUpBusy || loadingMeeting;
+  const exportMeeting = async () => {
+    if (exportDisabled) return;
+    setExporting(true);
+    try {
+      await flushMeetingNote();
+      if (await window.callme.export()) report("Встреча сохранена в Markdown.", "info");
+    } catch (error) { report(String(error)); }
+    finally { setExporting(false); }
+  };
+  const cancelSummary = async () => {
+    const message = [...assistantMessages].reverse().find(item => item.state === "streaming" && item.kind === "summary");
+    if (message) await window.callme.agentCancel(message.id);
+  };
+  const flushMeetingNote = async () => {
     if (hasSession && note !== noteSaved.current) {
       await window.callme.note(note, sessionId.current);
       noteSaved.current = note;
@@ -511,12 +553,10 @@ export function App() {
       <span>{t("Длительность {time}", { time: time(elapsed) })}</span>
     </div>
     <div className="done-actions">
-      <Button icon={reviewOpen ? "history" : undefined} variant={reviewOpen ? "quiet" : "primary"} onClick={() => setReviewOpen(!reviewOpen)}>{reviewOpen ? t("К записи") : t("Разобрать встречу")}</Button>
-      {!reviewOpen && <>
-        <Button onClick={() => setResultsOpen(old => old + 1)}>{autoSummaryPending || summary?.state === "streaming" ? t("Составляем итоги…") : t("Итоги встречи")}</Button>
-        <CodexHandoff onReview={() => setReviewOpen(true)} disabled={postActionBusy} beforeTransfer={prepareCodexTransfer} onNotice={message => report(message, "info")} />
-      </>}
-      <Button variant={reviewOpen ? "secondary" : "quiet"} icon="plus" disabled={postActionBusy} title={postActionBusy ? t("Дождитесь ответа или остановите его") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
+      <Button disabled={reviewLocked || exporting || loadingMeeting} icon={reviewOpen ? "history" : undefined} variant={reviewOpen ? "quiet" : "primary"} onClick={() => setReviewOpen(!reviewOpen)}>{reviewOpen ? t("К записи") : t("Разобрать встречу")}</Button>
+      <Button variant="quiet" icon="download" loading={exporting} disabled={exportDisabled} onClick={exportMeeting}
+        title={t("Сохранить расшифровку, заметки, итоги и переписку в Markdown")}>{t("Экспорт встречи")}</Button>
+      <Button variant={reviewOpen ? "secondary" : "quiet"} icon="plus" disabled={followUpBusy || loadingMeeting} title={postActionBusy ? t("Дождитесь ответа или остановите его") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
     </div>
   </section>;
 
@@ -529,9 +569,9 @@ export function App() {
       {headerStatus && <div className="meeting-heading" title={headerStatus} role="status">{headerStatus}</div>}
       <div className="header-actions" ref={headerActions} onPointerOver={event => event.currentTarget.removeAttribute("data-hints-dismissed")}>
         <Projects trigger={projectTrigger} workspace={workspace} disabled={projectDisabled} onSelected={selectProject} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
-        <Meetings disabled={disabled} onOpen={openHistory} projectId={workspace.project?.id} currentId={sessionId.current} onHistoryChange={() => setHistoryRevision(value => value + 1)} />
+        <Meetings disabled={disabled || followUpBusy} onOpen={openHistory} projectId={workspace.project?.id} currentId={sessionId.current} onHistoryChange={() => setHistoryRevision(value => value + 1)} />
         <Settings layout={layout} savedLayout={savedLayout} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
-        <HeaderMore exportDisabled={!hasSession || phase === "stopping"} onExport={exportMeeting} onCompact={() => void window.callme.showCompact().catch(error => report(String(error)))} onHelp={() => setOnboardingRequest(value => value + 1)} />
+        <HeaderMore exportDisabled={exportDisabled} onExport={exportMeeting} onCompact={() => void window.callme.showCompact().catch(error => report(String(error)))} onHelp={() => setOnboardingRequest(value => value + 1)} />
       </div>
     </header>
     <Onboarding requestOpen={onboardingRequest} showTrigger={false} />
@@ -586,14 +626,16 @@ export function App() {
       <IconButton icon="close" size="small" className="alert-dismiss" onClick={() => setMessages([])} aria-label={t("Скрыть уведомление")} title={t("Скрыть уведомление")} />
     </div>}
 
-    {results.transcriptStale && phase === "done" && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={() => setResultsOpen(old => old + 1)}>{t("Проверить итоги")}</Button></div>}
+    {results.transcriptStale && phase === "done" && !reviewOpen && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={openResults}>{t("Проверить итоги")}</Button></div>}
     {phase === "done" && <MeetingReview weeklyReport={preferences.weeklyReport} completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
-      project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
-      connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
-      onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
+      projectId={workspace.project?.id} project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
+      connected={agent.state === "ready"} busy={loadingMeeting || exporting || postActionBusy} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
+      onLock={setReviewLocked} onCancel={cancelSummary} beforeTransfer={flushMeetingNote} saved={completionSaved && !interrupted} onSave={saveResults} />}
     <main className={timeline ? "workspace timeline" : "workspace"} data-pinned={showSide ? "true" : undefined} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
-        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials api={agent.api} trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
+        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials api={agent.api} trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameTime={frameAt === null ? undefined : time(frameAt)}
+          frameState={!screenEnabled ? "off" : frameAt !== null && elapsed - frameAt >= FRAME_MAX_AGE_MS && frameState === "saved" ? "stale" : frameState}
+          phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
           {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
           <AssistantLayout value={layout} onChange={changeLayout} />
         </div>
@@ -627,10 +669,10 @@ export function App() {
         status={agent} messages={assistantMessages} timeline={timeline} notes={noteField} noteLabel={noteStatus} phase={phase} enterToSend={preferences.enterToSend} replyTarget={latestRemote} sessionEpoch={sessionEpoch} note={note} onPrepared={id => { sessionId.current = id; noteSaved.current = note; setHasSession(true); }} onAddNote={addNote} onError={report} onOpenResults={openResults} />
     </main>
     <TranscriptEditor line={editingLine} sessionId={sessionId.current} blocked={phase !== "done" || postActionBusy} onClose={() => setEditingLine(null)} onEdited={value => { const next = linesRef.current.map(line => line.id === value.line.id ? value.line : line); linesRef.current = next; setLines(next); setResults(value.results); }} />
-    <Results value={results} lines={lines} phase={phase} agent={agent} busy={postActionBusy} hasProject={!!workspace.project} summaryText={[...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary" && message.state === "done")?.text || ""} generating={assistantMessages.some(message => message.state === "streaming" && message.kind === "summary")} canGenerate={agent.state === "ready" && lines.length > 0} onGenerate={generateResults} onCancel={async () => { const message = [...assistantMessages].reverse().find(item => item.state === "streaming" && item.kind === "summary"); if (message) await window.callme.agentCancel(message.id); }} onSave={saveResults} onJump={id => {
+    {phase !== "done" && <Results value={results} lines={lines} phase={phase} agent={agent} busy={postActionBusy} hasProject={!!workspace.project} summaryText={[...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary" && message.state === "done")?.text || ""} generating={assistantMessages.some(message => message.state === "streaming" && message.kind === "summary")} canGenerate={agent.state === "ready" && lines.length > 0} onGenerate={generateResults} onCancel={cancelSummary} onSave={saveResults} onJump={id => {
       setReviewOpen(false);
       requestAnimationFrame(() => jumpToEvidence(id));
-    }} openSignal={resultsOpen} />
+    }} openSignal={resultsOpen} />}
 
     {status.state !== "ready" && <footer className="app-footer"><span className={"engine-status " + status.state} title={whisperStatusLabel(status, t)}><span className="status-dot" />{readyLabel}</span></footer>}
   </div>;

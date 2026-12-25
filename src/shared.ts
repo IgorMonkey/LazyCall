@@ -1,4 +1,6 @@
 export type SourceRole = "self" | "remote";
+export type FrameStatus = "saved" | "limit" | "skipped" | "off";
+export const FRAME_MAX_AGE_MS = 30_000;
 export interface AppSettings { language: "ru" | "en" | "auto"; locale: "system" | "ru" | "en"; compute: "auto" | "cpu"; autoHints: boolean; autoSummary: boolean; screenContext: boolean; enterToSend: boolean; model: string; reasoningEffort: string; theme: "light" | "dark" | "system" }
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = { language: "ru", locale: "system", compute: "auto", autoHints: false, autoSummary: true, screenContext: true, enterToSend: true, model: "", reasoningEffort: "default", theme: "system" };
 export interface ProjectKnowledge {
@@ -8,6 +10,10 @@ export interface ProjectKnowledge {
 }
 export interface ProjectAnalysisProgress { stage: "starting" | "reading" | "analyzing" | "writing"; filesRead: number }
 export interface CodexIntegration { enabled: boolean; prepared: boolean }
+export interface CodexMeetingRequest {
+  sessionId: string; destination: "new" | "existing"; title: string; locale: "ru" | "en";
+}
+export interface CodexMeetingDraft { directory: string; prompt: string }
 export interface ApiProfile { endpoint: string; model: string }
 export interface AppSettings {
   speechModel?: "bundled" | "base";
@@ -132,6 +138,7 @@ export interface DesktopApi {
   cancelProjectAnalysis(): Promise<void>;
   saveProjectBrief(text: string): Promise<ProjectKnowledge>;
   codexIntegration(): Promise<CodexIntegration>;
+  prepareCodexIntegration(): Promise<CodexIntegration>;
   connectCodexIntegration(): Promise<CodexIntegration>;
   disconnectCodexIntegration(): Promise<CodexIntegration>;
   agentModels(): Promise<AgentModel[]>;
@@ -186,13 +193,15 @@ export interface DesktopApi {
   stop(completedSession?: string): Promise<void>;
   audio(source: SourceRole, startMs: number, endMs: number, pcm: ArrayBuffer, sessionId?: string): void;
   frame(dataUrl: string, atMs: number, sessionId?: string): void;
+  onFrameStatus(fn: (value: { sessionId: string; atMs: number; status: FrameStatus }) => void): () => void;
   health(message: string, severity?: "info" | "error"): void;
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;
   saveTaskMarkdown(text: string, reviewedSession?: string): Promise<boolean>;
   openTaskInCodex(markdown: string, locale: "ru" | "en"): Promise<void>;
   taskTitleCollision(sessionId: string, locale: "ru" | "en"): Promise<boolean>;
-  continueInCodex(): Promise<void>;
+  continueInCodex(request: CodexMeetingRequest): Promise<CodexMeetingDraft>;
+  openCodexThread(id: string): Promise<void>;
   onTranscript(fn: (line: TranscriptLine) => void): () => void;
   onStatus(fn: (state: WhisperStatus) => void): () => void;
   onHealth(fn: (event: HealthEvent) => void): () => void;

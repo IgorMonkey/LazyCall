@@ -38,17 +38,18 @@ export function AssistantLayout({ value, onChange, settings, disabled }: {
 }) {
   const { t } = useI18n();
   const label = t("Отображение помощника");
-  const names = { timeline: t("В ленте"), side: t("Сбоку"), split: t("Классический") };
+  const names = { timeline: t("Ответы в ленте"), side: t("Ответ сбоку"), split: t("Две панели") };
   const icons = { timeline: "timeline", side: "sidebar", split: "panels" } as const;
+  const current = label + " — " + names[value];
   if (!settings) return <Select className="layout-switch" icon={icons[value]} value={value}
-    title={label + " — " + names[value]} aria-label={label}
+    title={current} aria-label={current}
     onChange={event => onChange(event.target.value as Layout)}>
     {layouts.map(id => <option key={id} value={id}>{names[id]}</option>)}
   </Select>;
 
   const help = {
     timeline: t("Ответы появляются под репликами в ленте."),
-    side: t("Новый ответ рядом, предыдущие в ленте."),
+    side: t("Последний ответ открывается в отдельной карточке, предыдущие остаются в ленте."),
     split: t("У заметок и вопросов отдельные поля ввода.")
   };
   return <div className="meeting-layout-setting" role="group" aria-labelledby="meeting-layout-label" aria-describedby="meeting-layout-help">

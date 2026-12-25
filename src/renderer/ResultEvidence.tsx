@@ -20,7 +20,7 @@ export function ResultEvidence({ quotes, missing, time, children }: {
   return <>
     <div className="review-row-actions">
       {quotes.length ? <Button size="compact" variant="text" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        {time(quotes[0].startMs)}{quotes.length > 1 && " +" + (quotes.length - 1)}
+        {time(quotes[0].startMs)}{quotes.length > 1 && " (" + t("реплик: {count}", { count: quotes.length }) + ")"}
       </Button> : missing ? <span>{t("Реплика недоступна")}</span> : null}
       {children}
     </div>
