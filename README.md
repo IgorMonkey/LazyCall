@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=cd2322c8d88f">
-  <img src="docs/screenshots/readme-main-en-light.png?v=5e0b02bab1f9" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=b2bfee782378">
+  <img src="docs/screenshots/readme-main-en-light.png?v=eec00c938bd0" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and where does the code stand?**
@@ -78,6 +78,18 @@ yarn test
 ```
 
 `yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
+
+### Meeting timeline in source builds
+
+New profiles open the timeline. If you have already dismissed the tutorial,
+choose **Timeline** next to **Screen & files**. **Split view** restores both
+panes. Switching preserves the recording, question and notes. LazyCall remembers
+the layout locally.
+
+**Suggest an answer** places the reply under the participant’s question.
+Choose **Add to results** on a line to draft a decision, task or open question.
+Use **Note** to write without sending a question. Notes can be included as
+context when you ask the assistant. **Ask** restores your unfinished question.
 
 ### Meeting review in source builds
 

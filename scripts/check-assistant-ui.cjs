@@ -89,8 +89,8 @@ const { execFileSync } = require('node:child_process');
         agentMessages: async () => [],
         agentAsk: async request => {
           const id = 'request-' + (++agentCount); window.uiFixture.requests.push(request); window.uiFixture.requestIds.push(id);
-          callbacks.assistant?.({ id: id + '-user', role: 'user', text: request.text, state: 'done', kind: request.mode, createdAt: Date.now() });
-          callbacks.assistant?.({ id, role: 'assistant', text: 'Проверяем контекст…', state: 'streaming', kind: request.mode, createdAt: Date.now() });
+          callbacks.assistant?.({ id: id + '-user', role: 'user', origin: request.replyToLineId ? 'reply' : 'user', text: request.text, state: 'done', kind: request.mode, createdAt: Date.now() });
+          callbacks.assistant?.({ id, role: 'assistant', replyToLineId: request.replyToLineId, text: 'Проверяем контекст…', state: 'streaming', kind: request.mode, createdAt: Date.now() });
           return { requestId: id, sessionId: current };
         },
         agentCancel: async id => callbacks.assistant?.({ id, role: 'assistant', text: 'Ответ остановлен.', state: 'done', kind: 'answer', createdAt: Date.now() }),
@@ -113,7 +113,11 @@ const { execFileSync } = require('node:child_process');
         windows: async () => [{ id: 'window:fixture', name: window.uiFixture.windowName || (fixtureLocale === 'en' ? 'Request search review — Zoom' : fixtureLocale === 'ru' ? 'Проверка поиска заявок — Zoom' : 'Обсуждение проекта — Zoom'), thumbnail: canvas.toDataURL() }],
         prepareMicrophone: async () => 'fixture-only', finishMicrophone: async () => {},
         selectWindow: async () => {}, whisperStatus: async () => ({ state: 'ready', label: 'Готово', backend: 'CPU' }),
-        start: async () => { current = 'new'; return { sessionId: current }; }, stop: async () => { if (window.uiFixture.stopLine) callbacks.transcript?.(window.uiFixture.stopLine); },
+        start: async () => {
+          current = 'new';
+          results = { sessionId: current, revision: 0, items: [] };
+          return { sessionId: current, startedAt: new Date().toISOString(), results };
+        }, stop: async () => { if (window.uiFixture.stopLine) callbacks.transcript?.(window.uiFixture.stopLine); },
         note: async (text, sessionId) => { if (sessionId !== current) throw Error('Stale session write'); window.uiFixture.writes.push({ current, sessionId, text }); }, export: async () => true, continueInCodex: async () => { window.uiFixture.codex++; },
         audio: () => {}, frame: (dataUrl, atMs) => window.uiFixture.frames.push({ dataUrl, atMs }), health: () => {},
         onStatus: on('sttStatus'), onTranscript: on('transcript'), onTranscriptEdited: on('transcriptEdited'), onHealth: on('health'), onCaptureStop: on('captureStop')
@@ -376,13 +380,21 @@ const { execFileSync } = require('node:child_process');
         await page.getByText('00:52', { exact: true }).waitFor();
         await page.evaluate(({ transcript, answer }) => {
           transcript.forEach(([source, text], index) => window.uiFixture.emit('transcript', { id: `readme-line-${index}`, source, startMs: (index + 1) * 12_000, endMs: (index + 1) * 12_000 + 4_000, text }));
-          window.uiFixture.emit('assistant', { id: 'readme-answer', role: 'assistant', kind: 'answer', state: 'done', createdAt: Date.now(), text: answer });
+          window.uiFixture.emit('assistant', { id: 'readme-answer', role: 'assistant', replyToLineId: 'readme-line-3', kind: 'answer', state: 'done', createdAt: Date.now(), text: answer });
         }, fixture);
         await page.locator('.transcript').getByText(fixture.transcript.at(-1)[1], { exact: true }).waitFor();
         await page.getByText(locale === 'en' ? /Before a search,/ : /Перед поиском/).first().waitFor();
         await clearFocus(`main ${locale} ${theme}`);
+        const split = `readme-split-${locale}-${theme}.png`;
+        await page.screenshot({ path: `test-results/${split}`, animations: 'disabled' }); screenshots.push(split);
+        await page.getByRole('button', { name: locale === 'en' ? 'Timeline' : 'Лента', exact: true }).click();
+        await page.locator('.timeline .assistant-message').waitFor();
+        await page.setViewportSize({ width: 1264, height: 1010 });
+        await page.mouse.move(0, 0);
         const main = `readme-main-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${main}`, animations: 'disabled' }); screenshots.push(main);
+        await page.setViewportSize({ width: 1264, height: 841 });
+        await page.getByRole('button', { name: locale === 'en' ? 'Split view' : 'Две панели', exact: true }).click();
         await page.getByRole('button', { name: fixture.resultsButton, exact: true }).first().click();
         await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['readme-line-3'], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items: fixture.result, assignee: fixture.assignee, dueDate: fixture.dueDate });
         await page.getByText(fixture.result[0][1], { exact: true }).waitFor();
@@ -860,10 +872,45 @@ const { execFileSync } = require('node:child_process');
       assert.equal(await notes.inputValue(), 'Проверить контракт', 'history must not replace the project draft');
       await start();
       assert.equal(await page.evaluate(() => window.uiFixture.writes.at(-1)?.text), 'Проверить контракт');
+      // Switching layouts mid-call must not drop either draft or submit notes.
+      const button = name => page.getByRole('button', { name, exact: true });
+      const question = page.getByRole('textbox', { name: 'Вопрос или уточнение' });
+      await question.fill('Кто проверит права?');
+      await button('Лента').click();
+      await button('Заметка').click();
+      await notes.press('Control+End');
+      await notes.press('Enter');
+      await notes.pressSequentially('API');
+      await button('Две панели').click();
+      assert.equal(await notes.inputValue(), 'Проверить контракт\nAPI');
+      assert.equal(await question.inputValue(), 'Кто проверит права?');
+      assert.equal(await page.evaluate(() => window.uiFixture.requests.length), 0);
+      await button('Лента').click();
+      await button('Спросить').click();
+      await question.fill('');
+      await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'target', source: 'remote', startMs: 100, endMs: 450, text: 'Кто проверит права?' }));
+      await button('Подсказать ответ').click();
+      const reply = page.locator('.transcript .assistant-message');
+      await reply.getByText('Проверяем контекст…').waitFor();
+      await button('Свернуть').click();
+      await page.evaluate(() => {
+        window.uiFixture.emit('transcript', { id: 'later', source: 'self', startMs: 500, endMs: 900, text: 'Я проверю права.' });
+        window.uiFixture.emit('assistant', { id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'answer', replyToLineId: 'target', state: 'done', text: 'Проверю сегодня.', createdAt: Date.now() });
+      });
+      await button('Развернуть').click();
+      await reply.getByText('Проверю сегодня.').waitFor();
+      assert.equal(await reply.evaluate(el => el.previousElementSibling.textContent.includes('Кто проверит права?') && el.nextElementSibling.textContent.includes('Я проверю права.')), true);
+      await page.locator('[data-line-id="later"]').getByRole('button', { name: 'В итоги' }).click();
+      await button('Задача').click();
+      await button('Черновик задачи').waitFor();
+      const marked = await page.evaluate(() => window.callme.meetingResults());
+      assert.equal(marked.sessionId, 'new');
+      assert.deepEqual(marked.items.map(item => [item.status, item.type, item.evidenceIds]), [['draft', 'task', ['later']]]);
+      await button('Две панели').click();
       await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'auto-1', source: 'remote', startMs: 1000, endMs: 1800, text: 'Проверяем автоматические итоги.' }));
       await stop();
       await page.waitForFunction(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length === 1);
-      await page.evaluate(() => window.uiFixture.emit('assistant', { id: 'request-1', role: 'assistant', text: 'Краткий итог первой записи.', state: 'done', kind: 'summary', createdAt: Date.now() }));
+      await page.evaluate(() => window.uiFixture.emit('assistant', { id: window.uiFixture.requestIds.at(-1), role: 'assistant', text: 'Краткий итог первой записи.', state: 'done', kind: 'summary', createdAt: Date.now() }));
       await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'auto-late', source: 'self', startMs: 2000, endMs: 2600, text: 'Поздняя реплика не создаёт второй запрос.' }));
       await page.waitForTimeout(100);
       assert.equal(await page.evaluate(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length), 1, 'auto summary must run once per stopped recording');
@@ -899,7 +946,7 @@ const { execFileSync } = require('node:child_process');
       const review = page.getByRole('main', { name: 'Что берём в работу?' });
       await review.getByText('Составляем итоги…', { exact: true }).waitFor();
       await page.evaluate(() => {
-        window.uiFixture.emit('assistant', { id: 'request-2', role: 'assistant', kind: 'summary', state: 'done', text: 'Уточнили сроки.', createdAt: Date.now() });
+        window.uiFixture.emit('assistant', { id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'summary', state: 'done', text: 'Уточнили сроки.', createdAt: Date.now() });
         window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: [
           { id: 'task', type: 'task', text: 'Сверить сроки', status: 'draft', author: 'assistant', assignee: '', dueDate: '', evidenceIds: ['drain-1'] }
         ] });
@@ -933,7 +980,7 @@ const { execFileSync } = require('node:child_process');
       assert(Math.abs((await assistantArea.evaluate(area => area.scrollTop)) - pausedTop) <= 2, 'assistant updates must not pull a paused reader');
       await page.getByRole('button', { name: 'К последнему ответу', exact: true }).click();
       await page.waitForFunction(() => { const area = document.querySelector('.assistant-messages'); return area.scrollHeight - area.scrollTop - area.clientHeight < 25; });
-      const result = { status: 'passed', checks: ['auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'inline evidence and opt-in task copy', 'assistant stream follows, pauses, and resumes'] };
+      const result = { status: 'passed', checks: ['timeline draft isolation, anchored stream and proposed task', 'auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'inline evidence and opt-in task copy', 'assistant stream follows, pauses, and resumes'] };
       await fs.mkdir('test-results', { recursive: true }); await fs.writeFile('test-results/workflow-ui.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--project-context')) {

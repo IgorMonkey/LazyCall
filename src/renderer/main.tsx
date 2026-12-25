@@ -7,6 +7,7 @@ import "./style.css";
 import "./interaction.css";
 import "./theme.css";
 import "./workspace-layout.css";
+import "./timeline.css";
 import "./dialog-layout.css";
 import { applyTheme, cachedTheme } from "./theme";
 import { I18nProvider } from "./i18n";

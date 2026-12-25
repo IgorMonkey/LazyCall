@@ -54,7 +54,12 @@ to checking a source next to a follow-up.
   after the pulses stop. Fade in saved status and results without moving text.
   [Reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)
   keeps these transitions static. Never animate every transcript line or token.
-- The main panes share grid rows for their headings, histories, field labels,
+- In timeline view, [group related content](https://www.nngroup.com/articles/gestalt-proximity/)
+  by placing suggestions under the source question. Use an accessible
+  [disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) for each answer.
+  Keep follow-up questions separate from notes. Like [Teams meeting assistance](https://support.microsoft.com/en-us/teams/platform/frequently-asked-questions-about-copilot-in-microsoft-teams),
+  support questions during a call. Keep drafts and recording state when switching views.
+- In split view the panes share grid rows for their headings, histories, field labels,
   text areas and actions. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.
 - Dialog titles and footer actions stay visible while body content scrolls.

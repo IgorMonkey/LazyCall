@@ -23,6 +23,13 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "{key} — unavailable or occupied": "{key} — недоступно или занято", "{key} — suggest answer": "{key} — подсказать ответ", "Escape — hide window.": "Escape — скрыть окно."
   },
   en: {
+    "Показать весь ответ": "Show full answer", "Ответ готов": "Answer ready",
+    "Перейти к вводу": "Skip to composer", "Лента встречи": "Meeting timeline", "Лента": "Timeline", "Две панели": "Split view",
+    "Спросить": "Ask", "Заметка": "Note", "Свернуть": "Collapse", "Развернуть": "Expand",
+    "К концу ленты": "Jump to latest", "Ответ на исходную реплику": "Reply to the original transcript",
+    "В итоги": "Add to results", "Добавить реплику в итоги": "Add this line to meeting results",
+    "Не удалось добавить пункт. Повторите попытку.": "Could not add this item. Try again.",
+    "Черновик решения": "Decision draft", "Черновик вопроса": "Question draft",
     "Не удалось сохранить заметки. Повторите попытку.": "Could not save your notes. Try again.",
     "Закрыть проекты": "Close projects",
     "Не удалось проверить подключение.": "Could not check the connection.",
