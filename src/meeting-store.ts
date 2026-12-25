@@ -12,11 +12,11 @@ export interface JournalContents { events: JournalEvent[]; validBytes: number; n
 export async function sessionPath(root: string, id: string): Promise<string> {
   if (!UUID_PATTERN.test(id)) throw new Error("Некорректный идентификатор встречи");
   const directory = path.join(root, id);
-  if ((await lstat(directory)).isSymbolicLink()) throw new Error("Ссылка вместо папки встречи");
+  if (!(await lstat(directory)).isDirectory()) throw new Error("Недопустимая папка встречи");
   const [resolvedRoot, resolvedDirectory] = await Promise.all([realpath(root), realpath(directory)]);
   if (path.dirname(resolvedDirectory).toLowerCase() !== resolvedRoot.toLowerCase()) throw new Error("Папка встречи вне хранилища");
   const file = path.join(directory, "events.jsonl");
-  if ((await lstat(file)).isSymbolicLink()) throw new Error("Ссылка вместо журнала встречи");
+  if (!(await lstat(file)).isFile()) throw new Error("Недопустимый журнал встречи");
   return file;
 }
 

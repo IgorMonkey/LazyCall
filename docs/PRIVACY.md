@@ -8,9 +8,11 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 | --- | --- |
 | Pre-call note drafts | Before a meeting session exists, switching projects or opening history keeps each draft in window memory. **No project** has a separate draft. Closing or reloading the window discards these unsaved drafts. Once a note belongs to a session, it follows the normal meeting storage rules. |
 | Recording and transcription | Microphone and system audio are processed locally by Whisper; final utterances are stored locally. |
-| Selected screen | Frames from the selected window are stored locally during a meeting. They can be sent to the assistant when screen context is enabled. |
-| Project overview and AI question | Needed excerpts of the transcript, notes, documents, and files read from the selected repository are sent to the configured online provider. |
-| Web search | Enabled for an individual request and governed by the provider's policy. |
+| Selected screen | With Codex, selected frames are saved locally and can be sent when screen context is enabled. The text API receives no frames. |
+| Codex project overview and questions | Requests can include the transcript, notes, previous answers, project context, documents and excerpts from the selected repository. |
+| Codex web search | Enabled for an individual request and governed by the provider's policy. |
+| Text API in source builds | A manual request sends the question and relevant text from the current transcript to the selected server. A summary can include the whole transcript up to the request limit. No automatic requests, notes, prior chats, project files, screen frames or search tools. |
+| [Weekly report](WEEKLY_REPORT.md) in packaged source builds | Off by default. Local preview only. No destination, uploads or delivery history. |
 | Reviewed task in source builds | Copy the title alone or the reviewed title and description. Save Markdown writes that same task to the file you choose. The suggested title can include the project name and the first line of the meeting goal. Notes require explicit selection. Opening the preview leaves the clipboard unchanged. |
 | Task only in Codex (source builds) | Opening a reviewed draft creates `%APPDATA%\CallMe\handoffs\task-…\task.md`. The desktop link contains the folder path and a fixed instruction. The draft stays on disk after opening. Delete this folder when finished. LazyCall does not press Send or rename a chat. |
 | Audio check (source builds) | Start explicitly after selecting the window. Video stops immediately. Both audio meters run locally for up to ten seconds without saving frames, audio, transcripts or a meeting. Nothing goes to the assistant. |
@@ -21,8 +23,32 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 
 User data lives in the legacy compatibility folder `%APPDATA%\CallMe`, including meetings, notes, selected frames, and a separate assistant-authentication profile. The folder name is retained so existing data remains available after the rename; uninstalling the app keeps it. Do not publish it or attach it wholesale to a bug report. Meeting storage does not have built-in encryption; rely on device and Windows-account protection.
 
-The assistant accesses a connected project folder through bounded read tools. Sensitive and generated names, binary files, and link escapes are excluded, but this cannot guarantee that an allowed text file has no confidential material. Connect only material you are allowed to send to the selected provider. These tools do not modify source code.
+Codex accesses a connected project folder through bounded read tools. Sensitive and generated names, binary files, and link escapes are excluded, but this cannot guarantee that an allowed text file has no confidential material. Connect only material you are allowed to send to the selected provider. These tools do not modify source code.
 
 Each AI service has its own limits and policies for request processing and retention. LazyCall cannot promise that a service does not retain or train on data. Transcription, notes, and history remain available without an online assistant.
 
 Use synthetic data in public screenshots and tests. Report suspected leaks through [SECURITY.md](../SECURITY.md).
+
+## Text API credentials in source builds
+
+In **Settings → Assistant**, check the complete destination and separate API charges before saving. Saving checks local configuration only. A server running on this computer may forward data elsewhere. Use only a server you trust. Remote endpoints require HTTPS and their own key. Enter it in **API key**. Keep it out of the URL and meeting content.
+
+The base URL and model ID are ordinary settings. LazyCall protects each key separately using Windows encryption bound to the current Windows account. It checks the provider and address, including port and path, before using that key. Other processes under your account may still be able to access it. See [credential handling](PROVIDER_CONTRACT.md#windows-credentials).
+
+Select the original address, choose **Remove key** and confirm **Remove now**. This takes effect immediately, even if you cancel the settings dialog. It cancels active use and deletes the local key. Revoke the key separately at the service. Switching assistants or deleting a meeting does not remove a key.
+
+## Optional weekly report
+
+**Settings → Data** shows a JSON sample before you opt in. Saving starts tracking from that point in the current week without scanning history. Five flags record launch, saving a meeting, saving a second meeting, reviewing results and copying or exporting a reviewed task. Only the Monday date and flags appear in the report. Local hashes match actions to meetings within the week.
+
+Deleting one meeting leaves this weekly record unchanged. To erase it, clear the checkbox and save. No data goes to a receiver, the updater or diagnostics. See [weekly report scope and retention](WEEKLY_REPORT.md).
+
+## Deleting a saved meeting (source builds)
+
+**Settings → Data** shows the file sizes of local meeting journals and selected frames. Refresh to recalculate. A warning means the total excludes folders LazyCall could not check.
+
+In **Meetings**, choose **Delete** beside one entry. Check the title, project and date before choosing **Delete permanently**. Finish recording and wait for pending requests and saves. To remove the open meeting, first choose **New meeting** or open another entry.
+
+Deletion removes that meeting’s journal (transcript, notes, messages and results) and its selected frames from `sessions`. The project recap and future assistant requests no longer draw evidence from that journal. Other journals keep their own entries, including any text copied into them. Exports, handoff folders, backups, previously sent data, project files, models and accounts are separate. Uninstalling still preserves app data.
+
+LazyCall refuses unexpected files and links. If deletion stops partway, check **Settings → Data → Open folder**. The journal is removed after the frames, so you can retry if the meeting is still listed.

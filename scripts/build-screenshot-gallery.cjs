@@ -28,6 +28,7 @@ const checks = [
   ['check-assistant-ui.cjs', '--workflow-ui'],
   ['check-assistant-ui.cjs', '--project-context'],
   ['check-assistant-ui.cjs', '--gallery-extra'],
+  ['check-assistant-ui.cjs', '--data-controls'],
   ['check-assistant-ui.cjs', '--readme-hero'],
   ['check-assistant-ui.cjs', '--readme-context'],
   ['check-assistant-ui.cjs', '--readme-onboarding'],
@@ -108,6 +109,11 @@ const screens = [
   ['gallery-results-empty-manual.png', 'Outcomes', 'Manual outcome entry without a transcript'],
   ['assistant-settings-v8.png', 'Settings', 'Codex and assistant settings'],
   ['gallery-settings-recording.png', 'Settings', 'Recording settings'],
+  ...['ru', 'en'].flatMap(locale => ['light', 'dark'].flatMap(theme => [
+    [`gallery-api-${locale}-${theme}.png`, 'Settings', 'Text-only API on a local server — ' + locale.toUpperCase() + ' ' + theme],
+    [`gallery-storage-${locale}-${theme}.png`, 'Settings', 'Meeting storage and folder access — ' + locale.toUpperCase() + ' ' + theme],
+    [`gallery-weekly-${locale}-${theme}.png`, 'Settings', 'Local weekly report preview — ' + locale.toUpperCase() + ' ' + theme],
+  ])),
   ['gallery-settings-data.png', 'Settings', 'Stored meetings and local integration settings'],
   ['gallery-settings-appearance.png', 'Settings', 'Appearance and assistant layout'],
   ['theme-dark-settings-1264.png', 'Settings', 'Assistant layout preview in the dark theme'],
@@ -155,6 +161,7 @@ const heroAliases = [
 const publicScreens = new Set([
   'assistant-main-done-v8.png', 'assistant-live-target-v8.png', 'assistant-results-v7.png',
   ...comparisons.map(([file]) => file),
+  ...screens.filter(([file]) => /^gallery-(api|storage|weekly)-/.test(file)).map(([file]) => file),
   ...screens.filter(([file]) => /^readme-(review|task)-/.test(file)).map(([file]) => file),
   'readme-recap-en-light.png', 'readme-recap-en-dark.png', 'readme-recap-ru-light.png', 'readme-recap-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',

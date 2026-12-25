@@ -1,0 +1,12 @@
+.weekly-report { display: grid; gap: 12px; min-width: 0; padding-top: 4px; }
+.weekly-report .settings-card { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.weekly-report .ui-disclosure { margin-inline: -8px; }
+.weekly-report .ui-disclosure > .button { padding-inline: 8px; }
+.weekly-report .ui-disclosure > div { padding-inline: 8px; }
+.weekly-report pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font: 13px/20px Consolas, monospace;
+}

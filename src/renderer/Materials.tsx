@@ -5,8 +5,8 @@ import { ProjectContext as ProjectContextPanel } from "./ProjectContext";
 import { useI18n } from "./i18n";
 import "./materials.css";
 
-export function Materials({ trigger, onClosed, source, preview, frameAt, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
-  trigger: React.Ref<HTMLButtonElement>; onClosed: (context: ProjectContext) => void;
+export function Materials({ api, trigger, onClosed, source, preview, frameAt, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+  api?: boolean; trigger: React.Ref<HTMLButtonElement>; onClosed: (context: ProjectContext) => void;
   source?: WindowSource; preview: string; frameAt: number | null; phase: string; epoch: number; project: Project | null; onGoalSaved: (goal: string) => void; onSnapshot: () => void; onChooseWindow?: () => void;
 }) {
   const { t } = useI18n();
@@ -68,7 +68,8 @@ export function Materials({ trigger, onClosed, source, preview, frameAt, phase, 
         <section className="meeting-context-fields">
           <Field id="meeting-goal" label={t("Цель встречи")}><TextArea id="meeting-goal" rows={2} maxLength={4000} value={context.goal} placeholder={t("Что нужно решить?")} disabled={loading || saving || contextBusy} onChange={event => { setContext({ ...context, goal: event.target.value }); setDirty(true); }} /></Field>
           <div className="materials-context-group">
-            <ProjectContextPanel project={project} epoch={epoch} phase={phase} files={context.files} goal={context.goal} onBeforeChange={saveGoal} onContextChanged={setContext} onBusy={setContextBusy} />
+            {api && <p className="materials-help">{t("API использует только текст встречи. Файлы и кадры останутся на компьютере.")}</p>}
+            <ProjectContextPanel api={api} project={project} epoch={epoch} phase={phase} files={context.files} goal={context.goal} onBeforeChange={saveGoal} onContextChanged={setContext} onBusy={setContextBusy} />
             <div className="materials-documents">
               <div className="materials-section-heading"><h3>{t("Документы ({count})", { count: context.files.length })}</h3><Button size="compact" variant="quiet" icon="plus" title={t("Добавьте требования, описание сервиса или договорённости. Например: .md или .txt.")} disabled={loading || saving || contextBusy} onClick={() => void files()}>{t("Добавить документ")}</Button></div>
               {context.files.length > 0 && <ul className="context-files">{context.files.map(file => <li key={file.id}><Icon name="file" /><span title={file.relativePath || file.name}>{file.relativePath || file.name}<small>{file.bytes < 1024 ? file.bytes + t(" Б") : Math.ceil(file.bytes / 1024) + t(" КБ")}</small></span><IconButton icon="close" size="small" disabled={saving || contextBusy} aria-label={t("Убрать файл ") + file.name} onClick={() => void files(file.id)} /></li>)}</ul>}
@@ -80,7 +81,7 @@ export function Materials({ trigger, onClosed, source, preview, frameAt, phase, 
           {source ? <Disclosure defaultOpen={phase === "live" || phase === "paused"} label={<><span>{t("Экран созвона")}</span><span className="materials-screen-summary screen-caption" title={source.name}>{source.name}</span></>}>
             {preview || source.thumbnail ? <div className="preview"><img src={preview || source.thumbnail} alt={t("Выбранное окно созвона")} /></div> : <p className="materials-help">{t("Кадр появится после начала встречи.")}</p>}
             {phase === "live" && frameAt !== null && <p className="materials-help">{t("Кадр обновляется при изменениях окна.")}</p>}
-            {phase === "live" && <Button size="compact" icon="screen" onClick={onSnapshot}>{t("Кадр сейчас")}</Button>}
+            {!api && phase === "live" && <Button size="compact" icon="screen" onClick={onSnapshot}>{t("Кадр сейчас")}</Button>}
           </Disclosure> : <div className="materials-screen-empty">
             <div><h3>{t("Экран созвона")}</h3><p className="materials-help">{phase === "idle" ? t("Окно ещё не выбрано.") : t("Окно выбирается перед началом новой встречи.")}</p></div>
             {phase === "idle" && onChooseWindow && <Button size="compact" variant="secondary" icon="screen" disabled={loading || saving || contextBusy} onClick={() => void chooseWindow()}>{t("К выбору окна")}</Button>}

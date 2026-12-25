@@ -1,6 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_APP_SETTINGS, type AppSettings } from "./shared";
+import { validateEndpoint } from "./api-credentials";
+import { validateApiModel } from "./api-provider";
 
 export const defaultSettings = DEFAULT_APP_SETTINGS;
 const EFFORTS = new Set(["default", "none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]);
@@ -13,6 +15,7 @@ export function validateSettings(input: unknown): AppSettings {
     (value.autoSummary !== undefined && typeof value.autoSummary !== "boolean") ||
     (value.screenContext !== undefined && typeof value.screenContext !== "boolean") ||
     (value.enterToSend !== undefined && typeof value.enterToSend !== "boolean") ||
+    (value.weeklyReport !== undefined && typeof value.weeklyReport !== "boolean") ||
     (value.locale !== undefined && !["system", "ru", "en"].includes(value.locale)) ||
     (value.theme !== undefined && !["light", "dark", "system"].includes(value.theme)) ||
     (value.model !== undefined && (typeof value.model !== "string" || (value.model !== "" && !MODEL.test(value.model)))) ||
@@ -20,6 +23,8 @@ export function validateSettings(input: unknown): AppSettings {
     throw new Error("Некорректные настройки распознавания");
   }
   const model = value.model ?? DEFAULT_APP_SETTINGS.model;
+  if ((value.useApi !== undefined && typeof value.useApi !== "boolean") || (value.useApi && !value.api)) throw new Error("Проверьте базовый адрес API");
+  const api = value.api && { endpoint: validateEndpoint(value.api.endpoint), model: validateApiModel(value.api.model) };
   const reasoningEffort = value.reasoningEffort ?? DEFAULT_APP_SETTINGS.reasoningEffort;
   if (reasoningEffort !== "default" && !model) throw new Error("Для выбранного уровня рассуждений укажите модель");
   return {
@@ -28,6 +33,9 @@ export function validateSettings(input: unknown): AppSettings {
     autoSummary: value.autoSummary ?? DEFAULT_APP_SETTINGS.autoSummary,
     screenContext: value.screenContext ?? DEFAULT_APP_SETTINGS.screenContext,
     enterToSend: value.enterToSend ?? DEFAULT_APP_SETTINGS.enterToSend,
+    ...(value.weeklyReport === true ? { weeklyReport: true } : {}),
+    ...(api ? { api } : {}),
+    ...(value.useApi ? { useApi: true } : {}),
     model, reasoningEffort, theme: value.theme ?? DEFAULT_APP_SETTINGS.theme
   };
 }

@@ -78,6 +78,7 @@ export function App() {
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
   const [sessionEpoch, setSessionEpoch] = useState(0);
   const [loadingMeeting, setLoadingMeeting] = useState(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [meetingTitle, setMeetingTitle] = useState("");
   const projectTrigger = useRef<HTMLButtonElement>(null);
   const materialsTrigger = useRef<HTMLButtonElement>(null);
@@ -203,12 +204,12 @@ export function App() {
   }, []);
   useEffect(() => {
     if (!autoSummaryPending || autoSummaryAttempted.current) return;
-    if (agent.state !== "ready") { setAutoSummaryPending(false); return; }
+    if (agent.api || agent.state !== "ready") { setAutoSummaryPending(false); return; }
     if (!lines.length || assistantMessages.some(message => message.state === "streaming")) return;
     autoSummaryAttempted.current = true;
     setAutoSummaryPending(false);
-    void generateResults().catch(error => report(error instanceof Error ? error.message : String(error)));
-  }, [autoSummaryPending, agent.state, lines.length, assistantMessages]);
+    void generateResults(true).catch(error => report(error instanceof Error ? error.message : String(error)));
+  }, [autoSummaryPending, agent.api, agent.state, lines.length, assistantMessages]);
   useEffect(() => {
     if (phase !== "live" && phase !== "paused") return;
     const timer = setInterval(() => setElapsed(performance.now() - anchor.current), 250);
@@ -279,11 +280,11 @@ export function App() {
     setLevels({ self: 0, remote: 0 });
     try { await window.callme.note(note, sessionId.current); } catch (error) { failure ||= error; }
     // A note-write failure must never leave native capture acceptance running.
-    try { await window.callme.stop(); } catch (error) { failure ||= error; }
+    try { await window.callme.stop(!failure && preferences.weeklyReport ? sessionId.current : undefined); } catch (error) { failure ||= error; }
     setReviewOpen(!failure);
     setCompletionSaved(!failure); setPhase("done");
     if (failure) report(failure instanceof Error ? failure.message : String(failure));
-    else if (preferences.autoSummary && agent.state === "ready" && linesRef.current.length && !autoSummaryAttempted.current) setAutoSummaryPending(true);
+    else if (!preferences.useApi && preferences.autoSummary && agent.state === "ready" && linesRef.current.length && !autoSummaryAttempted.current) setAutoSummaryPending(true);
     stopInProgress.current = false;
   };
   stopRef.current = stop;
@@ -351,8 +352,8 @@ export function App() {
     setWorkspace(next); setLines([]); linesRef.current = []; setNote(draft); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
     setHasSession(false); setMeetingTitle(""); setPreview(""); setFrameAt(null); setElapsed(0); setPhase("idle"); followLatest(); setSessionEpoch(old => old + 1);
   };
-  const generateResults = async () => {
-    const result = await window.callme.agentAsk({ text: locale === "en" ? "Summarize the recording: topics, decisions, tasks and unresolved questions, if any. Do not invent owners, deadlines or evidence." : "Кратко подведи итоги записи: о чём говорили, решения, задачи и открытые вопросы, если они были. Не выдумывай исполнителей, сроки или источники.", mode: "summary", webSearch: false, note });
+  const generateResults = async (automatic = false) => {
+    const result = await window.callme.agentAsk({ text: locale === "en" ? "Summarize the recording: topics, decisions, tasks and unresolved questions, if any. Do not invent owners, deadlines or evidence." : "Кратко подведи итоги записи: о чём говорили, решения, задачи и открытые вопросы, если они были. Не выдумывай исполнителей, сроки или источники.", mode: "summary", automatic, webSearch: false, note });
     sessionId.current = result.sessionId; noteSaved.current = note; setHasSession(true);
   };
   const saveResults = useCallback(async (value: MeetingResults) => {
@@ -439,7 +440,7 @@ export function App() {
       {headerStatus && <div className="meeting-heading" title={headerStatus} role="status">{headerStatus}</div>}
       <div className="header-actions" ref={headerActions} onPointerOver={event => event.currentTarget.removeAttribute("data-hints-dismissed")}>
         <Projects trigger={projectTrigger} workspace={workspace} disabled={projectDisabled} onSelected={selectProject} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
-        <Meetings disabled={disabled} onOpen={openHistory} projectId={workspace.project?.id} />
+        <Meetings disabled={disabled} onOpen={openHistory} projectId={workspace.project?.id} currentId={sessionId.current} onHistoryChange={() => setHistoryRevision(value => value + 1)} />
         <Settings layout={layout} savedLayout={savedLayout} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
         <HeaderMore exportDisabled={!hasSession || phase === "stopping"} onExport={exportMeeting} onCompact={() => void window.callme.showCompact().catch(error => report(String(error)))} onHelp={() => setOnboardingRequest(value => value + 1)} />
       </div>
@@ -488,13 +489,13 @@ export function App() {
     </div>}
 
     {results.transcriptStale && phase === "done" && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={() => setResultsOpen(old => old + 1)}>{t("Проверить итоги")}</Button></div>}
-    {phase === "done" && <MeetingReview completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
+    {phase === "done" && <MeetingReview weeklyReport={preferences.weeklyReport} completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
       project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
     <main className={timeline ? "workspace timeline" : "workspace"} data-pinned={showSide ? "true" : undefined} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
-        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
+        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials api={agent.api} trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
           {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
           <AssistantLayout value={layout} onChange={changeLayout} />
         </div>
@@ -505,7 +506,7 @@ export function App() {
           {readingRecap ? <>
             <Preparation key={workspace.project?.id ?? "quick"} workspace={workspace} sourceSelected={!!sourceId}
               projectDisabled={projectDisabled} openProject={() => projectTrigger.current?.click()} openMaterials={() => materialsTrigger.current?.click()} time={time} />
-            {workspace.project && <ProjectRecap key={"recap-" + workspace.project.id} projectId={workspace.project.id} time={time} />}
+            {workspace.project && <ProjectRecap key={"recap-" + workspace.project.id + "-" + historyRevision} projectId={workspace.project.id} time={time} />}
           </> :
           lines.length === 0 && !hasInline && <div className="empty-transcript">
             <p>{phase === "live" ? t("Слушаем…") :

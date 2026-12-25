@@ -6,7 +6,7 @@ These screenshots from a source build show a fictional team's follow-up meeting 
 
 ## Returning to a project
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=9913fb8d9bcb"><img src="screenshots/readme-recap-en-light.png?v=919697c47285" alt="Previous project results with the source quote expanded" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=607ba898cfbc"><img src="screenshots/readme-recap-en-light.png?v=919697c47285" alt="Previous project results with the source quote expanded" width="960"></picture>
 
 ## Compare assistant layouts
 
@@ -49,6 +49,20 @@ The transcript and assistant scroll independently, with a notes field on the lef
 ## Compact window
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-compact-en-dark.png?v=62123ce52b8c"><img src="screenshots/readme-compact-en-light.png?v=e77c9fe343e6" alt="Synthetic English compact reply" width="404"></picture>
+
+## Assistant and local data
+
+### Text-only API on a local server
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-api-en-dark.png?v=995f5266b365"><img src="screenshots/gallery-api-en-light.png?v=7f541016cda4" alt="Text-only API on a local server" width="960"></picture>
+
+### Storage used by journals and captured frames
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-en-dark.png?v=07f163a9f09c"><img src="screenshots/gallery-storage-en-light.png?v=0a505653143a" alt="Storage used by journals and captured frames" width="960"></picture>
+
+### Optional weekly report with a synthetic example. Nothing is sent.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-weekly-en-dark.png?v=769fd747443a"><img src="screenshots/gallery-weekly-en-light.png?v=53da19ecd0d9" alt="Optional weekly report with a synthetic example. Nothing is sent." width="960"></picture>
 
 ## Onboarding
 

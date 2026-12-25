@@ -474,7 +474,14 @@ dialog::backdrop { background: #1e20243d; }
 .settings-dialog .settings-panel-title h3 { font-size: 16px; line-height: 24px; }
 .settings-card { display: grid; align-content: start; gap: 12px; margin: 0; padding: 16px; border: 0; border-radius: 10px; background: var(--surface-raised); }
 .settings-card > p, .settings-card .settings-help { margin: 0; }
-.settings-card .field-inline:last-child { margin-bottom: 0; }
+.settings-card .field-inline { margin-bottom: 0; }
+.api-settings { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+#settings-panel-assistant > .field-inline { padding-inline: 16px; }
+#settings-panel-assistant > .field-inline, .api-settings .field-inline { grid-template-columns: 144px minmax(0, 1fr); }
+.api-settings .ui-input { width: 100%; min-width: 0; }
+@media (max-width: 780px) {
+  #settings-panel-assistant > .field-inline, .api-settings .field-inline { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
 #settings-panel-appearance .field-inline {
   grid-template-columns: 144px minmax(0, 1fr); margin: 0;
 }

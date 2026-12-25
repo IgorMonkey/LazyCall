@@ -1,0 +1,14 @@
+.meeting-storage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; }
+.meeting-storage > div, .meeting-removal { display: grid; gap: 8px; }
+.storage-placeholder { width: min(100%, 220px); height: 14px; border-radius: 4px; background: var(--surface-muted); }
+.meeting-removal { gap: 16px; overflow-wrap: anywhere; }
+.meeting-removal p { margin: 0; }
+.meeting-removal small { display: block; color: var(--secondary); margin-top: 4px; }
+.meeting-entry-actions, .meeting-removal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.meetings-dialog .meeting-delete:not(:disabled) { color: var(--error); }
+.meetings-dialog .meeting-delete:hover:not(:disabled) { background: var(--error-soft); }
+.meetings-dialog .meeting-item { height: auto; overflow-wrap: anywhere; }
+.meeting-current { grid-column: 1 / -1; color: var(--secondary); padding: 0 12px 8px; }
+@media (max-width: 510px) {
+  .meeting-entry .meeting-entry-actions { flex-direction: column; align-items: stretch; gap: 4px; }
+}

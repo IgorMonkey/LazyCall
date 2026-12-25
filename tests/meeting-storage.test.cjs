@@ -1,0 +1,93 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const { mkdtemp } = require("./temporary.cjs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
+const { Journal } = require(path.join(build, "journal"));
+const { MeetingStore } = require(path.join(build, "meeting-store"));
+const { deleteMeeting, meetingStorage } = require(path.join(build, "meeting-storage"));
+
+async function fixture(t) {
+  const base = await mkdtemp(path.join(tmpdir(), "lazycall-meeting-storage-"));
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  const root = path.join(base, "sessions");
+  const journal = new Journal();
+  const id = await journal.start(root);
+  await journal.append("session.started", { id, startedAt: "2026-10-25T10:00:00Z" });
+  await journal.append("frame.selected", { file: "frames/frame-0001.jpg", atMs: 2000 });
+  await journal.close();
+  const directory = path.join(root, id);
+  const frames = path.join(directory, "frames");
+  const file = path.join(directory, "events.jsonl");
+  return { base, root, id, directory, frames, file };
+}
+
+test("deletion rejects aliases and unexpected contents before touching any journal or frame", async t => {
+  const { base, root, id, directory, frames, file } = await fixture(t);
+  const original = await fs.readFile(file);
+  const external = path.join(base, "project");
+  await fs.mkdir(external);
+  await fs.writeFile(path.join(external, "frame-0001.jpg"), "private");
+  await fs.symlink(external, frames, "junction");
+  assert.equal(await deleteMeeting(root, id), "unsafe");
+  assert.deepEqual(await meetingStorage(root), { journalBytes: 0, frameBytes: 0, skipped: 1 });
+  await fs.unlink(frames);
+  await fs.mkdir(frames);
+  const frame = path.join(frames, "frame-0001.jpg");
+  await fs.link(path.join(external, "frame-0001.jpg"), frame);
+  assert.equal(await deleteMeeting(root, id), "unsafe");
+  await fs.unlink(frame);
+  await fs.writeFile(frame, "local");
+  const extra = path.join(frames, "frame-0002.jpg");
+  await fs.writeFile(extra, "not in journal");
+  assert.equal(await deleteMeeting(root, id), "unsafe");
+  await fs.unlink(extra);
+  await fs.writeFile(path.join(directory, "export.md"), "export");
+  assert.equal(await deleteMeeting(root, id), "unsafe");
+  assert.equal(await fs.readFile(path.join(directory, "export.md"), "utf8"), "export");
+  await fs.unlink(path.join(directory, "export.md"));
+  assert.equal(await deleteMeeting(root, "../sessions/" + id), "unsafe");
+  assert.equal(await deleteMeeting(root, id, id.toUpperCase()), "busy");
+  const link = path.join(base, "linked-sessions");
+  await fs.symlink(root, link, "junction");
+  assert.equal(await deleteMeeting(link, id), "unsafe");
+  await fs.unlink(link);
+  const moved = path.join(base, "moved");
+  await fs.rename(directory, moved);
+  await fs.symlink(moved, directory, "junction");
+  assert.equal(await deleteMeeting(root, id), "unsafe");
+  await fs.unlink(directory);
+  assert.deepEqual(await fs.readFile(path.join(moved, "events.jsonl")), original);
+  assert.equal(await fs.readFile(path.join(moved, "frames", "frame-0001.jpg"), "utf8"), "local");
+  assert.equal(await fs.readFile(path.join(external, "frame-0001.jpg"), "utf8"), "private");
+});
+
+test("a failed journal unlink reports partial removal, refreshes sizes and permits retry without losing a sibling", async t => {
+  const { root, id, file, frames } = await fixture(t);
+  await fs.mkdir(frames);
+  await fs.writeFile(path.join(frames, "frame-0001.jpg"), "jpeg");
+  const other = new Journal();
+  const sibling = await other.start(root);
+  await other.append("session.started", { id: sibling, startedAt: "2026-10-26T10:00:00Z" });
+  await other.close();
+  const siblingFile = path.join(root, sibling, "events.jsonl");
+  const original = await fs.readFile(siblingFile);
+  const total = original.length + (await fs.stat(file)).size;
+  assert.deepEqual(await meetingStorage(root), { journalBytes: total, frameBytes: 4, skipped: 0 });
+  const unlink = fs.unlink;
+  const failure = t.mock.method(fs, "unlink", async location => {
+    if (location === file) throw new Error("locked");
+    return unlink(location);
+  });
+  assert.equal(await deleteMeeting(root, id, sibling), "partial");
+  failure.mock.restore();
+  assert.deepEqual(await meetingStorage(root), { journalBytes: total, frameBytes: 0, skipped: 0 });
+  const store = new MeetingStore(root);
+  assert.equal((await store.list()).length, 2);
+  assert.equal(await deleteMeeting(root, id, sibling), "deleted");
+  assert.deepEqual((await store.list()).map(item => item.id), [sibling]);
+  assert.deepEqual(await meetingStorage(root), { journalBytes: original.length, frameBytes: 0, skipped: 0 });
+  assert.deepEqual(await fs.readFile(siblingFile), original);
+});

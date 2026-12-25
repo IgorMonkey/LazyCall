@@ -8,13 +8,32 @@ export interface ProjectKnowledge {
 }
 export interface ProjectAnalysisProgress { stage: "starting" | "reading" | "analyzing" | "writing"; filesRead: number }
 export interface CodexIntegration { enabled: boolean; prepared: boolean }
-export interface SettingsSnapshot { values: AppSettings; dataDirectory: string }
+export interface ApiProfile { endpoint: string; model: string }
+export interface AppSettings {
+  weeklyReport?: boolean;
+  // Absent on older installations. Codex keeps its own model and reasoning preferences.
+  api?: ApiProfile;
+  useApi?: boolean;
+}
+export interface WeeklyPayload {
+  weekOf: string;
+  launched: boolean;
+  savedMeeting: boolean;
+  secondMeeting: boolean;
+  reviewed: boolean;
+  taskExported: boolean;
+}
+export interface SettingsSnapshot {
+  values: AppSettings;
+  dataDirectory: string;
+  weekly?: { available: boolean; payload: WeeklyPayload | null; storageError?: boolean };
+}
 export interface UpdateStatus { state: "unconfigured" | "idle" | "checking" | "available" | "downloading" | "downloaded" | "error"; currentVersion: string; version?: string; percent?: number; transferred?: number; total?: number; message?: string }
-export interface AgentStatus { state: "disconnected" | "connecting" | "login" | "ready" | "error"; label: string; model?: string }
+export interface AgentStatus { state: "disconnected" | "connecting" | "login" | "ready" | "error"; label: string; model?: string; api?: boolean }
 export interface AgentModel { id: string; name: string; description: string; isDefault: boolean; reasoningEfforts: string[]; defaultReasoningEffort: string }
 export interface AssistantContext { projectName: string; repository: "connected" | "unavailable" | "none"; brief: boolean; documents: number }
 export interface AssistantMessage { id: string; role: "user" | "assistant"; text: string; state: "streaming" | "done" | "error"; kind: "answer" | "research" | "summary"; createdAt: number; replyToLineId?: string; replyToLine?: TranscriptLine; origin?: "user" | "reply"; progress?: ProjectAnalysisProgress; context?: AssistantContext }
-export interface AssistantRequest { text: string; mode: "answer" | "research" | "summary"; webSearch: boolean; note?: string; replyToLineId?: string }
+export interface AssistantRequest { automatic?: boolean; text: string; mode: "answer" | "research" | "summary"; webSearch: boolean; note?: string; replyToLineId?: string }
 export interface ContextFile { id: string; name: string; bytes: number; relativePath?: string }
 export interface ContextFolderFile { id: string; name: string; bytes: number; recommended?: boolean; reason?: string; changed?: boolean }
 export interface ContextFolderPreview { id: string; name: string; files: ContextFolderFile[]; maxFiles: number; maxBytes: number; truncated: boolean; selectedIds?: string[]; requiresConfirmation?: boolean }
@@ -35,6 +54,8 @@ export interface ProjectRecapItem extends Pick<ResultItem, "id" | "type" | "text
 export interface ProjectRecap { projectId: string; items: ProjectRecapItem[] }
 export interface RecapChange { projectId: string; sessionId: string; itemId: string; revision: number; handled: boolean }
 export interface MeetingSummary { id: string; startedAt: string; endedAt?: string; title: string; interrupted: boolean; projectId?: string; projectName?: string }
+export interface MeetingStorageUsage { journalBytes: number; frameBytes: number; skipped: number }
+export type MeetingDeletion = "deleted" | "busy" | "unsafe" | "partial";
 export interface MeetingSnapshot { meeting: MeetingSummary; lines: TranscriptLine[]; note: string; messages: AssistantMessage[]; goal: string; results: MeetingResults }
 export interface WindowSource { id: string; name: string; thumbnail: string }
 export interface TranscriptLine {
@@ -127,11 +148,16 @@ export interface DesktopApi {
   importContextFolder(previewId: string, fileIds: string[], confirmed?: boolean): Promise<ProjectContext>;
   removeContextFile(id: string): Promise<ProjectContext>;
   listMeetings(): Promise<MeetingSummary[]>;
+  meetingStorage(): Promise<MeetingStorageUsage>;
+  deleteMeeting(id: string): Promise<MeetingDeletion>;
   openMeeting(id: string): Promise<MeetingSnapshot>;
   openLink(url: string): Promise<void>;
-  copyText(text: string): Promise<void>;
+  copyText(text: string, reviewedSession?: string): Promise<void>;
+  reviewSelection(sessionId: string): void;
   settings(): Promise<SettingsSnapshot>;
-  saveSettings(values: AppSettings): Promise<AppSettings>;
+  saveSettings(values: AppSettings, apiKey?: string): Promise<AppSettings>;
+  apiEndpoint(endpoint: string): Promise<{ endpoint: string; local: boolean; configured: boolean }>;
+  removeApiKey(endpoint: string): Promise<void>;
   openDataFolder(): Promise<void>;
   windows(): Promise<WindowSource[]>;
   prepareMicrophone(checkSource?: string): Promise<string>;
@@ -139,13 +165,13 @@ export interface DesktopApi {
   selectWindow(id: string): Promise<void>;
   whisperStatus(): Promise<WhisperStatus>;
   start(): Promise<{ sessionId: string; startedAt: string; results: MeetingResults }>;
-  stop(): Promise<void>;
+  stop(completedSession?: string): Promise<void>;
   audio(source: SourceRole, startMs: number, endMs: number, pcm: ArrayBuffer): void;
   frame(dataUrl: string, atMs: number): void;
   health(message: string, severity?: "info" | "error"): void;
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;
-  saveTaskMarkdown(text: string): Promise<boolean>;
+  saveTaskMarkdown(text: string, reviewedSession?: string): Promise<boolean>;
   openTaskInCodex(markdown: string, locale: "ru" | "en"): Promise<void>;
   taskTitleCollision(sessionId: string, locale: "ru" | "en"): Promise<boolean>;
   continueInCodex(): Promise<void>;

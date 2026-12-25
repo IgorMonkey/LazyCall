@@ -1,6 +1,9 @@
+import { WeeklyReport } from "./WeeklyReport";
+import { MeetingStorage } from "./MeetingStorage";
+import { ApiSettings, settingsError } from "./ApiSettings";
 import { AssistantLayout, type Layout } from "./AssistantLayout";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { DEFAULT_APP_SETTINGS, type AgentModel, type AgentStatus, type AppSettings, type WhisperStatus } from "../shared";
+import { DEFAULT_APP_SETTINGS, type AgentModel, type AgentStatus, type AppSettings, type SettingsSnapshot, type WhisperStatus } from "../shared";
 import { Button, Checkbox, Field, IconButton, Select } from "./ui";
 import { CodexConnection } from "./CodexHandoff";
 import { applyTheme } from "./theme";
@@ -22,6 +25,8 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
   const [models, setModels] = useState<AgentModel[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState("");
+  const [weekly, setWeekly] = useState<SettingsSnapshot["weekly"]>();
+  const [apiKey, setApiKey] = useState("");
   const [directory, setDirectory] = useState("");
   const [tab, setTab] = useState<Tab>("recording");
   const [loading, setLoading] = useState(false);
@@ -34,7 +39,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
   const previewingTheme = useRef(false);
   const restoreTheme = () => { if (previewingTheme.current) applyTheme(originalTheme.current, true); setPreference(originalLocale.current); previewingTheme.current = false; };
   useEffect(() => () => restoreTheme(), []);
-  const settingsChanged = JSON.stringify(values) !== JSON.stringify(original);
+  const settingsChanged = !!apiKey || JSON.stringify(values) !== JSON.stringify(original);
   const dirty = loaded && (settingsChanged || layout !== savedLayout);
   const disabled = loading || saving || !loaded;
   const recognitionLocked = disabled || busy;
@@ -52,7 +57,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
   const attempt = useRef(0);
   const [modelRetry, setModelRetry] = useState(0);
   const cancel = () => {
-    attempt.current++;
+    attempt.current++; setApiKey("");
     if (loaded) restoreTheme();
     onLayoutChange(savedLayout);
     setLoaded(false);
@@ -69,7 +74,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
       originalTheme.current = next.theme; originalLocale.current = next.locale;
       previewingTheme.current = false;
       setValues(next); setOriginal(next); setPreference(next.locale);
-      setDirectory(snapshot.dataDirectory); setLoaded(true);
+      setDirectory(snapshot.dataDirectory); setWeekly(snapshot.weekly); setLoaded(true);
     } catch {
       if (id === attempt.current) setError("Не удалось загрузить настройки.");
     } finally {
@@ -85,7 +90,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
     return () => window.removeEventListener("callme:open-settings", openFromOnboarding);
   }, []);
   useEffect(() => {
-    if (!loaded || tab !== "assistant" || agent.state !== "ready") { setModelsLoading(false); return; }
+    if (!loaded || values.useApi || agent.api || tab !== "assistant" || agent.state !== "ready") { setModelsLoading(false); return; }
     let active = true;
     setModelsLoading(true); setModelsError(""); setModels([]);
     void window.callme.agentModels()
@@ -93,20 +98,22 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
       .catch(() => { if (active) setModelsError("Не удалось загрузить список моделей."); })
       .finally(() => { if (active) setModelsLoading(false); });
     return () => { active = false; };
-  }, [loaded, tab, agent.state, modelRetry]);
+  }, [loaded, tab, values.useApi, agent.api, agent.state, modelRetry]);
   const save = async () => {
     if (disabled || !dirty) return;
     setSaving(true); setError("");
     try {
       if (settingsChanged) {
-        const next = { ...DEFAULT_APP_SETTINGS, ...await window.callme.saveSettings(values) };
+        const savingValues = window.callme.saveSettings(values, apiKey || undefined);
+        setApiKey("");
+        const next = { ...DEFAULT_APP_SETTINGS, ...await savingValues };
         originalTheme.current = next.theme; originalLocale.current = next.locale;
         previewingTheme.current = false; setOriginal(next); setPreference(next.locale); onSaved(next);
       }
       onLayoutChange(layout);
       setLoaded(false);
       dialog.current?.close();
-    } catch { setError("Не удалось сохранить настройки. Попробуйте ещё раз."); }
+    } catch (e) { setError(settingsError(e)); }
     finally { setSaving(false); }
   };
   const changeModel = (id: string) => {
@@ -131,7 +138,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             className={tab === key ? "is-active" : ""} variant="quiet" type="button" onClick={() => setTab(key)}>{t(key)}</Button>)}
         </nav>
         <div className="settings-body" key={tab} aria-busy={loading || saving}>
-          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}</div></div>}
+          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{(tab === "assistant" || tab === "data") && <><span /><span /><span /></>}{tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}</div></div>}
           {loaded && <>
           {tab === "updates" && <div id="settings-panel-updates" role="tabpanel" aria-labelledby="settings-tab-updates"><Updates busy={busy} /></div>}
           {tab === "recording" && <section id="settings-panel-recording" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-recording"><SettingsPanelTitle title={t("recognition")} />
@@ -140,7 +147,16 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             {busy && <p className="settings-notice">{t("Завершите встречу, чтобы изменить распознавание.")}</p>}
             {status.state === "ready" && <dl className="settings-facts settings-card"><div><dt>{t("Движок")}</dt><dd>Whisper</dd></div><div><dt>{t("Устройство")}</dt><dd>{status.backend === "CUDA" ? t("Видеокарта NVIDIA") : t("Процессор")}</dd></div></dl>}
           </section>}
-          {tab === "assistant" && <section id="settings-panel-assistant" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-assistant"><SettingsPanelTitle title={`Codex ${t("assistant")}`} description={agent.label + (agent.model ? `: ${agent.model}` : "")} />
+          {tab === "assistant" && <section id="settings-panel-assistant" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-assistant"><SettingsPanelTitle title={t("assistant")} description={!!values.useApi === !!agent.api ? t(agent.label) : undefined} />
+            <Field id="provider" label={t("Источник ответов")} layout="inline"><Select id="provider" value={values.useApi ? "api" : "codex"} disabled={disabled || agentBusy} onChange={event => {
+              const api = event.target.value === "api";
+              setError(""); setApiKey("");
+              setValues({ ...values, useApi: api || undefined, api: api ? (values.api ?? { endpoint: "", model: "" }) : original.api });
+            }}><option value="codex">Codex</option><option value="api">{t("Совместимый с OpenAI API")}</option></Select></Field>
+            {values.useApi && values.api ? <>
+              <ApiSettings profile={values.api} disabled={disabled} secret={apiKey} setSecret={setApiKey} onChange={api => { setError(""); setValues({ ...values, api }); }} />
+              <Checkbox checked={values.enterToSend} disabled={disabled} onChange={event => setValues({ ...values, enterToSend: event.target.checked })}>{t("enterToSend")}</Checkbox>
+            </> : agent.api ? <p className="settings-help">{t("Сохраните изменения, чтобы настроить Codex.")}</p> : <>
             <CodexRuntime busy={busy} />
             <div className="settings-card"><Field id="agent-model" label={t("model")} layout="inline"><Select id="agent-model" disabled={disabled || (agent.state === "ready" && modelsLoading) || (!availableModels.length && !values.model)} value={values.model} onChange={event => changeModel(event.target.value)}><option value="">{t("default")}</option>{values.model && !selectedModel && <option value={values.model}>{values.model}</option>}{availableModels.map(model => <option value={model.id} key={model.id}>{model.name}</option>)}</Select></Field>
             {modelsLoading && <p className="settings-help" role="status">{t("Загрузка…")}</p>}
@@ -150,8 +166,11 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             <div className="settings-card settings-toggles"><Checkbox checked={values.autoSummary} disabled={disabled} onChange={event => setValues({ ...values, autoSummary: event.target.checked })}>{t("autoSummary")}</Checkbox><Checkbox checked={values.autoHints} disabled={disabled} onChange={event => setValues({ ...values, autoHints: event.target.checked })}>{t("autoHints")}</Checkbox><Checkbox checked={values.screenContext} disabled={disabled} onChange={event => setValues({ ...values, screenContext: event.target.checked })}>{t("screenContext")}</Checkbox><Checkbox checked={values.enterToSend} disabled={disabled} onChange={event => setValues({ ...values, enterToSend: event.target.checked })}>{t("enterToSend")}</Checkbox></div>
             <p className="settings-help agent-data-notice">{t("Для подсказок Codex получает фрагменты встречи, заметки и нужные материалы. Кадр окна передаётся, если это включено. Расшифровка работает без входа.")}</p>
             <div className="settings-agent-actions">{agent.state === "ready" ? <Button loading={agentBusy} type="button" onClick={() => void agentAction("logout")}>{t("signOut")}</Button> : <Button loading={agentBusy || agent.state === "connecting"} type="button" onClick={() => void agentAction(agent.state === "login" ? "login" : "connect")}>{t("signInChatGPT")}</Button>}</div>
+            </>}
           </section>}
-          {tab === "data" && <section id="settings-panel-data" className="settings-group settings-data" role="tabpanel" aria-labelledby="settings-tab-data"><SettingsPanelTitle title={t("Сохранённые встречи")} /><div className="settings-card"><p className="settings-help settings-path" title={directory}>{directory || t("Загрузка…")}</p><Button type="button" disabled={!loaded || saving} onClick={() => { void window.callme.openDataFolder().catch(() => setError(t("Не удалось открыть папку встреч."))); }}>{t("Открыть папку")}</Button></div><CodexConnection /></section>}
+          {tab === "data" && <section id="settings-panel-data" className="settings-group settings-data" role="tabpanel" aria-labelledby="settings-tab-data"><SettingsPanelTitle title={t("Сохранённые встречи")} /><div className="settings-card">{loaded && <MeetingStorage />}<p className="settings-help settings-path" title={directory}>{directory || t("Загрузка…")}</p><Button type="button" disabled={!loaded || saving} onClick={() => { void window.callme.openDataFolder().catch(() => setError(t("Не удалось открыть папку встреч."))); }}>{t("Открыть папку")}</Button></div><CodexConnection />
+            <WeeklyReport snapshot={weekly} checked={values.weeklyReport === true} disabled={disabled} onChange={weeklyReport => setValues({ ...values, weeklyReport: weeklyReport || undefined })} />
+          </section>}
           {tab === "appearance" && <section id="settings-panel-appearance" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-appearance"><SettingsPanelTitle title={t("appearance")} />
           <div className="settings-card">
             <Field id="interface-locale" label={t("interfaceLanguage")} layout="inline"><Select id="interface-locale" disabled={disabled} value={values.locale} onChange={event => { const next = event.target.value as AppSettings["locale"]; setValues({ ...values, locale: next }); setPreference(next); }}><option value="system">{t("system")}</option><option value="ru">{t("russian")}</option><option value="en">{t("english")}</option></Select></Field>

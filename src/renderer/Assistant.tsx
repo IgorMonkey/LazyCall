@@ -25,6 +25,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
   const streaming = !!streamingMessage;
   const cancelId = streamingMessage?.id;
   const busy = sending || streaming;
+  useEffect(() => { if (status.api) setWebSearch(false); }, [status.api]);
   const ready = status.state === "ready";
   useEffect(() => { setWebSearch(false); setWritingNote(false); setPrompt(""); setSending(false); followLatest(); }, [sessionEpoch, followLatest]);
   const ask = async (mode: AssistantRequest["mode"], defaultText?: string, replyToLineId?: string) => {
@@ -42,6 +43,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
     finally { if (requestEpoch === currentEpoch.current) setSending(false); }
   };
   const connect = async () => {
+    if (status.api) { window.dispatchEvent(new CustomEvent("callme:open-settings", { detail: { tab: "assistant" } })); return; }
     setConnecting(true);
     try { if (status.state === "login") await window.callme.agentLogin(); else { const result = await window.callme.agentConnect(); if (result.state === "login") await window.callme.agentLogin(); } }
     catch (e) { onError(e instanceof Error ? e.message : String(e)); }
@@ -63,15 +65,15 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
     event.preventDefault();
     if (!event.repeat) submitQuestion();
   }} />;
-  const search = <Checkbox checked={webSearch} disabled={busy} onChange={event => setWebSearch(event.target.checked)}>{t("searchWeb")}</Checkbox>;
+  const search = status.api ? <Button variant="text" size="compact" onClick={() => void connect()} title={status.model}>API</Button> : <Checkbox checked={webSearch} disabled={busy} onChange={event => setWebSearch(event.target.checked)}>{t("searchWeb")}</Checkbox>;
   const cancel = <Button size="compact" icon="stop" disabled={!cancelId} onClick={() => cancelId && void window.callme.agentCancel(cancelId).catch(e => onError(String(e)))}>{t("stop")}</Button>;
   const send = <Button type={timeline ? "button" : "submit"} onClick={timeline ? submitQuestion : undefined} variant="primary" size="compact" disabled={!ready || !prompt.trim()} title={shortcut}>{phase === "done" ? t("Спросить по записи") : t("send")}</Button>;
   const suggest = <Button variant={prompt.trim() ? "secondary" : "primary"} size="compact" disabled={!canSuggest || busy} onClick={suggestReply} title={replyTarget ? t("Короткий ответ на последнюю реплику собеседника") : t("Дождитесь реплики собеседника")}>{t("suggestAnswer")}</Button>;
   const login = <>
-    <p>{status.state === "connecting" ? t("Подключаем помощника…") : t("Войдите через ChatGPT, чтобы получать подсказки.")}</p>
-    {status.state !== "connecting" && <Button size="compact" loading={connecting} onClick={() => void connect()}>{t("signInChatGPT")}</Button>}
-    {status.state === "error" && <p className="assistant-failure" role="alert">{status.label}</p>}
-    <p className="assistant-privacy">{t("Для подсказок Codex получает фрагменты встречи, заметки и нужные материалы. Кадр окна передаётся, если это включено. Расшифровка работает без входа.")}</p>
+    <p>{status.state === "connecting" ? t("Подключаем помощника…") : status.api ? status.label : t("Войдите через ChatGPT, чтобы получать подсказки.")}</p>
+    {status.state !== "connecting" && <Button size="compact" loading={connecting} onClick={() => void connect()}>{t(status.api ? "Настроить API" : "signInChatGPT")}</Button>}
+    {!status.api && status.state === "error" && <p className="assistant-failure" role="alert">{status.label}</p>}
+    <p className="assistant-privacy">{status.api ? t("API использует только текст встречи. Файлы и кадры останутся на компьютере.") : t("Для подсказок Codex получает фрагменты встречи, заметки и нужные материалы. Кадр окна передаётся, если это включено. Расшифровка работает без входа.")}</p>
   </>;
   const entry = useRef<HTMLDivElement>(null);
   const switchMode = (noteMode: boolean) => {
@@ -79,7 +81,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
     requestAnimationFrame(() => entry.current?.querySelector<HTMLTextAreaElement>("textarea:enabled")?.focus());
   };
   const failed = side?.message?.state === "error" ? side.message : undefined;
-  const retry = failed && ready && failed.kind !== "summary" && (side?.line || side?.question)
+  const retry = failed && ready && !(status.api && failed.kind === "research") && failed.kind !== "summary" && (side?.line || side?.question)
     ? () => void ask(failed.kind, side.question || side.line?.text, side.line?.id) : undefined;
   if (timeline) return <>
     {side && <PinnedReply key={sessionEpoch} {...side} time={timestamp} retry={retry} busy={busy} onAddNote={onAddNote} onError={onError} />}
@@ -91,7 +93,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
           <Button variant="quiet" size="compact" aria-pressed={!writingNote} onClick={() => switchMode(false)}>{t("Вопрос")}</Button>
           <Button variant="quiet" size="compact" aria-pressed={writingNote} onClick={() => switchMode(true)}>{t("Заметка")}</Button>
         </div>
-        {writingNote ? noteLabel : ready && prompt.trim() ? search : null}
+        {writingNote ? noteLabel : ready && (status.api || prompt.trim()) ? search : null}
         <div className="timeline-action">
           {busy ? cancel : !writingNote && ready && <>
             {(wantsSuggestion ? canSuggest : !!prompt.trim()) && <kbd aria-hidden="true">{shortcut}</kbd>}
@@ -104,7 +106,7 @@ export function Assistant({ side, status, messages, timeline, notes, noteLabel, 
   return <section className="assistant-pane" aria-label={t("assistant")}>
     <div className="pane-header"><h2>{t("assistant")}</h2>{phase !== "done" && <Button size="compact" variant="quiet" onClick={onOpenResults} title={t("Решения, задачи и открытые вопросы")}>{t("meetingResults")}</Button>}</div>
     <div className="assistant-history">
-      {!ready && messages.length > 0 && <p className="composer-status" role="status">{t("Помощник не подключён. ")}<Button variant="text" size="compact" loading={connecting} disabled={status.state === "connecting"} onClick={() => void connect()}>{t("signInChatGPT")}</Button></p>}
+      {!ready && messages.length > 0 && <p className="composer-status" role="status">{t("Помощник не подключён. ")}<Button variant="text" size="compact" loading={connecting} disabled={status.state === "connecting"} onClick={() => void connect()}>{t(status.api ? "Настроить API" : "signInChatGPT")}</Button></p>}
     {ready && phase !== "done" && <div className="assistant-toolbar">{suggest}{replyTarget && <div className="assistant-reply-target" title={replyTarget.text}><time>{timestamp(replyTarget.startMs)}</time><span className="assistant-reply-excerpt">{replyTarget.text}</span></div>}</div>}
     <div className="assistant-messages" ref={area} onScroll={onScroll} aria-live="polite" aria-relevant="additions text"><div ref={body}>
       {messages.length === 0 && <div className="assistant-empty">
