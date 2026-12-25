@@ -13,7 +13,7 @@ const until = async (check, label) => { const deadline=Date.now()+10000; while(!
     app=await electron.launch({executablePath:require('electron'),args:[path.resolve('scripts/fixtures/assistant-main.cjs')],env,timeout:30000});
     const page=await app.firstWindow(); await page.getByRole('heading',{name:'LazyCall',exact:true}).waitFor();
     await page.waitForFunction(async()=> (await window.callme.agentStatus()).state==='ready');
-    await app.evaluate(({shell,clipboard})=>{ shell.openExternal=async()=>{}; clipboard.writeText=text=>{global.__copied=text;}; });
+    await app.evaluate(({shell})=>{ shell.openExternal=async()=>{}; });
     return page;
   };
   try {
@@ -35,8 +35,9 @@ const until = async (check, label) => { const deadline=Date.now()+10000; while(!
     assert.equal(edited.line.originalText,line.text); assert.equal(edited.results.transcriptStale,true); assert.equal(edited.results.items[0].evidenceStale,true);
     const staleError=await page.evaluate(async value=>{try{await window.callme.editTranscript(value);return '';}catch(e){return String(e);}},{sessionId:session.sessionId,lineId:line.id,text:'wrong',expectedText:line.text});
     assert.match(staleError,/уже изменилась/);
-    await page.evaluate(()=>window.callme.copyMeetingForCodex());
-    assert((await app.evaluate(()=>global.__copied)).includes('требуется повторная проверка'));
+    await app.evaluate(({dialog},dest)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:dest});},path.join(data,'export.md'));
+    assert(await page.evaluate(()=>window.callme.export()));
+    assert((await readFile(path.join(data,'export.md'),'utf8')).includes('требуется повторная проверка'));
     await app.close(); app=null; page=await launch();
     const recovered=await page.evaluate(id=>window.callme.openMeeting(id),session.sessionId);
     assert.equal(recovered.lines[0].text,edited.line.text); assert.equal(recovered.lines[0].originalText,line.text); assert.equal(recovered.results.items[0].evidenceStale,true);
@@ -55,7 +56,7 @@ const until = async (check, label) => { const deadline=Date.now()+10000; while(!
     assert.equal(rows.find(row=>row.type==='transcript.final').payload.text,line.text);
     assert.equal(rows.filter(row=>row.type==='transcript.edited').length,1);
     await mkdir('test-results',{recursive:true});
-    const report={status:'passed',checks:['live editing rejected','optimistic conflict rejected','original journal retained','stale evidence and summary','native clipboard uses warning','relaunch recovery','regeneration keeps confirmed flags','corrected prompt and export'],syntheticOnly:true};
+    const report={status:'passed',checks:['live editing rejected','optimistic conflict rejected','original journal retained','stale evidence and summary','export warns about stale evidence','relaunch recovery','regeneration keeps confirmed flags','corrected prompt and export'],syntheticOnly:true};
     await writeFile('test-results/transcript-edit-native.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
   }finally {if(app)await app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

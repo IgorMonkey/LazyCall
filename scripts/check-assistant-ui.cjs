@@ -36,7 +36,7 @@ const { execFileSync } = require('node:child_process');
       let current = 'new', context = { goal: '', files: [] }, count = 0, agentCount = 0, preferences = { language: 'ru', locale: 'ru', compute: 'auto', autoHints: false, autoSummary: true, screenContext: true, enterToSend: true, model: '', reasoningEffort: 'default' }, selectedProject = null;
       let projects = [{ id: 'project-1', name: 'Поиск заявок', description: 'Контекст команды поиска', createdAt: '2026-10-25T00:00:00.000Z', updatedAt: '2026-10-25T00:00:00.000Z' }];
       let results = { sessionId: '', revision: 0, items: [] }, knowledge = { folder: null, brief: null }, codexIntegration = { enabled: false, prepared: false }; const transcriptOriginal = new Map();
-      window.uiFixture = { requests: [], requestIds: [], writes: [], links: [], copied: [], frames: [], pauses: [], transcriptEdits: [], analysisCancels: 0, codex: 0, codexCopies: 0, codexConnects: 0, codexDisconnects: 0, agentState: null, emit: (name, value) => callbacks[name]?.(value) };
+      window.uiFixture = { requests: [], requestIds: [], writes: [], links: [], copied: [], frames: [], pauses: [], transcriptEdits: [], analysisCancels: 0, codex: 0, codexConnects: 0, codexDisconnects: 0, agentState: null, emit: (name, value) => callbacks[name]?.(value) };
       const status = { state: 'ready', label: 'Codex подключён', model: 'fixture' };
       const on = name => callback => { callbacks[name] = callback; return () => { delete callbacks[name]; }; };
       const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360;
@@ -55,7 +55,6 @@ const { execFileSync } = require('node:child_process');
         codexIntegration: async () => structuredClone(codexIntegration),
         connectCodexIntegration: async () => { window.uiFixture.codexConnects++; codexIntegration = { enabled: true, prepared: true }; return structuredClone(codexIntegration); },
         disconnectCodexIntegration: async () => { window.uiFixture.codexDisconnects++; codexIntegration = { enabled: false, prepared: false }; return structuredClone(codexIntegration); },
-        copyMeetingForCodex: async () => { window.uiFixture.codexCopies++; },
         setCapturePaused: async paused => { window.uiFixture.pauses.push(paused); },
         editTranscript: async ({ sessionId, lineId, text, expectedText }) => {
           window.uiFixture.transcriptEdits.push({ sessionId, lineId, text, expectedText });
@@ -882,6 +881,29 @@ const { execFileSync } = require('node:child_process');
       await stop();
       await page.waitForFunction(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length === 2);
       assert.equal(await page.evaluate(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length), 2, 'drained final line must enter automatic summary');
+      const review = page.getByRole('main', { name: 'Что берём в работу?' });
+      await review.getByText('Составляем итоги…', { exact: true }).waitFor();
+      await page.evaluate(() => {
+        window.uiFixture.emit('assistant', { id: 'request-2', role: 'assistant', kind: 'summary', state: 'done', text: 'Уточнили сроки.', createdAt: Date.now() });
+        window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: [
+          { id: 'task', type: 'task', text: 'Сверить сроки', status: 'draft', author: 'assistant', assignee: '', dueDate: '', evidenceIds: ['drain-1'] }
+        ] });
+      });
+      await review.getByRole('button', { name: '00:01' }).click();
+      await review.getByText('Реплика пришла во время остановки.').waitFor();
+      const include = review.getByRole('checkbox', { name: /Сверить сроки/ });
+      assert(await include.isDisabled(), 'Unconfirmed drafts cannot enter the task');
+      await review.getByRole('button', { name: 'Подтвердить' }).click();
+      await page.waitForFunction(() => document.activeElement?.type === 'checkbox');
+      assert(!await include.isChecked(), 'Confirming must not select a fact for sharing');
+      await include.press('Space');
+      await review.getByRole('button', { name: 'Подготовить задачу' }).click();
+      assert.equal(await page.evaluate(() => window.uiFixture.copied.length), 0);
+      await page.getByRole('button', { name: 'Скопировать задачу' }).click();
+      await page.getByText('Задача скопирована').waitFor();
+      const [copied] = await page.evaluate(() => window.uiFixture.copied);
+      assert(copied.includes('Сверить сроки') && !copied.includes('Реплика пришла') && !copied.includes('Уточнили сроки.'));
+      await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.evaluate(() => {
         for (let index = 0; index < 30; index++) window.uiFixture.emit('assistant', { id: 'follow-assistant-' + index, role: 'assistant', text: 'Строка помощника '.repeat(18) + index, state: 'done', kind: 'answer', createdAt: Date.now() + index });
       });
@@ -896,7 +918,7 @@ const { execFileSync } = require('node:child_process');
       assert(Math.abs((await assistantArea.evaluate(area => area.scrollTop)) - pausedTop) <= 2, 'assistant updates must not pull a paused reader');
       await page.getByRole('button', { name: 'К последнему ответу', exact: true }).click();
       await page.waitForFunction(() => { const area = document.querySelector('.assistant-messages'); return area.scrollHeight - area.scrollTop - area.clientHeight < 25; });
-      const result = { status: 'passed', checks: ['auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'assistant stream follows, pauses, and resumes'] };
+      const result = { status: 'passed', checks: ['auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'inline evidence and opt-in task copy', 'assistant stream follows, pauses, and resumes'] };
       await fs.mkdir('test-results', { recursive: true }); await fs.writeFile('test-results/workflow-ui.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--project-context')) {
@@ -1018,6 +1040,13 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Идёт встреча', { exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Заметки', exact: true }).fill('Заметка для передачи в Codex');
       await page.getByRole('button', { name: 'Завершить', exact: true }).click();
+      await page.getByRole('button', { name: 'Создать из заметок', exact: true }).click();
+      await page.locator('#task-title').fill('Контракт API');
+      await page.locator('#task-description').fill('Проверить ответ 404');
+      await page.locator('.project-picker-trigger').click();
+      await page.locator('.projects-dialog').getByRole('button', { name: 'Без проекта', exact: true }).click();
+      assert.equal(await page.locator('#task-description').inputValue(), 'Проверить ответ 404', 'Reselecting the current workspace must preserve task edits');
+      await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.getByRole('button', { name: 'Продолжить в Codex', exact: true }).click();
       await page.getByRole('button', { name: 'Подключить LazyCall', exact: true }).click();
       await page.getByRole('button', { name: 'Отключить доступ', exact: true }).click();
@@ -1027,10 +1056,13 @@ const { execFileSync } = require('node:child_process');
       await page.waitForFunction(() => window.uiFixture.codex === 1);
       assert((await page.evaluate(() => window.uiFixture.writes)).some(write => write.text === 'Заметка для передачи в Codex'));
       await page.getByRole('button', { name: 'Продолжить в Codex', exact: true }).click();
-      await page.getByRole('button', { name: 'Скопировать итоги', exact: true }).click();
-      await page.waitForFunction(() => window.uiFixture.codexCopies === 1);
+      await page.getByRole('button', { name: 'Перейти к задаче', exact: true }).click();
+      assert.deepEqual(await page.evaluate(() => window.uiFixture.copied), [], 'Opening an existing chat must not copy anything');
+      await page.getByRole('button', { name: 'Скопировать задачу', exact: true }).click();
+      await page.getByText('Задача скопирована').waitFor();
+      assert.deepEqual(await page.evaluate(() => window.uiFixture.copied), ['Контракт API\n\nПроверить ответ 404'], 'Only the reviewed draft may reach the clipboard');
       assert.deepEqual(await page.evaluate(() => ({ connects: window.uiFixture.codexConnects, disconnects: window.uiFixture.codexDisconnects })), { connects: 1, disconnects: 1 });
-      const result = { status: 'passed', checks: ['new Codex chat flushes note', 'existing chat copies summary', 'connect and disconnect native actions', 'dark handoff dialog'] };
+      const result = { status: 'passed', checks: ['new Codex chat flushes note', 'existing chat copies only the reviewed draft', 'connect and disconnect native actions', 'dark handoff dialog'] };
       await fs.mkdir('test-results', { recursive: true }); await fs.writeFile('test-results/codex-handoff.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--theme')) {
@@ -1339,6 +1371,7 @@ const { execFileSync } = require('node:child_process');
         { id: 'final-question', type: 'question', text: 'Кто отвечает за проверку доступа?', evidenceIds: ['final-3'], status: 'draft', author: 'assistant', assignee: '', dueDate: '' }
       ] });
     });
+    await page.getByRole('button', { name: 'К записи', exact: true }).click();
     await page.getByText('Согласуем критерии поиска и сроки проверки.', { exact: true }).waitFor();
     await page.waitForFunction(() => window.uiFixture.requests.some(request => request.mode === 'summary'));
     await page.evaluate(() => window.uiFixture.emit('assistant', { id: 'request-2', role: 'assistant', text: 'Обсудили критерии поиска и проверку доступа.', state: 'done', kind: 'summary', createdAt: Date.now() }));

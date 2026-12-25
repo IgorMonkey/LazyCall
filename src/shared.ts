@@ -85,7 +85,6 @@ export interface DesktopApi {
   codexIntegration(): Promise<CodexIntegration>;
   connectCodexIntegration(): Promise<CodexIntegration>;
   disconnectCodexIntegration(): Promise<CodexIntegration>;
-  copyMeetingForCodex(): Promise<void>;
   agentModels(): Promise<AgentModel[]>;
   listProjects(): Promise<Project[]>;
   workspace(): Promise<WorkspaceSnapshot>;
