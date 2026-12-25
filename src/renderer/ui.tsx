@@ -1,32 +1,8 @@
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
-export type IconName = "mic" | "screen" | "chevron" | "refresh" | "play" | "pause" | "stop" | "download" | "down" | "warning" | "check" | "close" | "settings" | "send" | "folder" | "history" | "plus" | "file" | "more" | "help";
-export function Icon({ name }: { name: IconName }) {
-  const paths: Record<IconName, ReactNode> = {
-    more: <><circle cx="5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /></>,
-    help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 16v.1" /></>,
-    send: <path d="m4 4 17 8-17 8 3-8-3-8Zm3 8h14" />,
-    folder: <path d="M3 4h7l2 3h9v13H3V4Z" />,
-    history: <><path d="M3 5v5h5M3.8 9a9 9 0 1 1 .8 8M12 7v5l3 2" /></>,
-    plus: <path d="M12 5v14M5 12h14" />,
-    file: <><path d="M5 3h9l5 5v13H5V3Zm9 0v5h5M8 12h8M8 16h6" /></>,
-    mic: <><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" /></>,
-    screen: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
-    chevron: <path d="m8 10 4 4 4-4" />,
-    refresh: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6.1 6a8 8 0 0 1 13.2 3M4.7 15A8 8 0 0 0 18 18" /></>,
-    play: <path d="m9 5 11 7-11 7V5Z" fill="currentColor" stroke="none" />,
-    pause: <path d="M8 5v14M16 5v14" strokeWidth="3" />,
-    stop: <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none" />,
-    download: <><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" /></>,
-    down: <path d="M12 4v16m-6-6 6 6 6-6" />,
-    warning: <><path d="M12 3 2 21h20L12 3Z" /><path d="M12 9v5m0 3v.1" /></>,
-    check: <path d="m5 12 4 4L19 6" />,
-    close: <path d="m6 6 12 12M6 18 18 6" />,
-    settings: <><path d="m9 3-.7 2.3-2.1 1.2-2.3-.5-3 5.2 1.7 1.8v2.4L.9 17.2l3 5.2 2.3-.5 2.1 1.2.7 2.3h6l.7-2.3 2.1-1.2 2.3.5 3-5.2-1.7-1.8V13l1.7-1.8-3-5.2-2.3.5-2.1-1.2L15 3H9Z" transform="translate(2 0) scale(.83)" /><circle cx="12" cy="12" r="3" /></>
-  };
-  return <svg className={"icon icon-" + name} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
-}
+import { Icon, type IconName } from "./icons";
+export { Icon, type IconName };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "quiet" | "stop" | "text";

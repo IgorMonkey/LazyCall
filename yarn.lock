@@ -137,10 +137,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/scada@npm:5.3.1":
+"@fontsource-variable/caveat@npm:5.3.1":
   version: 5.3.1
-  resolution: "@fontsource/scada@npm:5.3.1"
-  checksum: 10c0/4e1616f3f642bfe5275c461bcd1e4973070117fc455c5751c65280b06ac69dffb2fb184efc23b8a386af1dc768d67503d2d703d8cfe0be258cc401f0be0fb404
+  resolution: "@fontsource-variable/caveat@npm:5.3.1"
+  checksum: 10c0/1295e7152537a2f0e6099186e789281eb5418556f8f5ca0636eaafb4ff89e09ff4046922a24e6e1166613e837c745648e6de1dc16e0ba9cac4a5cfcfda2c6406
+  languageName: node
+  linkType: hard
+
+"@fontsource-variable/manrope@npm:5.3.2":
+  version: 5.3.2
+  resolution: "@fontsource-variable/manrope@npm:5.3.2"
+  checksum: 10c0/7bde15e0fd088254c95c3c2a1c176b2e51493c51ace3f4814e171c04d9f355727f263e28cb6e7b11cf0b259b78ba223d7cc98b9babe105728bb55788a1259b73
   languageName: node
   linkType: hard
 
@@ -1795,7 +1802,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "lazycall@workspace:."
   dependencies:
-    "@fontsource/scada": "npm:5.3.1"
+    "@fontsource-variable/caveat": "npm:5.3.1"
+    "@fontsource-variable/manrope": "npm:5.3.2"
     "@types/node": "npm:24.19.5"
     "@types/react": "npm:19.3.4"
     "@types/react-dom": "npm:19.3.0"

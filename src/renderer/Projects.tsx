@@ -49,7 +49,7 @@ export function Projects({ workspace, disabled, onSelected, onUpdated }: { works
   return <>
     <Button className="project-picker-trigger" variant="quiet" icon="chevron" disabled={disabled} onClick={open} aria-haspopup="dialog" title={disabled ? t("Завершите текущую операцию") : current?.name || t("Выбрать или изменить проект")}><span>{current?.name || t("Без проекта")}</span></Button>
     <dialog ref={dialog} className={"projects-dialog" + (form ? " is-form" : "")} aria-labelledby="projects-title" onCancel={event => { if (saving) event.preventDefault(); }}>
-      <div className="settings-heading"><h2 id="projects-title">{title}</h2><IconButton icon="close" disabled={saving} onClick={() => dialog.current?.close()} aria-label="Закрыть проекты" /></div>
+      <div className="settings-heading"><h2 id="projects-title">{title}</h2><IconButton icon="close" disabled={saving} onClick={() => dialog.current?.close()} aria-label={t("Закрыть проекты")} /></div>
       <div className="projects-body" aria-busy={loading || saving}>
         {form ? <section className="project-form" aria-label={title}>
           <Field id="project-name" label={t("Название")}><Input id="project-name" maxLength={100} value={name} disabled={saving} onChange={event => setName(event.target.value)} autoFocus /></Field>

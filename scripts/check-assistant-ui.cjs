@@ -949,7 +949,7 @@ const { execFileSync } = require('node:child_process');
       await edit.click();
       await page.getByRole('heading', { name: 'Исправить реплику', exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Текст реплики', exact: true }).fill('Исправленный номер заявки.');
-      await page.getByRole('button', { name: 'Отмена', exact: true }).last().click();
+      await page.locator('.transcript-edit-dialog').getByRole('button', { name: 'Отменить', exact: true }).click();
       assert.equal(await page.evaluate(() => window.uiFixture.transcriptEdits.length), 0, 'cancel must not write transcript');
       await edit.click();
       await page.getByRole('textbox', { name: 'Текст реплики', exact: true }).fill('Исправленный номер заявки.');
@@ -1088,7 +1088,7 @@ const { execFileSync } = require('node:child_process');
         font: getComputedStyle(document.body).fontFamily }));
       assert(!result.overflow, name + ' page overflow');
       assert(result.panes.every(pane => pane.width >= 360 && pane.height >= 250), name + ' cramped pane');
-      assert(result.font.includes('Scada'));
+      assert(result.font.includes('Manrope Variable'));
       await page.screenshot({ path: 'test-results/assistant-' + name + '.png' });
     };
     const settledDialog = async selector => {
@@ -1341,6 +1341,6 @@ const { execFileSync } = require('node:child_process');
     await page.screenshot({ path: 'test-results/assistant-settings-v8.png' });
     await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ result: 'passed', checks: ['materials and file controls', 'history restore', 'note session isolation', 'keyboard prompt', 'web request', 'cancel', 'summary', 'escaped assistant output', 'safe external links', 'Scada', 'two working panes at minimum size', 'notifications', 'auto-hints opt-in save', 'settings authentication', 'premeeting note reaches request', 'prep notes survive starting capture', 'latest-question action', 'automatic request cancellation', 'copy and append note actions', 'manual frame'], errors }));
+    console.log(JSON.stringify({ result: 'passed', checks: ['materials and file controls', 'history restore', 'note session isolation', 'keyboard prompt', 'web request', 'cancel', 'summary', 'escaped assistant output', 'safe external links', 'Manrope Variable', 'two working panes at minimum size', 'notifications', 'auto-hints opt-in save', 'settings authentication', 'premeeting note reaches request', 'prep notes survive starting capture', 'latest-question action', 'automatic request cancellation', 'copy and append note actions', 'manual frame'], errors }));
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

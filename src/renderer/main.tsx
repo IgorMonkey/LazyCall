@@ -1,10 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { Compact } from "./Compact";
-import "@fontsource/scada/cyrillic-400.css";
-import "@fontsource/scada/latin-400.css";
-import "@fontsource/scada/cyrillic-700.css";
-import "@fontsource/scada/latin-700.css";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/caveat";
 import "./style.css";
 import "./interaction.css";
 import "./theme.css";

@@ -12,23 +12,23 @@
 
 ### Основной разговор
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=6f1831540073"><img src="screenshots/readme-main-ru-light.png?v=b0efe5f005b6" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=d3d8ce290156"><img src="screenshots/readme-main-ru-light.png?v=618982930351" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
 ### Контекст проекта
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=6d755c9282ca"><img src="screenshots/readme-context-ru-light.png?v=08b69e3b1b6d" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=364edff04c60"><img src="screenshots/readme-context-ru-light.png?v=0ab235c45754" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
 
 ### Итоги встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=c4eadb21d77e"><img src="screenshots/readme-results-ru-light.png?v=f91ec80b8210" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=1761e4969f9e"><img src="screenshots/readme-results-ru-light.png?v=a028ed05525d" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
 
 ### Компактное окно
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-compact-ru-dark.png?v=e5f3a2b4d605"><img src="screenshots/readme-compact-ru-light.png?v=095e91a13a62" alt="Синтетическая русская подсказка в компактном окне" width="404"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-compact-ru-dark.png?v=cec9a748bc55"><img src="screenshots/readme-compact-ru-light.png?v=0a3ba92a29b9" alt="Синтетическая русская подсказка в компактном окне" width="404"></picture>
 
 ### Онбординг
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=2a43a47c389f"><img src="screenshots/readme-onboarding-ru-light.png?v=da31527b950f" alt="Русский онбординг, третий шаг" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=9b6079b6c2bf"><img src="screenshots/readme-onboarding-ru-light.png?v=7f371c141cf7" alt="Русский онбординг, третий шаг" width="560"></picture>
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>

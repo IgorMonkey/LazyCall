@@ -34,12 +34,12 @@ const assert = require("node:assert/strict");
           overflowX: root.scrollWidth > innerWidth + 1, overflowY: root.scrollHeight > innerHeight + 1,
           composerVisible: composer.getBoundingClientRect().height >= 48,
           bodyFont: getComputedStyle(app).fontFamily,
-          fontsLoaded: Array.from(document.fonts).filter(f => f.family.includes("Scada") && f.status === "loaded").length
+          fontsLoaded: Array.from(document.fonts).filter(f => f.family.includes("Manrope Variable") && f.status === "loaded").length
         };
       });
       assert(!dimensions.overflowX && !dimensions.overflowY, label + " document overflow");
       assert(dimensions.composerVisible, label + " assistant input collapsed");
-      assert(dimensions.fontsLoaded > 0, "Scada font not loaded");
+      assert(dimensions.fontsLoaded > 0, "Manrope Variable font not loaded");
       await page.screenshot({ path: "test-results/" + label + ".png" });
       return dimensions;
     };

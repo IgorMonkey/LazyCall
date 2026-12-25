@@ -23,6 +23,8 @@ body:has(.compact) { min-width: 0; background: var(--chrome); }
 .compact-quote p:last-child { margin: 3px 0 0; font-size: 14px; line-height: 20px; }
 .compact-answer { min-width: 0; padding: 12px; }
 .compact-answer-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.compact-answer-heading .compact-eyebrow { margin: 0; }
+.compact-answer-heading:only-child { margin-bottom: 0; }
 .compact-answer > .compact-quote { margin: 0 0 10px; }
 .compact-answer-heading span { color: var(--secondary); font-size: 12px; overflow-wrap: anywhere; }
 .compact-answer p { margin: 0 0 10px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }

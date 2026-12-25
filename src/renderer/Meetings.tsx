@@ -27,7 +27,7 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
     finally { setOpening(""); }
   };
   return <>
-    <Button className="header-meetings-trigger" variant="quiet" icon="history" disabled={disabled} onClick={() => void open()} aria-label={t("Встречи")} aria-haspopup="dialog" title={disabled ? t("Завершите текущую встречу, чтобы открыть другую") : t("Открыть сохранённую встречу")}><span className="header-action-label">{t("Встречи")}</span></Button>
+    <Button className="header-meetings-trigger" variant="quiet" icon="history" disabled={disabled} onClick={() => void open()} aria-label={t("Встречи")} aria-haspopup="dialog" title={disabled ? t("Завершите текущую встречу, чтобы открыть другую") : undefined}><span className="header-action-label">{t("Встречи")}</span></Button>
     <dialog ref={dialog} className="meetings-dialog" aria-labelledby="meetings-title" onCancel={event => { if (opening) event.preventDefault(); }}>
       <div className="settings-heading"><h2 id="meetings-title">{t("Сохранённые встречи")}</h2><IconButton icon="close" disabled={!!opening} onClick={() => dialog.current?.close()} aria-label={t("Закрыть список встреч")} /></div>
       <div className="meetings-list" aria-busy={loading || !!opening}>
