@@ -108,7 +108,31 @@ const rejected = async task => {
     assert(meeting.includes('FIXTURE_TRANSCRIPT_CONFIRMED') && meeting.includes('FIXTURE_WORKFLOW_NOTE') && meeting.includes('FIXTURE_WORKFLOW_CONFIRMED_TASK') && meeting.includes('FIXTURE_ONLY_CALLME_ОТВЕТ'));
     assert(context.includes('README.md') && context.includes('docs/plan.md') && context.includes('FIXTURE_FOLDER_README') && context.includes('FIXTURE_FOLDER_PLAN'));
     assert(!meeting.includes(source) && !context.includes(source) && !context.includes('FIXTURE_SECRET_MUST_NOT_IMPORT'));
-    const report = { status: 'passed', fixture: 'Synthetic owned provider/STT and native dialog/shell stubs; no auth, user files, or external launch', checks: ['model catalog and explicit model/reasoning request', 'folder preview/import with relative paths', 'quick reply locks the submitted remote quote and rejects unknown/self IDs', 'current meeting transcript/note/results/messages handoff', 'handoff URL contains only owned directory and short prompt'] };
+    const task = '# FIXTURE_TASK_TITLE\n\nFIXTURE_REVIEWED_ONLY';
+    const bundles = () => readdir(path.join(data, 'handoffs'));
+    const original = await bundles();
+    await instance.evaluate(({ app }) => { app.getApplicationNameForProtocol = () => ''; });
+    const openTask = () => page.evaluate(text => window.callme.openTaskInCodex(text, 'en'), task);
+    assert(await rejected(openTask), 'Missing desktop handler must reject without writing a task');
+    await instance.evaluate(({ app, shell }) => {
+      app.getApplicationNameForProtocol = url => url === 'codex://new' ? 'Codex' : '';
+      shell.openExternal = async () => { throw new Error('Unsupported deep link'); };
+    });
+    assert(await rejected(openTask), 'Failed desktop request must be retryable');
+    assert.deepEqual(await bundles(), original, 'A failed handoff must not leave the task behind');
+    await instance.evaluate(({ shell }) => { shell.openExternal = async url => { global.__workflowCodexUrl = url; }; });
+    await openTask();
+    const taskUrl = new URL(await instance.evaluate(() => global.__workflowCodexUrl));
+    const taskDirectory = taskUrl.searchParams.get('path');
+    assert.equal(taskUrl.protocol, 'codex:');
+    assert.equal(taskUrl.hostname, 'new');
+    assert.deepEqual([...taskUrl.searchParams.keys()].sort(), ['path', 'prompt']);
+    assert(taskUrl.searchParams.get('prompt').includes('task.md'));
+    assert(!decodeURIComponent(taskUrl.href).includes('FIXTURE_'));
+    assert.equal(path.dirname(taskDirectory), path.dirname(handoffDirectory));
+    assert.deepEqual(await readdir(taskDirectory), ['task.md']);
+    assert.equal(await readFile(path.join(taskDirectory, 'task.md'), 'utf8'), task);
+    const report = { status: 'passed', fixture: 'Synthetic owned provider/STT and native dialog/shell stubs; no auth, user files, or external launch', checks: ['model catalog and explicit model/reasoning request', 'folder preview/import with relative paths', 'quick reply locks the submitted remote quote and rejects unknown/self IDs', 'current meeting transcript/note/results/messages handoff', 'handoff URL contains only owned directory and short prompt', 'task-only desktop retry and isolated Markdown'] };
     await writeFile('test-results/workflow-report.json', JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report));
   } finally {

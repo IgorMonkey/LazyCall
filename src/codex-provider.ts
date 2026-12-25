@@ -17,7 +17,7 @@ interface Running {
   touch(): void; progress?: (value: ProjectAnalysisProgress) => void; onRepositoryRead?(input: { path: string; startLine?: number; limit?: number }): void; filesRead: number; readPaths: Set<string>;
   reportedProgress?: ProjectAnalysisProgress;
 }
-export interface AgentTurn { id: string; text: string; images: string[]; webSearch: boolean; model?: string; reasoningEffort?: string; repositoryRoot?: string; purpose?: "project-overview"; onProgress?(value: ProjectAnalysisProgress): void; onRepositoryRead?(input: { path: string; startLine?: number; limit?: number }): void; onText(text: string): void }
+export interface AgentTurn { id: string; text: string; images: string[]; webSearch: boolean; model?: string; reasoningEffort?: string; repositoryRoot?: string; repositoryIdentity?: string; onSource?(relative: string, digest: string): boolean; purpose?: "project-overview"; onProgress?(value: ProjectAnalysisProgress): void; onRepositoryRead?(input: { path: string; startLine?: number; limit?: number }): void; onText(text: string): void }
 export interface AssistantProvider {
   status: AgentStatus;
   onStatus: (status: AgentStatus) => void;
@@ -262,7 +262,7 @@ export class CodexProvider implements AssistantProvider {
     // Attach a handler before any early error/notification can reject it.
     void terminal.catch(() => {});
     const abort = new AbortController();
-    const run: Running = { id: input.id, threadId: "", turnId: "", cancelled: false, parts: new Map(), resolve: complete, reject: failed, onText: input.onText, toolCalls: new Set(), toolBytes: 0, abort, touch: () => {}, progress: input.onProgress, onRepositoryRead: input.onRepositoryRead, filesRead: 0, readPaths: new Set(), ...(input.repositoryRoot ? { repository: new RepositoryReader(input.repositoryRoot, abort.signal) } : {}) };
+    const run: Running = { id: input.id, threadId: "", turnId: "", cancelled: false, parts: new Map(), resolve: complete, reject: failed, onText: input.onText, toolCalls: new Set(), toolBytes: 0, abort, touch: () => {}, progress: input.onProgress, onRepositoryRead: input.onRepositoryRead, filesRead: 0, readPaths: new Set(), ...(input.repositoryRoot ? { repository: new RepositoryReader(input.repositoryRoot, abort.signal, input.repositoryIdentity, input.onSource) } : {}) };
     this.running.set(input.id, run);
     const deadline = startTurnTimeout(reason => {
       run.cancelled = true; run.abort.abort();

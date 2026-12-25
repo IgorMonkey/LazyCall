@@ -8,6 +8,8 @@ import { Button } from "./ui";
 type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
   lines: TranscriptLine[];
   messages?: AssistantMessage[];
+  pinnedId?: string;
+  onPin?: (id: string) => void;
   startedAt: string;
   phase: string;
   blocked: boolean;
@@ -16,7 +18,7 @@ type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
   time: (ms: number) => string;
 };
 
-const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, ...mark }: Omit<Props, "lines" | "messages" | "startedAt" | "onAddNote"> & {
+const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, ...mark }: Omit<Props, "lines" | "messages" | "pinnedId" | "onPin" | "startedAt" | "onAddNote"> & {
   line: TranscriptLine;
 }) {
   const { t } = useI18n();
@@ -46,7 +48,7 @@ function precedingLine(lines: TranscriptLine[], elapsed: number) {
   return lo - 1;
 }
 
-export const TranscriptRows = memo(function TranscriptRows({ lines, messages, startedAt, phase, blocked, onEdit, time,
+export const TranscriptRows = memo(function TranscriptRows({ lines, messages, pinnedId, onPin, startedAt, phase, blocked, onEdit, time,
   results, onSave, onError, onOpenResults, onAddNote }: Props) {
   const timeline = !!messages;
   // Keep the transcript elements stable while assistant tokens arrive.
@@ -68,7 +70,9 @@ export const TranscriptRows = memo(function TranscriptRows({ lines, messages, st
     const index = target ?? (message.replyToLineId || message.kind === "summary" || !Number.isFinite(start)
       ? lines.length : precedingLine(lines, created - start));
     const group = groups.get(index) ?? [];
+    if (message.id === pinnedId) return;
     group.push(<Reply key={"reply-" + message.id} inline message={message} onError={onError} onAddNote={onAddNote}
+      onPin={target !== undefined ? onPin : undefined}
       corrected={target !== undefined && !!message.replyToLine && message.replyToLine.text !== lines[target].text} />);
     groups.set(index, group);
   });

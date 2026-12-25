@@ -43,7 +43,7 @@ export function CodexHandoff({ disabled, beforeTransfer, onNotice, onReview }: {
       catch { setError("Не удалось сохранить заметки. Повторите попытку."); return; }
       await window.callme.continueInCodex();
       dialog.current?.close();
-      onNotice(t("В Codex подготовлен черновик с материалами записи. Отправьте его, чтобы продолжить."));
+      onNotice(t("Проверьте черновик в Codex. Сообщение не отправлено."));
     } catch { setError("Не удалось открыть новый чат Codex. Проверьте установку и повторите попытку."); }
     finally { setBusy(false); }
   };
@@ -53,15 +53,15 @@ export function CodexHandoff({ disabled, beforeTransfer, onNotice, onReview }: {
       <div className="settings-heading"><h2 id="codex-handoff-title">{t("Продолжить в Codex")}</h2><IconButton icon="close" disabled={busy} aria-label={t("Закрыть передачу в Codex")} onClick={() => dialog.current?.close()} /></div>
       <div className="codex-handoff-body">
         <section>
-          <h3>{t("Новый чат")}</h3>
-          <p>{t("Откроется черновик с расшифровкой, заметками, итогами и выбранными материалами проекта.")}</p>
-          <Button variant="primary" disabled={busy} loading={busy} onClick={() => void openChat()}>{t("Открыть новый чат")}</Button>
-          {error && <p className="settings-error" role="alert">{t(error)}</p>}
+          <h3>{t("Только задача")}</h3>
+          <p>{t("Проверьте текст и откройте его в новом чате Codex или скопируйте в существующий чат.")}</p>
+          <Button variant="primary" disabled={busy} onClick={() => { dialog.current?.close(); onReview(); }}>{t("Перейти к задаче")}</Button>
         </section>
         <section>
-          <h3>{t("Существующий чат")}</h3>
-          <p>{t("Проверьте черновик задачи и скопируйте только нужный текст. Затем вставьте его в свой чат.")}</p>
-          <Button disabled={busy} onClick={() => { dialog.current?.close(); onReview(); }}>{t("Перейти к задаче")}</Button>
+          <h3>{t("Все материалы встречи")}</h3>
+          <p>{t("Codex получит путь к отдельной папке с расшифровкой, заметками, итогами, перепиской и выбранными материалами. Папка проекта не откроется.")}</p>
+          <Button disabled={busy} loading={busy} onClick={() => void openChat()}>{t("Открыть новый чат")}</Button>
+          {error && <p className="settings-error" role="alert">{t(error)}</p>}
         </section>
         <CodexConnection key={openCount} />
       </div>

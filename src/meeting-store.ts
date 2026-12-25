@@ -1,5 +1,6 @@
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { validateResults } from "./results";
 import { correctTranscript, invalidateTranscriptResults } from "./transcript";
 import type { AssistantMessage, MeetingResults, MeetingSnapshot, MeetingSummary, ProjectRecap, ProjectRecapItem, TranscriptLine } from "./shared";
@@ -76,6 +77,8 @@ function projectPayload(value: unknown): { id: string | null; name?: string } {
   return { id: payload.id as string, name: payload.name };
 }
 
+type HistoryEntry = MeetingSnapshot & { handled: Set<string> };
+
 export class MeetingStore {
   constructor(private readonly root: string) {}
   private async *snapshots(excludeId?: string) {
@@ -86,7 +89,7 @@ export class MeetingStore {
     // Bound the number of open and decoded journals even for a long history.
     const batchSize = 4;
     for (let i = 0; i < sessions.length; i += batchSize) {
-      yield* await Promise.all(sessions.slice(i, i + batchSize).map(entry => this.load(entry.name)));
+      yield* await Promise.all(sessions.slice(i, i + batchSize).map(entry => this.historyEntry(entry.name)));
     }
   }
   async list(): Promise<MeetingSummary[]> {
@@ -96,7 +99,7 @@ export class MeetingStore {
   }
   async projectHistory(projectId: string, current: MeetingResults, view: "recap" | "assistant"): Promise<ProjectRecap> {
     if (!UUID_PATTERN.test(projectId)) throw new Error("Некорректный проект");
-    const recent: MeetingSnapshot[] = [];
+    const recent: HistoryEntry[] = [];
     for await (const snapshot of this.snapshots(current.sessionId)) {
       if (snapshot.meeting.projectId !== projectId) continue;
       recent.push(snapshot);
@@ -108,7 +111,8 @@ export class MeetingStore {
     const seen = new Set(current.items.map(item => item.id));
     const items: ProjectRecapItem[] = [];
     const counts = { decision: 0, task: 0, question: 0 };
-    for (const { meeting, goal, lines, results } of recent) {
+    const closedCounts = { decision: 0, task: 0, question: 0 };
+    for (const { meeting, goal, lines, results, handled } of recent) {
       const byId = view === "recap" ? new Map(lines.map(line => [line.id, line])) : null;
       // The meeting list falls back to private notes when no goal is set.
       const title = goal.trim().split(/\r?\n/, 1)[0].slice(0, 100);
@@ -116,19 +120,25 @@ export class MeetingStore {
         if (seen.has(item.id)) continue;
         seen.add(item.id);
         if (item.status !== "confirmed" || item.evidenceStale) continue;
-        if (view === "assistant" ? item.type === "question" : counts[item.type] >= 5) continue;
-        counts[item.type]++;
+        const closed = handled.has(item.id);
+        const bucket = closed ? closedCounts : counts;
+        if (view === "assistant" ? item.type === "question" || closed : bucket[item.type] >= 5) continue;
+        bucket[item.type]++;
         const evidence = byId ? item.evidenceIds.map(id => {
           const { text, startMs } = byId.get(id)!; // Validated against this journal on load.
           return { id, text, startMs };
         }) : [];
         const { id, type, text, assignee, dueDate } = item;
-        items.push({ id, type, text, assignee, dueDate, sessionId: meeting.id, startedAt: meeting.startedAt, title, evidence });
+        items.push({ id, type, text, assignee, dueDate, sessionId: meeting.id, startedAt: meeting.startedAt, title, evidence, revision: results.revision, handled: closed });
       }
     }
     return { projectId, items };
   }
   async load(id: string): Promise<MeetingSnapshot> {
+    const { handled, ...snapshot } = await this.historyEntry(id);
+    return snapshot;
+  }
+  private async historyEntry(id: string): Promise<HistoryEntry> {
     const { events } = await readJournal(await sessionPath(this.root, id));
     const started = events.find(event => event.type === "session.started");
     if (!started) throw new Error("В журнале нет начала встречи");
@@ -137,9 +147,11 @@ export class MeetingStore {
     const results: MeetingResults = { sessionId: id, revision: 0, items: [] };
     const snapshot: MeetingSnapshot = { meeting: { id, startedAt: initial.startedAt, title: "Встреча", interrupted: true }, lines: [], note: "", messages: [], goal: "", results };
     const messages = new Map<string, AssistantMessage>();
+    const handled = new Set<string>();
     for (const event of events) {
       if (event.type === "session.project") {
         const project = projectPayload(event.payload);
+        if (project.id !== snapshot.meeting.projectId) handled.clear();
         if (project.id === null) {
           delete snapshot.meeting.projectId;
           delete snapshot.meeting.projectName;
@@ -160,6 +172,7 @@ export class MeetingStore {
         if (corrected !== snapshot.lines[index]) {
           snapshot.lines[index] = corrected;
           snapshot.results = invalidateTranscriptResults(snapshot.results, corrected.id);
+          for (const item of snapshot.results.items) if (item.evidenceStale) handled.delete(item.id);
         }
       } else if (event.type === "note.edited") {
         if (typeof payload.text !== "string") throw new Error("Повреждена заметка встречи");
@@ -173,7 +186,20 @@ export class MeetingStore {
       } else if (event.type === "results.edited") {
         const next = validateResults(payload, id, snapshot.lines);
         if (next.revision !== snapshot.results.revision + 1) throw new Error("Некорректная версия итогов встречи");
+        // An unrelated edit keeps the mark. An edited or removed task needs a fresh review.
+        if (handled.size) {
+          const byId = new Map(next.items.map(item => [item.id, item]));
+          for (const item of snapshot.results.items) {
+            if (handled.has(item.id) && !isDeepStrictEqual(item, byId.get(item.id))) handled.delete(item.id);
+          }
+        }
         snapshot.results = next;
+      } else if (event.type === "recap.handled") {
+        const item = snapshot.results.items.find(item => item.id === payload.itemId);
+        if (!item || item.status !== "confirmed" || item.type === "decision" || item.evidenceStale ||
+            payload.revision !== snapshot.results.revision || typeof payload.handled !== "boolean") throw new Error("Некорректная отметка в итогах встречи");
+        if (payload.handled) handled.add(item.id);
+        else handled.delete(item.id);
       } else if (event.type === "session.stopped") {
         if (typeof payload.endedAt !== "string" || !Number.isFinite(Date.parse(payload.endedAt))) throw new Error("Повреждено завершение встречи");
         snapshot.meeting.endedAt = payload.endedAt;
@@ -183,6 +209,6 @@ export class MeetingStore {
     snapshot.messages = [...messages.values()].map(message => message.state === "streaming" ? { ...message, state: "error" } : message);
     const title = (snapshot.goal || snapshot.note).trim().split(/\r?\n/)[0];
     if (title) snapshot.meeting.title = title.slice(0, 100);
-    return snapshot;
+    return { ...snapshot, handled };
   }
 }

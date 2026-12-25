@@ -1,12 +1,16 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtemp, readFile, readdir } = require('node:fs/promises');
+const { mkdtemp, readFile, readdir, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createCodexHandoff } = require('../dist-electron/handoff');
+const { taskTitle } = require('../dist-electron/task-handoff');
+const { hasTaskTitleCollision } = require('../dist-electron/task-title-collision');
+const { Journal } = require('../dist-electron/journal');
 
-test('Codex draft URL carries owned bundle path, with complete recording data in files', async () => {
+test('Codex draft URL carries owned bundle path, with complete recording data in files', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'callme-handoff-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
   const lineId = 'a47c03bc-47de-4b27-89c8-03ea4630a2f7';
   const snapshot = {
     meeting: { id: 'f2ac50b5-b5b9-48e5-9471-c29dd5af3b48', startedAt: '2026-10-26T10:00:00Z', note: 'PRIVATE_NOTE', lines: [{ id: lineId, source: 'remote', startMs: 1200, endMs: 3000, text: 'PRIVATE_TRANSCRIPT' }] },
@@ -27,4 +31,26 @@ test('Codex draft URL carries owned bundle path, with complete recording data in
   assert.ok((await readFile(path.join(directory, 'context.md'), 'utf8')).includes('PRIVATE_CONTEXT_TAIL'));
   const second = new URL(await createCodexHandoff(root, snapshot));
   assert.notEqual(second.searchParams.get('path'), directory);
+});
+
+test('same-day titles use explicit goals, never note-derived names from history', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'lazycall-title-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const journal = new Journal();
+  const id = await journal.start(root);
+  const startedAt = new Date(2026, 11, 25, 10, 30).toISOString();
+  const current = { id: 'f2ac50b5-b5b9-48e5-9471-c29dd5af3b48', startedAt, goal: 'Access rules' };
+  try {
+    await journal.append('session.started', { id, startedAt: new Date(2026, 11, 25, 9).toISOString(), mode: 'live' });
+    await journal.append('note.edited', { text: current.goal });
+    assert.equal(await hasTaskTitleCollision(root, current, 'en'), false);
+    await journal.append('context.goal', { goal: 'Access rules.' });
+  } finally { await journal.close(); }
+  const same = await hasTaskTitleCollision(root, current, 'en');
+  assert.equal(taskTitle(undefined, current.goal, startedAt, 'en', same), 'Access rules (25 December, 10:30)');
+  assert.equal(await hasTaskTitleCollision(root, { ...current, startedAt: new Date(2026, 11, 26, 10).toISOString() }, 'en'), false);
+  assert.equal(taskTitle('Поиск', 'Поиск — Права', startedAt, 'ru'), 'Поиск — Права (25 декабря)');
+  assert.equal(taskTitle(undefined, '   ', startedAt, 'en'), 'Meeting (25 December)');
+  const topic = 'A'.repeat(98) + '🪐';
+  assert.equal(taskTitle('検索', topic + ' extra', startedAt, 'en'), '検索 — ' + topic + '… (25 December)');
 });

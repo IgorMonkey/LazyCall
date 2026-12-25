@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=65fbf5639eed">
-  <img src="docs/screenshots/readme-main-en-light.png?v=a6c2989b5d37" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=0b19e3e0fcc3">
+  <img src="docs/screenshots/readme-main-en-light.png?v=a3b8d44d0ca5" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and where does the code stand?**
@@ -87,14 +87,21 @@ panes. Switching preserves the recording, question and notes. LazyCall remembers
 the layout locally. In **Settings → Appearance**, preview either layout and
 choose **Save** to keep it. Cancel or Escape restores your previous layout.
 
-Before a call, select a project to see confirmed decisions, tasks and open questions
-from recent meetings. Click a timestamp to read the source without leaving the
-current meeting. A confirmed task records what was agreed. Its completion is unknown.
+You can start without a project. Try **Example without recording** or set a goal.
+After selecting a meeting window, **Check audio** tests the microphone and system
+output separately for ten seconds. It keeps no recording.
+
+For a repeat call, select the project. Check timestamps for the original quotes.
+Mark tasks complete or close questions separately from confirming an agreement.
+You can reopen them later. If a folder moved or its files changed, check the
+materials or continue without code.
 
 In **Question**, Enter sends what you typed. During a call, Enter in an empty
 field asks for a reply to the latest participant line. Shift+Enter adds a line.
 If Enter-to-send is off, use Ctrl+Enter. **Suggest an answer** places the reply
-under the participant’s question.
+under the participant’s question. Choose **Pin to side** to keep one suggestion visible
+as new lines arrive. Click the quote to find the original line. Use **Return to timeline**
+in the card header to put the answer back. The two-pane view is still available.
 In either layout, click a speaker bubble during a call or pause to draft a decision, task or open
 question. Click a marked bubble to review the item.
 Use **Note** to write without sending a question. Notes can be included as
@@ -108,7 +115,9 @@ only if it matches the conversation. Select the items to include, choose
 project, the first line of the meeting goal and the date when available.
 **Copy title**, **Copy task** and **Save Markdown** work without signing in.
 The file contains the title as a heading and the reviewed description.
-Check both before sharing. A chat app can choose its own name.
+For matching titles on the same day, the suggestion adds the time.
+**Open in Codex** offers a draft in a separate folder containing only `task.md`.
+Review it before sending. A chat app can choose its own name.
 The separate **More → Export** action can include the entire meeting.
 
 Without an assistant you can use **Edit results** or write a task manually.
@@ -116,10 +125,10 @@ If you only have notes, opt in to include them, then choose **Create from notes*
 **Review** to reopen saved results or click the title for the transcript.
 Selecting the current project again keeps your draft. Opening another meeting,
 switching projects or starting a new meeting clears it. For an existing Codex
-chat, **Review task** returns to this same selection and draft. Opening a new
-Codex chat still creates a separate bundle with the full meeting materials.
+chat, **Review task** returns to this same selection and draft. Choose
+**Full meeting materials** only when you want to share the broader context.
 
-[See a sample review](docs/screenshots/meeting-review-en.png?v=5a9732cae8d3) with fictional data.
+[See a sample review](docs/screenshots/meeting-review-en.png?v=d97454885527) with fictional data.
 The 0.4.0 installer still uses the earlier results dialog.
 
 ## Status and limitations
@@ -137,8 +146,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Compact window</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-compact-en-dark.png?v=d10d9a4f9a5a">
-  <img src="docs/screenshots/readme-compact-en-light.png?v=b88094c4ef91" alt="Synthetic English demo in the LazyCall compact window" width="404">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-compact-en-dark.png?v=62123ce52b8c">
+  <img src="docs/screenshots/readme-compact-en-light.png?v=e77c9fe343e6" alt="Synthetic English demo in the LazyCall compact window" width="404">
 </picture>
 </details>
 
@@ -146,8 +155,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=e8792cfc6f40">
-  <img src="docs/screenshots/readme-results-en-light.png?v=299dda4782fe" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=54e7aa2f2099">
+  <img src="docs/screenshots/readme-results-en-light.png?v=c1fb8dd97893" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

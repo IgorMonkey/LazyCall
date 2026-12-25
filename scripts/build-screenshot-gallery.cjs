@@ -50,6 +50,9 @@ const screens = [
   ...['en', 'ru'].flatMap(locale => ['light', 'dark'].map(theme => [
     'readme-recap-' + locale + '-' + theme + '.png', 'README project recap', locale + ' ' + theme + ' confirmed items with a source quote'
   ])),
+  ...['en', 'ru'].flatMap(locale => ['light', 'dark'].map(theme => [
+    'readme-pinned-' + locale + '-' + theme + '.png', 'Pinned reply', locale + ' ' + theme + ' reply linked to its original question'
+  ])),
   ['readme-main-en-light.png', 'README main', 'English light synthetic order-search discussion'],
   ['readme-main-en-dark.png', 'README main', 'English dark synthetic order-search discussion'],
   ['readme-main-ru-light.png', 'README main', 'Russian light synthetic order-search discussion'],
@@ -69,6 +72,8 @@ const screens = [
   ['repository-analysis-timeout.png', 'Materials — error', 'Recoverable project overview timeout'],
   ['assistant-projects-list-v7.png', 'Projects', 'Project list'],
   ['assistant-projects-form-v7.png', 'Projects', 'New project form'],
+  ['gallery-prep-example.png', 'Preparation', 'Example task with a source quote, without recording'],
+  ['gallery-audio-check.png', 'Preparation', 'Optional two-channel audio check before starting'],
   ['gallery-projects-edit.png', 'Projects', 'Edit project form'],
   ['gallery-meetings-list.png', 'Meetings', 'Saved meetings list'],
   ['gallery-meetings-long-light.png', 'Meetings', 'Long history with a persistent title in the light theme'],
@@ -129,6 +134,7 @@ const publicScreens = new Set([
   'assistant-main-done-v8.png', 'assistant-live-target-v8.png', 'assistant-results-v7.png',
   'readme-split-en-light.png', 'readme-split-en-dark.png', 'readme-split-ru-light.png', 'readme-split-ru-dark.png',
   'readme-recap-en-light.png', 'readme-recap-en-dark.png', 'readme-recap-ru-light.png', 'readme-recap-ru-dark.png',
+  'readme-pinned-en-light.png', 'readme-pinned-en-dark.png', 'readme-pinned-ru-light.png', 'readme-pinned-ru-dark.png',
   'readme-main-en-light.png', 'readme-main-en-dark.png', 'readme-main-ru-light.png', 'readme-main-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',
   'readme-results-en-light.png', 'readme-results-en-dark.png', 'readme-results-ru-light.png', 'readme-results-ru-dark.png',

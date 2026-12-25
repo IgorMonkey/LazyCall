@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Project, ProjectContext, WindowSource } from "../shared";
 import { Button, Disclosure, Field, Icon, IconButton, TextArea } from "./ui";
 import { ProjectContext as ProjectContextPanel } from "./ProjectContext";
 import { useI18n } from "./i18n";
 import "./materials.css";
 
-export function Materials({ source, preview, frameAt, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+export function Materials({ trigger, onClosed, source, preview, frameAt, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+  trigger: React.Ref<HTMLButtonElement>; onClosed: (context: ProjectContext) => void;
   source?: WindowSource; preview: string; frameAt: number | null; phase: string; epoch: number; project: Project | null; onGoalSaved: (goal: string) => void; onSnapshot: () => void; onChooseWindow?: () => void;
 }) {
   const { t } = useI18n();
@@ -16,12 +17,18 @@ export function Materials({ source, preview, frameAt, phase, epoch, project, onG
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const [contextBusy, setContextBusy] = useState(false);
-  useEffect(() => { void window.callme.projectContext().then(value => { setContext(value); setDirty(false); }).catch(() => {}); }, [epoch]);
+  const [opened, setOpened] = useState(false);
+  const request = useRef(0);
   const open = async () => {
-    dialog.current?.showModal(); setLoading(true); setError("");
-    try { setContext(await window.callme.projectContext()); setDirty(false); }
-    catch { setError("Не удалось открыть материалы встречи."); }
-    finally { setLoading(false); }
+    const id = ++request.current;
+    if (!dialog.current?.open) dialog.current?.showModal();
+    setLoading(true); setError(""); setOpened(false);
+    try {
+      const current = await window.callme.projectContext();
+      if (request.current !== id) return;
+      setContext(current); setDirty(false); setOpened(true);
+    } catch { if (request.current === id) setError("Не удалось открыть материалы встречи."); }
+    finally { if (request.current === id) setLoading(false); }
   };
   const saveGoal = async () => {
     if (!dirty) return true;
@@ -49,10 +56,12 @@ export function Materials({ source, preview, frameAt, phase, epoch, project, onG
     finally { setSaving(false); }
   };
   return <>
-    <Button size="compact" variant="quiet" icon="folder" onClick={() => void open()} aria-haspopup="dialog" title={t("Цель встречи, выбранные файлы и экран")}>{t("Экран и файлы")}</Button>
-    <dialog ref={dialog} className="materials-dialog" aria-labelledby="materials-title" onCancel={event => { if (saving || contextBusy || dirty) { event.preventDefault(); if (!saving && !contextBusy) void close(); } }}>
+    <Button ref={trigger} className="materials-trigger" aria-label={t("Экран и файлы")} size="compact" variant="quiet" icon="folder" onClick={() => void open()} aria-haspopup="dialog" title={t("Цель встречи, выбранные файлы и экран")}><span>{t("Экран и файлы")}</span></Button>
+    <dialog ref={dialog} onClose={() => { request.current++; if (opened) onClosed(context); setOpened(false); setContextBusy(false); }} className="materials-dialog" aria-labelledby="materials-title" onCancel={event => { if (saving || contextBusy || dirty) { event.preventDefault(); if (!saving && !contextBusy) void close(); } }}>
       <div className="settings-heading"><h2 id="materials-title">{t("Материалы встречи")}</h2><IconButton icon="close" disabled={saving || contextBusy} onClick={() => void close()} aria-label={t("Закрыть материалы")} /></div>
       <div className="materials-body" aria-busy={loading || saving || contextBusy}>
+        {loading && <p role="status">{t("Загрузка…")}</p>}
+        {opened && <>
         <section className="meeting-context-fields">
           <Field id="meeting-goal" label={t("Цель встречи")}><TextArea id="meeting-goal" rows={2} maxLength={4000} value={context.goal} placeholder={t("Что нужно решить?")} disabled={loading || saving || contextBusy} onChange={event => { setContext({ ...context, goal: event.target.value }); setDirty(true); }} /></Field>
           {project && <div className="materials-project-strip"><strong>{project.name}</strong>{project.description && <span>{project.description}</span>}</div>}
@@ -77,6 +86,8 @@ export function Materials({ source, preview, frameAt, phase, epoch, project, onG
             {phase === "idle" && onChooseWindow && <Button size="compact" variant="secondary" icon="screen" disabled={loading || saving || contextBusy} onClick={() => void chooseWindow()}>{t("К выбору окна")}</Button>}
           </div>}
         </section>
+        </>}
+        {error && !opened && <Button onClick={() => void open()}>{t("Загрузить снова")}</Button>}
         {error && <p className="settings-error" role="alert">{t(error)}</p>}
       </div>
       <div className="settings-actions"><Button variant="primary" loading={saving} disabled={loading || contextBusy} onClick={() => void close()}>{t("Готово")}</Button></div>

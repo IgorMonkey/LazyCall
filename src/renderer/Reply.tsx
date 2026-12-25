@@ -13,10 +13,12 @@ const contextLabel = (message: AssistantMessage, t: (key: string, vars?: Record<
   return { label: t("Проект: {name}", { name: context.projectName }), title: `${repository}; ${context.brief ? t("обзор передан") : t("обзор не подготовлен")}; ${t("документов: {count}", { count: context.documents })}` };
 };
 
-export const Reply = memo(function Reply({ message, inline, corrected, onAddNote, onError }: {
+export const Reply = memo(function Reply({ message, inline, pinned, corrected, onPin, onAddNote, onError }: {
   message: AssistantMessage;
   inline?: boolean;
+  pinned?: boolean;
   corrected?: boolean;
+  onPin?: (id: string) => void;
   onAddNote: (text: string) => void;
   onError: (text: string) => void;
 }) {
@@ -48,17 +50,18 @@ export const Reply = memo(function Reply({ message, inline, corrected, onAddNote
       setTimeout(() => setCopied(false), 1800);
     } catch { onError("Не удалось скопировать ответ."); }
   };
-  return <article className={"assistant-message message-" + message.role + " message-" + message.state}>
+  return <article data-reply-id={message.id} className={"assistant-message message-" + message.role + " message-" + message.state}>
     <div className="assistant-message-label">
       {label}
       {message.state === "streaming" && <span className="secondary-label activity-label">{assistantActivity(message, t)}</span>}
       {assistant && context && <span className="secondary-label" title={context.title}>{context.label}</span>}
+      {onPin && assistant && <Button size="compact" variant="quiet" className="pin-reply" icon="panels" onClick={() => onPin(message.id)}>{t("Закрепить сбоку")}</Button>}
       {inline && assistant && <Button size="compact" variant="quiet" aria-expanded={!collapsed} onClick={() => setDisplay(collapsed ? "full" : "closed")}>
         {collapsed ? t("Развернуть") : t("Свернуть")}
       </Button>}
     </div>
     {!collapsed && <>
-      {(corrected || (!inline && assistant && message.replyToLine)) && <p className="reply-original">{t("Ответ на исходную реплику")} «{message.replyToLine?.text}»</p>}
+      {(corrected || (!inline && !pinned && assistant && message.replyToLine)) && <p className="reply-original">{t("Ответ на исходную реплику")} «{message.replyToLine?.text}»</p>}
       <div className="assistant-message-text">{content()}</div>
       {preview && <Button size="compact" variant="text" onClick={() => setDisplay("full")}>{t("Показать весь ответ")}</Button>}
       {assistant && !preview && message.state === "done" && message.text && <div className="assistant-message-actions"><Button size="compact" variant="quiet" onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button><Button size="compact" variant="quiet" onClick={() => onAddNote(message.text)}>{t("addToNotes")}</Button></div>}

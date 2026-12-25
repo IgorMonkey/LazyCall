@@ -89,6 +89,11 @@ const rejected = async task => {
       return window.callme.addContextFiles();
     }, created.a.id);
     assert.equal(workspaceA.goal, 'FIXTURE_GOAL_A');
+    const goals = await page.evaluate(async ({ a, b }) => [
+      (await window.callme.selectProject(b.id)).context.goal,
+      (await window.callme.selectProject(a.id)).context.goal
+    ], created);
+    assert.deepEqual(goals, ['', 'FIXTURE_GOAL_A'], 'A pending goal should follow only its project until the meeting begins');
     assert.deepEqual(workspaceA.files.map(file => file.name), ['Проект-A.md']);
     const prepItem = { id: randomUUID(), type: 'task', text: 'FIXTURE_PREP_CONFIRMED_TASK', evidenceIds: [], status: 'confirmed', author: 'user', assignee: 'FIXTURE_PREP_OWNER', dueDate: '' };
     const prepared = await page.evaluate(item => window.callme.saveMeetingResults({ sessionId: '', revision: 0, items: [item] }), prepItem);

@@ -75,7 +75,9 @@ to checking a source next to a follow-up.
   Use [spacing and proximity](https://fluent2.microsoft.design/layout) to group settings.
   Keep field boundaries and keyboard focus visible. Escape returns focus to the bubble. Moving focus outside the group closes it. Keep the hover animation
   brief and [respect reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
-  Use spacing between items and reserve the vertical accent for assistant replies.
+  Group content with whitespace, headings and a quiet change of surface. Omit
+  decorative rules around headers, footers, replies, rows and panes across both
+  windows. Keep input boundaries, keyboard focus and status indicators.
 - Follow the [Slack Enter preference](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).
   Keep question and note modes together. Place the shortcut next to the available action.
   After recording, group the saved state and duration with the review heading.
@@ -89,6 +91,23 @@ to checking a source next to a follow-up.
   Avoid nesting dialogs or adding a modal for a passive status update.
 - Preserve visible keyboard focus, meaningful labels and native text selection.
   Use synthetic content when producing public screenshots.
+
+During capture, keep the selected window, levels, timer and recording controls in
+one row. Reveal the speaker action on hover or keyboard focus. A pinned reply keeps
+its source quote and a single composer. Collapse the card in place and restore
+focus when returning to the thread.
+
+Use a soft scrolling edge under transcript controls, following the [Apple materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials)
+and [Windows acrylic guidance](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic).
+Keep the last line clear of the fade. Use opaque surfaces for increased contrast
+or reduced transparency. Disable motion for reduced motion preferences.
+
+## Preparation and review
+
+- Like [Meet](https://support.google.com/meet/answer/10409699?hl=en) and [Zoom](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0062765), let people check devices before joining. In LazyCall the second meter measures Windows loopback. Keep the check optional and offer a retry after changing routes.
+- Preserve the original quote while reviewing a past task. Completion and reopening change the source journal. A stale folder should explain what changed and offer a way to continue, following [Fluent message guidance](https://fluent2.microsoft.design/components/web/react/core/messagebar/usage).
+- Compare first and repeat recap rendering with ten synthetic meetings, 30 lines and three items each. The local Edge fixture with real storage and a renderer bridge took 21–33 ms on first render and about 6 ms on repeat (median of five). This measures the recap only. It excludes app launch and does not simulate an empty disk cache.
+- A draft link gives no verified conversation ID. Offer manual title copy. Use [thread naming](https://learn.chatgpt.com/docs/app-server) only for an explicitly created, identified conversation.
 
 ## Interaction
 

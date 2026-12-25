@@ -11,6 +11,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: subgrid;
 }
+.workspace:not(.timeline) { background: var(--chrome); column-gap: 12px; }
+.workspace:not(.timeline) > :is(.conversation, .assistant-pane) { background: var(--surface); border-radius: 12px; overflow: hidden; }
 .workspace > .conversation { grid-column: 1; }
 .workspace > .assistant-pane { grid-column: 2; }
 .workspace .pane-header { grid-row: 1; padding-inline: var(--workspace-inset); }
@@ -28,6 +30,39 @@
 .workspace .assistant-messages { padding-inline: var(--workspace-inset) 40px; }
 .workspace .assistant-toolbar { padding-inline: var(--workspace-inset); }
 .workspace .follow-latest { position: absolute; inset-inline-end: 10px; bottom: 8px; }
+
+/* Let a short strip of the transcript pass behind the controls. The inset
+   cancels the overlap at rest and keeps keyboard targets clear of the glass. */
+@supports (backdrop-filter: blur(1px)) {
+  @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    .workspace .conversation { --underlap: 34px; }
+    .workspace .conversation-history { margin-top: calc(-1 * var(--underlap)); }
+    .workspace .conversation .skip-feed { top: calc(var(--underlap) + 4px); }
+    .workspace .transcript { scroll-padding-top: var(--underlap); }
+    .workspace .transcript > div { padding-top: var(--underlap); }
+    .workspace .conversation .pane-header { position: relative; z-index: 1; }
+    .workspace .conversation .pane-header::before {
+      content: ""; pointer-events: none; position: absolute; z-index: -1; inset: 0 0 -10px;
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      backdrop-filter: blur(10px) saturate(115%);
+      mask-image: linear-gradient(black calc(100% - 14px), transparent);
+    }
+    .workspace :is(.conversation-history, .assistant-history) {
+      --fade: 38px;
+    }
+    .workspace .conversation-history .transcript, .workspace .assistant-history .assistant-messages {
+      scroll-padding-bottom: var(--fade);
+      padding-bottom: var(--fade);
+      mask-image: linear-gradient(black calc(100% - var(--fade)), rgb(0 0 0 / 75%) calc(100% - 25px),
+        rgb(0 0 0 / 10%) calc(100% - 6px), transparent);
+    }
+    .workspace .icon-button.follow-latest {
+      z-index: 1;
+      backdrop-filter: blur(10px);
+      background: color-mix(in srgb, var(--surface-raised) 82%, transparent);
+    }
+  }
+}
 .workspace .quick-notes,
 .workspace .assistant-composer {
   grid-row: 3 / -1;

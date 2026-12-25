@@ -58,7 +58,7 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
             if (!scopedMeetings.length) return <p className="materials-help" role="status">{t("Здесь будут сохранённые встречи.")}</p>;
             if (!visibleMeetings.length) return <p className="materials-help" role="status">{t("noMatchingMeetings")}</p>;
             return visibleMeetings.map(meeting => <div className="meeting-entry" key={meeting.id}>
-              <Button className="meeting-item" disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
+              <Button className="meeting-item" variant="quiet" disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
                 <span><strong id={"meeting-" + meeting.id}>{meeting.title}</strong>{meeting.projectName && <small>{meeting.projectName}</small>}<small>{new Date(meeting.startedAt).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{meeting.interrupted ? t(" — восстановлена после закрытия") : ""}</small></span>
               </Button>
               <Button variant="quiet" size="compact" disabled={!!opening} aria-describedby={"meeting-" + meeting.id} onClick={() => void choose(meeting.id, true)}>{t("Разобрать")}</Button>

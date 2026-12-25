@@ -1,4 +1,13 @@
+.workspace .pane-header { container: pane / inline-size; flex-wrap: wrap; }
 .workspace .conversation .pane-header { gap: 4px; }
+@container pane (max-width: 360px) {
+  .workspace .materials-trigger > span { display: none; }
+  .workspace .pane-header .materials-trigger { width: var(--control-height); padding: 0 8px; justify-content: center; }
+}
+@container pane (max-width: 288px) {
+  .workspace .layout-switch > span { display: none; }
+  .workspace .pane-header .layout-switch { width: var(--control-height); padding: 0 8px; justify-content: center; }
+}
 .workspace .conversation .pane-header h2 { margin-right: auto; }
 .workspace .layout-switch { --control-icon: 17px; }
 .workspace.timeline {
@@ -16,16 +25,77 @@
 .timeline .assistant-message { margin-left: 68px; }
 .workspace .assistant-message {
   margin-block: 4px 8px; padding: 10px 16px 12px;
-  border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0;
+  border-radius: 10px;
   background: var(--surface-raised);
 }
 .workspace .message-user { padding-block: 4px; border: 0; background: transparent; padding-left: 0; }
 .workspace .assistant-message-label { align-items: center; justify-content: flex-start; color: var(--secondary); margin: 0; }
-.workspace .assistant-message-label .button { margin-left: auto; min-height: 28px; font-size: 13px; }
+.workspace .message-assistant .assistant-message-label { color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
+.workspace .assistant-message-label .button:first-of-type { margin-left: auto; }
+.workspace .assistant-message-label .button { min-height: 28px; font-size: 13px; }
 .workspace .assistant-message-text { margin-top: 4px; }
 .workspace .assistant-message-actions { margin: 4px 0 -6px -8px; }
 .timeline .reply-status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .workspace .reply-original { font-size: 13px; color: var(--secondary); overflow-wrap: anywhere; }
+@container pane (max-width: 555px) {
+  .timeline .pane-header :is(.layout-switch, .materials-trigger) > span { display: none; }
+  .timeline .pane-header :is(.layout-switch, .materials-trigger) { width: 36px; padding: 0 8px; justify-content: center; }
+}
+.workspace.timeline[data-pinned] {
+  --reading-width: 920px;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 41%, 480px);
+}
+.timeline[data-pinned] .timeline-composer { grid-column: 1 / -1; padding-inline: max(24px, (100% - var(--reading-width)) / 2); }
+.timeline[data-pinned] .transcript { padding-inline: var(--workspace-inset); }
+.timeline[data-pinned] .utterance { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+.timeline[data-pinned] .assistant-message { margin-left: 56px; }
+.timeline .utterance { position: relative; isolation: isolate; }
+.timeline .utterance::before {
+  content: ""; position: absolute; inset: 0 -12px; border-radius: 14px; opacity: 0; z-index: -1;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 96%);
+  transition: opacity var(--motion-surface) ease-out; pointer-events: none;
+}
+.timeline .utterance:is(.quote-target, :focus)::before { opacity: 1; }
+.timeline .utterance:is(.quote-target, :focus) time { color: var(--accent); }
+.timeline .utterance:focus { background: transparent; box-shadow: none; }
+.workspace .pinned-rail { grid-area: 1 / 2 / 3; min-height: 0; overflow-y: auto; padding: 14px 18px 6px 6px; }
+.pinned-card { border-radius: 16px; background: var(--surface-raised); animation: surface-enter var(--motion-surface) ease-out; }
+.pinned-card .pinned-toggle { width: 100%; padding: 12px 16px; color: var(--ink); font-size: 15px; border-radius: 16px; }
+.pinned-toggle time { margin-left: auto; color: var(--secondary); font-size: 13px; font-weight: var(--weight-regular); }
+.pinned-toggle[aria-expanded=true] time { visibility: hidden; }
+.pinned-toggle .icon-assistant { --control-icon: 24px; color: var(--accent); }
+.pinned-toggle .icon-chevron { transition: transform var(--motion-surface) ease-out; }
+.pinned-toggle[aria-expanded=true] .icon-chevron { transform: rotate(180deg); }
+.pinned-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--motion-surface) ease-out; }
+.pinned-fold[inert] { grid-template-rows: 0fr; }
+.pinned-fold > div { min-height: 0; overflow: hidden; }
+.pinned-content { padding: 0 16px 10px; }
+.pinned-card .pinned-quote {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; width: 100%;
+  padding: 10px 12px; background: var(--surface); color: var(--ink); text-align: left;
+  white-space: normal; overflow-wrap: anywhere; font-weight: var(--weight-regular); line-height: 21px;
+}
+.pinned-card .pinned-quote:is(:hover, :focus-visible):enabled { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.pinned-quote > span:first-child { font: 700 40px/1 Georgia, serif; color: var(--accent); }
+.pinned-quote strong { display: flex; gap: 10px; font-size: 12px; color: var(--accent); margin-bottom: 4px; }
+.timeline .pinned-card .assistant-message { margin: 0; padding: 14px 0 10px; background: transparent; }
+.timeline .pinned-card .assistant-message-label { color: var(--ink); font-size: 13px; }
+.timeline .pinned-card .assistant-message-actions { flex-wrap: wrap; }
+.pinned-heading { display: flex; align-items: center; gap: 4px; padding-right: 10px; }
+.pinned-heading .pinned-toggle { flex: 1; min-width: 0; padding-right: 8px; }
+.pinned-heading .return-reply { flex-shrink: 0; }
+.timeline[data-pinned] .timeline-action kbd { display: none; }
+@media (max-width: 1050px) {
+  .workspace .pinned-rail { padding: 8px 12px 4px 4px; }
+  .workspace .pinned-card .pinned-toggle { padding-block: 8px; }
+  .pinned-card .pinned-content { padding-inline: 12px; }
+  .pinned-card .pinned-quote { padding: 8px; }
+}
+@media (max-width: 800px) {
+  .workspace.timeline[data-pinned] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .workspace .pinned-rail { grid-area: 3 / 1; max-height: 32vh; padding: 6px 16px; }
+  .timeline[data-pinned] .timeline-composer { grid-row: 4; padding-inline: 16px; }
+}
 .timeline .empty-transcript { padding-top: 24px; }
 .timeline-composer {
   grid-row: 3;

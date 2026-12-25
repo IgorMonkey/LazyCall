@@ -1,12 +1,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { mkdtemp, writeFile, mkdir, symlink } = require("node:fs/promises");
+const { mkdtemp, writeFile, mkdir, symlink, unlink, rmdir } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 
 const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
 const { ProjectStore } = require(path.join(build, "project-store"));
 const { MeetingStore } = require(path.join(build, "meeting-store"));
+const { setRecapHandled } = require(path.join(build, "recap"));
 const { Journal } = require(path.join(build, "journal"));
 const { validateResults, parseGeneratedResults, mergeGeneratedResults, formatResultsMarkdown } = require(path.join(build, "results"));
 const temporary = () => mkdtemp(path.join(tmpdir(), "callme-projects-results-"));
@@ -110,4 +111,43 @@ test("meeting journals load old sessions and enforce sequential validated result
   await journal.append("results.edited", { sessionId: bad, revision: 2, items: [] });
   await journal.close();
   await assert.rejects(new MeetingStore(root).load(bad), /версия/);
+});
+
+test("recap completion survives reopening without changing confirmations or carrying over to edited work", async () => {
+  const root = await temporary();
+  const journal = new Journal();
+  const id = await journal.start(root);
+  const projectId = session;
+  const current = { sessionId: "", revision: 0, items: [] };
+  const task = item({ type: "task" });
+  const question = item({ id: "19819613-2adb-4267-8f52-a81861d517cb", type: "question", text: "Когда?" });
+  const change = { projectId, sessionId: id, itemId: task.id, revision: 1, handled: true };
+  const read = async (view = "recap") => (await new MeetingStore(root).projectHistory(projectId, current, view)).items;
+  await journal.append("session.started", { id, startedAt: "2026-10-25T10:00:00.000Z" });
+  await journal.append("session.project", { id: projectId, name: "Alpha" });
+  await journal.append("transcript.final", line);
+  await journal.append("results.edited", { sessionId: id, revision: 1, items: [task, question] });
+  await journal.close();
+
+  await assert.rejects(setRecapHandled(root, id, current, { ...change, projectId: id }));
+  assert.deepEqual((await read()).map(entry => entry.handled), [false, false]);
+  await setRecapHandled(root, projectId, current, change);
+  await setRecapHandled(root, projectId, current, { ...change, itemId: question.id });
+  assert.deepEqual((await read()).map(entry => entry.handled), [true, true]);
+  assert.deepEqual(await read("assistant"), []);
+  assert.deepEqual((await new MeetingStore(root).load(id)).results.items, [task, question]);
+
+  await journal.open(root, id);
+  await journal.append("results.edited", { sessionId: id, revision: 2, items: [{ ...task, text: "Исправить отчёт" }, question] });
+  await journal.close();
+  await assert.rejects(setRecapHandled(root, projectId, current, change));
+  assert.deepEqual((await read()).map(entry => entry.handled), [false, true]);
+  assert.deepEqual((await read("assistant")).map(entry => entry.text), ["Исправить отчёт"]);
+  await setRecapHandled(root, projectId, current, { ...change, itemId: question.id, revision: 2, handled: false });
+  assert.equal((await read())[1].handled, false);
+
+  await unlink(path.join(root, id, "events.jsonl"));
+  await rmdir(path.join(root, id));
+  assert.deepEqual(await read(), []);
+  await rmdir(root);
 });
