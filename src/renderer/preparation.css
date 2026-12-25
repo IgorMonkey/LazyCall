@@ -1,0 +1,34 @@
+.preparation { padding-block: 12px 4px; font-size: 14px; color: var(--secondary); }
+.preparation h3 { font-size: 18px; line-height: 1.4; color: var(--ink); margin: 0 0 12px; }
+.preparation .recap-goal { margin-bottom: 8px; overflow-wrap: anywhere; font-size: 13px; }
+.prep-controls, .prep-context { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.recap-goal p { margin: 4px 0 0; color: var(--ink); font-size: 16px; white-space: pre-wrap; }
+.prep-controls { margin-inline-start: -10px; gap: 4px; }
+.prep-controls .button { font-size: 13px; --control-padding: 9px; }
+.workspace:not(.timeline) .prep-controls { margin-inline-start: -6px; }
+.workspace:not(.timeline) .prep-controls .button { --control-padding: 5px; }
+@media (max-width: 1030px) {
+  .workspace:not(.timeline) .prep-controls .button .icon { display: none; }
+}
+.prep-context { overflow-wrap: anywhere; font-size: 13px; line-height: 20px; }
+.prep-context:not(:empty) { margin-top: 8px; }
+.prep-warning { color: var(--warning); }
+.sound-dialog, .example-dialog {
+  width: min(540px, calc(100vw - 40px)); max-height: calc(100dvh - 48px);
+  padding: 0; border: 0; border-radius: 14px; color: var(--ink); background: var(--surface);
+  box-shadow: 0 20px 80px var(--shadow);
+}
+.sound-dialog[open], .example-dialog[open] { display: flex; flex-direction: column; }
+.sound-body, .example-body { padding: 8px 24px; display: grid; gap: 16px; overflow-y: auto; font-size: 14px; line-height: 1.5; }
+.sound-body p, .example-body p { margin: 0; }
+.example-body .recap-row, .sound-signals { background: var(--surface-raised); padding: 16px; border-radius: 10px; }
+.sound-signals { display: grid; gap: 16px; }
+.sound-signals > div { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.sound-signals .meter { flex: 1; justify-content: space-between; max-width: 220px; }
+.sound-hint, .sound-dialog .settings-actions > span { color: var(--secondary); font-size: 13px; }
+.sound-dialog .settings-actions { align-items: center; }
+.sound-dialog .settings-actions > span { margin-right: auto; font-variant-numeric: tabular-nums; }
+.audio-status > .button { --control-height: 28px; font-size: 13px; }
+@media (forced-colors: active) {
+  dialog, .workspace > section { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

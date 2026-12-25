@@ -15,12 +15,12 @@ export class RepositoryMemory {
     this.scopes.delete(scope); this.scopes.set(scope, refs.slice(-12));
     while (this.scopes.size > 8) this.scopes.delete(this.scopes.keys().next().value!);
   }
-  async excerpts(scope: string, root: string, question: string): Promise<{ text: string; files: string[] }> {
+  async excerpts(scope: string, root: string, question: string, identity?: string): Promise<{ text: string; files: string[] }> {
     const refs = this.scopes.get(scope) || [];
     const words = question.toLowerCase().match(/[\p{L}\p{N}_-]{4,}/gu) || [];
     const selected = refs.map((read, index) => ({ read, index, score: words.filter(word => read.path.toLowerCase().includes(word)).length }))
       .sort((a, b) => b.score - a.score || b.index - a.index).slice(0, 4);
-    const reader = new RepositoryReader(root);
+    const reader = new RepositoryReader(root, undefined, identity);
     let text = ""; const files: string[] = [];
     for (const { read } of selected) {
       try {

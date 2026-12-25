@@ -1,6 +1,5 @@
 /* Materials is one short preparation flow: goal, reusable context, then optional screen detail. */
 .materials-dialog { width: min(760px, calc(100vw - 40px)); max-height: min(760px, calc(100dvh - 40px)); }
-.materials-dialog .settings-heading { border-bottom: 1px solid var(--line); }
 .materials-dialog .settings-actions { background: var(--surface); }
 .materials-dialog .materials-body {
   display: grid;
@@ -37,7 +36,6 @@
   display: grid;
   gap: 16px;
   padding: 16px;
-  border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-raised);
 }
@@ -45,9 +43,8 @@
   display: grid;
   gap: 12px;
   margin: 0;
-  padding: 0 0 16px;
+  padding: 0 0 4px;
   border: 0;
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
 }
@@ -63,7 +60,6 @@
 .materials-dialog .materials-screen {
   min-width: 0;
   padding-top: 20px;
-  border-top: 1px solid var(--line);
 }
 .materials-dialog .materials-screen .ui-disclosure > div > * { margin-top: 12px; }
 .materials-dialog .materials-screen-summary { min-width: 0; margin-left: auto; color: var(--secondary); font-size: 12px; font-weight: var(--weight-regular); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

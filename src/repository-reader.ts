@@ -1,4 +1,6 @@
 import { lstat, open, readdir, realpath } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { inspectFolder } from "./repository-identity";
 import path from "node:path";
 import { isSensitiveContextFileName } from "./context-store";
 
@@ -101,7 +103,8 @@ function sameIdentity(first: { dev: number | bigint; ino: number | bigint }, sec
 
 /** Read-only, bounded access to a single repository chosen by the native host. */
 export class RepositoryReader {
-  constructor(private readonly root: string, private readonly signal?: AbortSignal) {}
+  constructor(private readonly root: string, private readonly signal?: AbortSignal, private readonly identity?: string,
+    private readonly onSource?: (relative: string, digest: string) => boolean | void) {}
   private active() { if (this.signal?.aborted) throw new Error("Чтение репозитория отменено"); }
 
   private async checkedRoot(): Promise<Root> {
@@ -113,6 +116,7 @@ export class RepositoryReader {
       const lexical = path.resolve(this.root);
       const resolved = await realpath(this.root);
       if (lexical.toLowerCase() !== resolved.toLowerCase()) throw new Error("Папка репозитория недоступна");
+      if (this.identity && (await inspectFolder(this.root)).identity !== this.identity) throw new Error("Папка репозитория изменилась");
       return { lexical, resolved };
     } catch { throw new Error("Папка репозитория недоступна"); }
   }
@@ -145,7 +149,7 @@ export class RepositoryReader {
     }
   }
 
-  private async eligibleFile(root: Root, relative: string[]): Promise<{ text: string } | null> {
+  private async eligibleFile(root: Root, relative: string[]): Promise<{ text: string; bytes: Buffer } | null> {
     let checked;
     try { checked = await this.target(root, display(relative), "file"); }
     catch { return null; }
@@ -169,18 +173,25 @@ export class RepositoryReader {
       // Re-check every component after the handle read before returning its contents.
       const current = await this.target(root, display(relative), "file");
       if (!sameIdentity(expected, current.info) || current.info.size !== before.size) return null;
-      return { text: text(bytes.subarray(0, offset)) };
+      const contents = bytes.subarray(0, offset);
+      return { text: text(contents), bytes: contents };
     } catch { return null; }
     finally { await handle?.close().catch(() => {}); }
+  }
+
+  async fingerprint(file: string): Promise<string | null> {
+    const content = await this.eligibleFile(await this.checkedRoot(), relativePath(file));
+    return content && createHash("sha256").update(content.bytes).digest("hex");
   }
 
   async call(tool: string, args: unknown): Promise<string> {
     if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Некорректные параметры инструмента");
     const root = await this.checkedRoot();
-    if (tool === "repo_list") return JSON.stringify(await this.list(root, args as Record<string, unknown>));
-    if (tool === "repo_search") return JSON.stringify(await this.search(root, args as Record<string, unknown>));
-    if (tool === "repo_read") return JSON.stringify(await this.read(root, args as Record<string, unknown>));
-    throw new Error("Неизвестный инструмент репозитория");
+    const operation = tool === "repo_list" ? this.list : tool === "repo_search" ? this.search : tool === "repo_read" ? this.read : null;
+    if (!operation) throw new Error("Неизвестный инструмент репозитория");
+    const result = await operation.call(this, root, args as Record<string, unknown>);
+    if (this.identity) await this.checkedRoot();
+    return JSON.stringify(result);
   }
 
   private async list(root: Root, args: Record<string, unknown>): Promise<unknown> {
@@ -219,6 +230,7 @@ export class RepositoryReader {
     const matches: Array<{ path: string; line?: number; preview?: string }> = [];
     let inspected = 0;
     let truncated = false;
+    let sourceLimit = false;
     const walk = async (segments: string[]): Promise<void> => {
       if (truncated) return;
       let directory;
@@ -251,6 +263,11 @@ export class RepositoryReader {
         if (!content) continue;
         const found = content.text.indexOf(query);
         if (found < 0) continue;
+        if (this.onSource?.(relative, createHash("sha256").update(content.bytes).digest("hex")) === false) {
+          truncated = true;
+          sourceLimit = true;
+          return;
+        }
         let line = 1;
         for (let index = 0; index < found; index++) if (content.text.charCodeAt(index) === 10) line++;
         const preview = content.text.slice(Math.max(0, found - 120), found + query.length + 240).replace(/\s+/g, " ");
@@ -258,7 +275,7 @@ export class RepositoryReader {
       }
     };
     await walk(base);
-    return { mode, query, matches, inspectedEntries: inspected, truncated, note: truncated ? "Поиск ограничен 80 совпадениями, 100 000 элементами или 8 секундами; сузьте папку или запрос." : undefined };
+    return { mode, query, matches, inspectedEntries: inspected, truncated, note: sourceLimit ? "Достигнут лимит файлов обзора. Используйте уже прочитанные источники." : truncated ? "Поиск ограничен 80 совпадениями, 100 000 элементами или 8 секундами; сузьте папку или запрос." : undefined };
   }
 
   private async read(root: Root, args: Record<string, unknown>): Promise<unknown> {
@@ -268,6 +285,9 @@ export class RepositoryReader {
     if (!content) throw new Error("Доступен только UTF-8 текстовый файл до 8 МБ");
     const startLine = integer(args.startLine, 1, 1, Number.MAX_SAFE_INTEGER, "startLine");
     const limit = integer(args.limit, 100, 1, READ_MAX_LINES, "limit");
+    if (this.onSource?.(display(relative), createHash("sha256").update(content.bytes).digest("hex")) === false) {
+      throw new Error("Достигнут лимит файлов обзора. Используйте уже прочитанные источники.");
+    }
     const lines: Array<{ number: number; text: string }> = [];
     let used = 0;
     let outputTruncated = false;

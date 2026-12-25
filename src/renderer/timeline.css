@@ -1,4 +1,13 @@
+.workspace .pane-header { container: pane / inline-size; flex-wrap: wrap; }
 .workspace .conversation .pane-header { gap: 4px; }
+@container pane (max-width: 360px) {
+  .workspace .materials-trigger > span { display: none; }
+  .workspace .pane-header .materials-trigger { width: var(--control-height); padding: 0; justify-content: center; }
+}
+@container pane (max-width: 288px) {
+  .workspace .layout-switch > span { display: none; }
+  .workspace .pane-header .layout-switch { width: var(--control-height); padding: 0; justify-content: center; }
+}
 .workspace .conversation .pane-header h2 { margin-right: auto; }
 .workspace .layout-switch { --control-icon: 17px; }
 .workspace.timeline {
@@ -16,11 +25,12 @@
 .timeline .assistant-message { margin-left: 68px; }
 .workspace .assistant-message {
   margin-block: 4px 8px; padding: 10px 16px 12px;
-  border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0;
+  border-radius: 10px;
   background: var(--surface-raised);
 }
 .workspace .message-user { padding-block: 4px; border: 0; background: transparent; padding-left: 0; }
 .workspace .assistant-message-label { align-items: center; justify-content: flex-start; color: var(--secondary); margin: 0; }
+.workspace .message-assistant .assistant-message-label { color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
 .workspace .assistant-message-label .button { margin-left: auto; min-height: 28px; font-size: 13px; }
 .workspace .assistant-message-text { margin-top: 4px; }
 .workspace .assistant-message-actions { margin: 4px 0 -6px -8px; }

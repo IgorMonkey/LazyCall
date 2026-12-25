@@ -217,11 +217,11 @@ export class ProjectContextStore {
       return publicContext(context);
     });
   }
-  async text(query = ""): Promise<string> {
+  async text(query = "", includeFolder = true): Promise<string> {
     await this.pending;
     const context = await this.read();
     const words = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}_]{3,}/gu) ?? [])].slice(0, 30);
-    const files = await Promise.all(context.files.map(async file => {
+    const files = await Promise.all(context.files.filter(file => includeFolder || !file.relativePath).map(async file => {
       const directory = await this.directory();
       if (!directory) throw new Error(`Не найдена копия файла контекста: ${file.name}`);
       const owned = await this.ownedFile(directory, `${file.id}.txt`);
@@ -248,13 +248,14 @@ export class ProjectContextStore {
     return result.join("\n\n");
   }
   /** Full, verified snapshot for explicit handoff; never reads original source paths. */
-  async exportText(includeGoal = true): Promise<string> {
+  async exportText(includeGoal = true, includeFolder = true): Promise<string> {
     await this.pending;
     if (typeof includeGoal !== "boolean") throw new Error("Некорректный параметр экспорта контекста");
     const context = await this.read();
     const directory = await this.directory();
     const result = includeGoal ? [`Цель встречи:\n${context.goal || "Не указана"}`] : [];
     for (const file of context.files) {
+      if (!includeFolder && file.relativePath) continue;
       if (!directory) throw new Error(`Не найдена копия файла контекста: ${file.name}`);
       const owned = await this.ownedFile(directory, `${file.id}.txt`);
       if (!owned) throw new Error(`Не найдена копия файла контекста: ${file.name}`);

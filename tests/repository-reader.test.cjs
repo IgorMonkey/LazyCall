@@ -95,6 +95,12 @@ test("literal searches are scoped, bounded and omit generated or sensitive trees
   assert.equal(textMatches.matches.length, 80);
   assert.equal(textMatches.truncated, true);
   assert.ok(textMatches.matches.every(match => match.path.startsWith("src/")));
+  const allowed = textMatches.matches[0].path;
+  const overview = new RepositoryReader(root, undefined, undefined, name => name === allowed);
+  const limited = await call(overview, "repo_search", { query: "needle" });
+  assert.equal(limited.truncated, true);
+  assert.deepEqual(limited.matches.map(match => match.path), [allowed], "an unverified search preview must never reach the provider");
+  await assert.rejects(overview.call("repo_read", { path: textMatches.matches[1].path }), /лимит/);
   const names = await call(reader, "repo_search", { query: "FEATURE", mode: "filename", path: "src" });
   assert.deepEqual(names.matches.map(match => match.path), ["src/named-feature.ts"]);
   await assert.rejects(reader.call("repo_search", { query: "needle", path: "credentials" }), /недоступен/);

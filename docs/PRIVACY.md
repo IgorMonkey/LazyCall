@@ -12,7 +12,10 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 | Project overview and AI question | Needed excerpts of the transcript, notes, documents, and files read from the selected repository are sent to the configured online provider. |
 | Web search | Enabled for an individual request and governed by the provider's policy. |
 | Reviewed task in source builds | Copy the title alone or the reviewed title and description. Save Markdown writes that same task to the file you choose. The suggested title can include the project name and the first line of the meeting goal. Notes require explicit selection. Opening the preview leaves the clipboard unchanged. |
-| Full export and new Codex chat | These separate actions create local files that can include the transcript, notes and results. A new Codex chat also receives selected project materials in a separate folder. Review those files before sending. |
+| Task only in Codex (source builds) | Opening a reviewed draft creates `%APPDATA%\CallMe\handoffs\task-…\task.md`. The desktop link contains the folder path and a fixed instruction. The draft stays on disk after opening. Delete this folder when finished. LazyCall does not press Send or rename a chat. |
+| Audio check (source builds) | Start explicitly after selecting the window. Video stops immediately. Both audio meters run locally for up to ten seconds without saving frames, audio, transcripts or a meeting. Nothing goes to the assistant. |
+| Folder checks (source builds) | Local folder identity, Git HEAD and fingerprints of inspected files help detect changes. Pause code to exclude the folder, its overview and folder copies from new meeting requests and handoffs. Separately attached documents and previously sent content remain. MCP has its own access setting. |
+| Full export and full Codex handoff | These separate actions create local files that can include the transcript, notes and results. A new Codex chat also receives selected project materials in a separate folder. Review those files before sending. |
 | MCP integration | Enabled separately; gives a client bounded read-only access to saved meetings and projects. |
 | Installation and updates | Program files are downloaded from release and supplier sources; meeting text is not required for this. |
 

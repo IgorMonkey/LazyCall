@@ -3,7 +3,7 @@ import path from "node:path";
 import { integrationStatus, resolvedDataRoot } from "./codex-integration";
 import { MeetingStore, UUID_PATTERN } from "./meeting-store";
 import { ProjectStore } from "./project-store";
-import { ProjectKnowledgeStore, fingerprintContext } from "./project-knowledge";
+import { ProjectKnowledgeStore } from "./project-knowledge";
 
 const MAX_LINE_BYTES = 1024 * 1024;
 const MAX_TEXT = 40_000;
@@ -85,11 +85,12 @@ async function callTool(dataRoot: string, name: unknown, rawArgs: unknown): Prom
     if (Object.keys(args).some(key => key !== "id" && key !== "query")) throw new Error("Некорректные параметры");
     const project = await projects.get(id);
     const contextStore = projects.context(id);
-    const [context, exported] = await Promise.all([contextStore.load(), contextStore.exportText(false)]);
-    const fingerprint = fingerprintContext(JSON.stringify({ name: project.name, description: project.description }) + "\n" + exported);
-    const knowledge = await new ProjectKnowledgeStore(path.join(dataRoot, "projects", id, "knowledge")).load(fingerprint);
-    const excerpt = (await projects.context(id).text(query)).slice(0, MAX_TEXT);
-    return { project, brief: knowledge.brief, selectedMaterials: { goal: context.goal, files: context.files, excerpt } };
+    const context = await contextStore.load();
+    const knowledge = await new ProjectKnowledgeStore(path.join(dataRoot, "projects", id, "knowledge")).loadForProject(project, contextStore);
+    const includeFolder = !!knowledge.folder?.available && !knowledge.folder.copiesStale;
+    const excerpt = (await contextStore.text(query, includeFolder)).slice(0, MAX_TEXT);
+    const files = context.files.filter(file => includeFolder || !file.relativePath);
+    return { project, brief: knowledge.brief?.stale ? null : knowledge.brief, selectedMaterials: { goal: context.goal, files, excerpt } };
   }
   throw new Error("Неизвестный инструмент");
 }

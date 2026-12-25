@@ -1,7 +1,11 @@
 export type SourceRole = "self" | "remote";
 export interface AppSettings { language: "ru" | "en" | "auto"; locale: "system" | "ru" | "en"; compute: "auto" | "cpu"; autoHints: boolean; autoSummary: boolean; screenContext: boolean; enterToSend: boolean; model: string; reasoningEffort: string; theme: "light" | "dark" | "system" }
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = { language: "ru", locale: "system", compute: "auto", autoHints: false, autoSummary: true, screenContext: true, enterToSend: true, model: "", reasoningEffort: "default", theme: "system" };
-export interface ProjectKnowledge { folder: { name: string; path: string; available: boolean } | null; brief: { text: string; generatedAt: string; fingerprint: string; stale: boolean; files: string[]; repositoryFiles?: string[] } | null }
+export interface ProjectKnowledge {
+  folder: { name: string; path: string; available: boolean; paused?: boolean; needsConfirmation?: boolean; copiesStale?: boolean } | null;
+  brief: { text: string; generatedAt: string; fingerprint: string; stale: boolean; files: string[]; repositoryFiles?: string[] } | null;
+  pendingFolder?: { token: string; path: string; shared: boolean };
+}
 export interface ProjectAnalysisProgress { stage: "starting" | "reading" | "analyzing" | "writing"; filesRead: number }
 export interface CodexIntegration { enabled: boolean; prepared: boolean }
 export interface SettingsSnapshot { values: AppSettings; dataDirectory: string }
@@ -13,7 +17,7 @@ export interface AssistantMessage { id: string; role: "user" | "assistant"; text
 export interface AssistantRequest { text: string; mode: "answer" | "research" | "summary"; webSearch: boolean; note?: string; replyToLineId?: string }
 export interface ContextFile { id: string; name: string; bytes: number; relativePath?: string }
 export interface ContextFolderFile { id: string; name: string; bytes: number; recommended?: boolean; reason?: string; changed?: boolean }
-export interface ContextFolderPreview { id: string; name: string; files: ContextFolderFile[]; maxFiles: number; maxBytes: number; truncated: boolean; selectedIds?: string[] }
+export interface ContextFolderPreview { id: string; name: string; files: ContextFolderFile[]; maxFiles: number; maxBytes: number; truncated: boolean; selectedIds?: string[]; requiresConfirmation?: boolean }
 export interface ProjectContext { goal: string; files: ContextFile[] }
 export interface Project { id: string; name: string; description: string; createdAt: string; updatedAt: string }
 export interface ProjectInput { name: string; description: string }
@@ -22,11 +26,14 @@ export interface ResultItem { id: string; type: "decision" | "task" | "question"
 export interface MeetingResults { sessionId: string; revision: number; items: ResultItem[]; transcriptStale?: boolean }
 export interface ProjectRecapItem extends Pick<ResultItem, "id" | "type" | "text" | "assignee" | "dueDate"> {
   sessionId: string;
+  revision?: number;
+  handled?: boolean;
   title: string;
   startedAt: string;
   evidence: Pick<TranscriptLine, "id" | "text" | "startMs">[];
 }
 export interface ProjectRecap { projectId: string; items: ProjectRecapItem[] }
+export interface RecapChange { projectId: string; sessionId: string; itemId: string; revision: number; handled: boolean }
 export interface MeetingSummary { id: string; startedAt: string; endedAt?: string; title: string; interrupted: boolean; projectId?: string; projectName?: string }
 export interface MeetingSnapshot { meeting: MeetingSummary; lines: TranscriptLine[]; note: string; messages: AssistantMessage[]; goal: string; results: MeetingResults }
 export interface WindowSource { id: string; name: string; thumbnail: string }
@@ -79,7 +86,9 @@ export interface DesktopApi {
   showCompact(): Promise<void>;
   projectKnowledge(): Promise<ProjectKnowledge>;
   projectRecap(projectId: string): Promise<ProjectRecap>;
-  connectRepository(): Promise<ProjectKnowledge | null>;
+  setRecapHandled(change: RecapChange): Promise<void>;
+  connectRepository(confirmationToken?: string): Promise<ProjectKnowledge | null>;
+  pauseRepository(paused: boolean): Promise<ProjectKnowledge>;
   disconnectRepository(): Promise<ProjectKnowledge>;
   refreshContextFolder(): Promise<ContextFolderPreview>;
   suggestContextFiles(previewId: string, topic: string): Promise<ContextFolderPreview>;
@@ -115,7 +124,7 @@ export interface DesktopApi {
   setGoal(goal: string): Promise<ProjectContext>;
   addContextFiles(): Promise<ProjectContext>;
   previewContextFolder(): Promise<ContextFolderPreview | null>;
-  importContextFolder(previewId: string, fileIds: string[]): Promise<ProjectContext>;
+  importContextFolder(previewId: string, fileIds: string[], confirmed?: boolean): Promise<ProjectContext>;
   removeContextFile(id: string): Promise<ProjectContext>;
   listMeetings(): Promise<MeetingSummary[]>;
   openMeeting(id: string): Promise<MeetingSnapshot>;
@@ -125,7 +134,7 @@ export interface DesktopApi {
   saveSettings(values: AppSettings): Promise<AppSettings>;
   openDataFolder(): Promise<void>;
   windows(): Promise<WindowSource[]>;
-  prepareMicrophone(): Promise<string>;
+  prepareMicrophone(checkSource?: string): Promise<string>;
   finishMicrophone(token: string): Promise<void>;
   selectWindow(id: string): Promise<void>;
   whisperStatus(): Promise<WhisperStatus>;
@@ -137,6 +146,8 @@ export interface DesktopApi {
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;
   saveTaskMarkdown(text: string): Promise<boolean>;
+  openTaskInCodex(markdown: string, locale: "ru" | "en"): Promise<void>;
+  taskTitleCollision(sessionId: string, locale: "ru" | "en"): Promise<boolean>;
   continueInCodex(): Promise<void>;
   onTranscript(fn: (line: TranscriptLine) => void): () => void;
   onStatus(fn: (state: WhisperStatus) => void): () => void;

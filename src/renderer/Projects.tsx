@@ -5,7 +5,7 @@ import { useI18n } from "./i18n";
 
 type Mode = "list" | "new" | Project;
 
-export function Projects({ workspace, disabled, onSelected, onUpdated }: { workspace: WorkspaceSnapshot; disabled: boolean; onSelected: (id: string | null) => Promise<void>; onUpdated: () => Promise<void> }) {
+export function Projects({ trigger, workspace, disabled, onSelected, onUpdated }: { trigger: React.Ref<HTMLButtonElement>; workspace: WorkspaceSnapshot; disabled: boolean; onSelected: (id: string | null) => Promise<void>; onUpdated: () => Promise<void> }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -48,7 +48,7 @@ export function Projects({ workspace, disabled, onSelected, onUpdated }: { works
   const form = mode !== "list";
   const title = mode === "new" ? t("Новый проект") : editing ? t("Изменить проект") : t("Проекты");
   return <>
-    <Button className="project-picker-trigger" variant="quiet" icon="chevron" disabled={disabled} onClick={open} aria-haspopup="dialog" title={disabled ? t("Завершите текущую операцию") : current?.name || t("Выбрать или изменить проект")}><span>{current?.name || t("Без проекта")}</span></Button>
+    <Button ref={trigger} className="project-picker-trigger" variant="quiet" icon="chevron" disabled={disabled} onClick={open} aria-haspopup="dialog" title={disabled ? t("Завершите текущую операцию") : current?.name || t("Выбрать или изменить проект")}><span>{current?.name || t("Без проекта")}</span></Button>
     <dialog ref={dialog} className={"projects-dialog" + (form ? " is-form" : "")} aria-labelledby="projects-title" onCancel={event => { if (saving) event.preventDefault(); }}>
       <div className="settings-heading"><h2 id="projects-title">{title}</h2><IconButton icon="close" disabled={saving} onClick={() => dialog.current?.close()} aria-label={t("Закрыть проекты")} /></div>
       <div className="projects-body" aria-busy={loading || saving}>
@@ -56,9 +56,9 @@ export function Projects({ workspace, disabled, onSelected, onUpdated }: { works
           <Field id="project-name" label={t("Название")}><Input id="project-name" maxLength={100} value={name} disabled={saving} onChange={event => setName(event.target.value)} autoFocus /></Field>
           <Field id="project-description" label={t("Описание (необязательно)")}><TextArea id="project-description" rows={4} maxLength={4000} value={description} disabled={saving} onChange={event => setDescription(event.target.value)} /></Field>
         </section> : <div className="projects-list">
-          <div className="project-row"><Button className="project-item" variant="secondary" icon={!current ? "check" : undefined} disabled={saving} onClick={() => void select(null)}><span><strong>{t("Без проекта")}</strong></span></Button></div>
+          <div className="project-row"><Button className="project-item" variant="quiet" icon={!current ? "check" : undefined} disabled={saving} onClick={() => void select(null)}><span><strong>{t("Без проекта")}</strong></span></Button></div>
           {projects.map(project => <div className="project-row" key={project.id}>
-            <Button className="project-item" variant="secondary" icon={current?.id === project.id ? "check" : undefined} disabled={saving} onClick={() => void select(project.id)}><span><strong>{project.name}</strong>{project.description && <small>{project.description}</small>}</span></Button>
+            <Button className="project-item" variant="quiet" icon={current?.id === project.id ? "check" : undefined} disabled={saving} onClick={() => void select(project.id)}><span><strong>{project.name}</strong>{project.description && <small>{project.description}</small>}</span></Button>
             <Button size="compact" variant="quiet" disabled={saving} onClick={() => showEdit(project)} aria-label={t("Изменить проект") + " " + project.name}>{t("Изменить")}</Button>
           </div>)}
         </div>}

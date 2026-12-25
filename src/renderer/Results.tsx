@@ -70,7 +70,7 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
   </div>;
   return <>
     <dialog ref={dialog} className="results-dialog" aria-labelledby="results-title" onCancel={event => { if (saving || dirty) { event.preventDefault(); setError("Сохраните или отмените изменения перед закрытием."); } }}>
-      <div className="settings-heading"><div><h2 id="results-title">{t("Итоги встречи")}</h2>{hasProject && <p className="results-help">{t("Подтверждённые решения и задачи попадут в контекст следующих встреч проекта.")}</p>}</div><IconButton icon="close" disabled={saving} onClick={close} aria-label={t("Закрыть итоги")} /></div>
+      <div className="settings-heading"><div><h2 id="results-title">{t("Итоги встречи")}</h2>{hasProject && <p className="results-help">{t("В следующих встречах помощник учтёт подтверждённые решения и невыполненные задачи.")}</p>}</div><IconButton icon="close" disabled={saving} onClick={close} aria-label={t("Закрыть итоги")} /></div>
       <div className="results-body" aria-busy={saving || connecting}>
         {value.transcriptStale && <p className="results-stale-notice" role="status">{t("Расшифровка исправлена: прежние итоги устарели. Обновите краткий итог и проверьте отмеченные пункты.")}</p>}
         {!hasTranscript && draft.items.length === 0 ? <section className="results-empty" aria-label={emptyTitle}><p><strong>{emptyTitle}</strong></p><p>{emptyDetail}</p><Button variant="primary" onClick={close}>{t("Вернуться к записи")}</Button>{manualControls}</section> : <>

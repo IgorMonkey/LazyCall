@@ -1,10 +1,20 @@
 import type { SourceRole } from "../shared";
 
+export const speechRms = 0.008;
+export const minimumSpeechSeconds = 0.18;
+
 interface Callbacks {
   level(source: SourceRole, level: number): void;
   frame(dataUrl: string, atMs: number): void;
   problem(message: string, severity?: "info" | "error"): void;
 }
+export function acquireMicrophone(micId: string) {
+  return navigator.mediaDevices.getUserMedia({ audio: {
+    ...(micId ? { deviceId: { exact: micId } } : {}),
+    echoCancellation: false, noiseSuppression: true, autoGainControl: false
+  }, video: false });
+}
+
 export class Capture {
   private streams: MediaStream[] = [];
   private contexts: AudioContext[] = [];
@@ -24,10 +34,7 @@ export class Capture {
     this.anchor = performance.now();
     let setup: "microphone" | "display" = "microphone";
     try {
-      const mic = await navigator.mediaDevices.getUserMedia({ audio: {
-        ...(micId ? { deviceId: { exact: micId } } : {}),
-        echoCancellation: false, noiseSuppression: true, autoGainControl: false
-      }, video: false });
+      const mic = await acquireMicrophone(micId);
       this.streams.push(mic);
       const micTrack = mic.getAudioTracks()[0];
       const actualDevice = micTrack?.getSettings().deviceId;
@@ -82,7 +89,7 @@ export class Capture {
     this.resetters.push(reset);
     const send = () => {
       if (!count) return;
-      if (speech >= context.sampleRate * 0.18) {
+      if (speech >= context.sampleRate * minimumSpeechSeconds) {
         const combined = new Float32Array(count);
         let offset = 0;
         for (const p of pieces) { combined.set(p, offset); offset += p.length; }
@@ -96,7 +103,7 @@ export class Capture {
       const { samples, rms } = event.data as { samples: Float32Array; rms: number };
       if (this.paused) { reset(); return; }
       this.callbacks.level(source, Math.min(1, rms * 7));
-      const voiced = rms > 0.008;
+      const voiced = rms > speechRms;
       if (count === 0 && !voiced) { tail.push(samples); if (tail.length > 3) tail.shift(); return; }
       if (!count) {
         const preroll = tail.reduce((n, p) => n + p.length, 0);

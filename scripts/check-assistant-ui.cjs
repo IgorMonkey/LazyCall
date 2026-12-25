@@ -38,7 +38,17 @@ const { execFileSync } = require('node:child_process');
       let results = { sessionId: '', revision: 0, items: [] }, knowledge = { folder: null, brief: null }, codexIntegration = { enabled: false, prepared: false }; const transcriptOriginal = new Map();
       window.uiFixture = { requests: [], requestIds: [], writes: [], links: [], copied: [], frames: [], pauses: [], transcriptEdits: [], analysisCancels: 0, codex: 0, codexConnects: 0, codexDisconnects: 0, agentState: null, emit: (name, value) => callbacks[name]?.(value) };
       const status = { state: 'ready', label: 'Codex подключён', model: 'fixture' };
-      const on = name => callback => { callbacks[name] = callback; return () => { delete callbacks[name]; }; };
+      const subscriptions = new Map();
+      const on = name => callback => {
+        if (!subscriptions.has(name)) {
+          const listeners = new Set();
+          subscriptions.set(name, listeners);
+          callbacks[name] = value => listeners.forEach(listener => listener(value));
+        }
+        const listeners = subscriptions.get(name);
+        listeners.add(callback);
+        return () => listeners.delete(callback);
+      };
       const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360;
       const x = canvas.getContext('2d'); x.fillStyle = '#25272b'; x.fillRect(0, 0, 640, 360);
       x.fillStyle = '#ddd'; x.font = '24px sans-serif'; x.fillText('Обсуждение проекта', 32, 60);
@@ -64,6 +74,7 @@ const { execFileSync } = require('node:child_process');
           callbacks.transcriptEdited?.({ line: structuredClone(line), results: structuredClone(results) });
           return { line, results: structuredClone(results) };
         },
+        pauseRepository: async paused => (knowledge = { ...knowledge, folder: { ...knowledge.folder, available: !paused, paused } }),
         projectKnowledge: async () => structuredClone(knowledge),
         connectRepository: async () => { knowledge = { folder: { name: 'LazyCall repository', path: 'C:\\fixture\\repository', available: true }, brief: null }; return structuredClone(knowledge); },
         disconnectRepository: async () => { knowledge = { folder: null, brief: null }; return structuredClone(knowledge); },
@@ -75,6 +86,11 @@ const { execFileSync } = require('node:child_process');
         saveProjectBrief: async text => (knowledge = { ...knowledge, brief: { text, generatedAt: new Date().toISOString(), fingerprint: 'fixture', stale: false, files: [] } }),
         agentModels: async () => [{ id: 'fixture-model', name: 'Fixture model', description: 'Модель для проверки интерфейса', isDefault: true, reasoningEfforts: ['low', 'high'], defaultReasoningEffort: 'low' }],
         listProjects: async () => structuredClone(projects),
+        setRecapHandled: async ({sessionId, itemId, handled}) => {
+          const item = window.uiFixture.recap.find(row => row.sessionId === sessionId && row.id === itemId);
+          if (!item) throw Error('Missing fixture item');
+          item.handled = handled;
+        },
         projectRecap: async projectId => ({ projectId, items: window.uiFixture.recap || [] }),
         workspace: async () => ({ project: selectedProject ? structuredClone(projects.find(project => project.id === selectedProject)) : null, context: structuredClone(context) }),
         createProject: async input => { const project = { id: 'project-' + (++count), ...input, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; projects.push(project); return structuredClone(project); },
@@ -110,6 +126,8 @@ const { execFileSync } = require('node:child_process');
             note: 'Проверить права доступа', messages: [{ id: 'old-answer', role: 'assistant', text: 'Уточните формат номера.', state: 'done', kind: 'answer', createdAt: Date.now() }], results: { sessionId: id, revision: 1, items: [] } };
         },
         openLink: async url => window.uiFixture.links.push(url),
+        taskTitleCollision: async () => false,
+        openTaskInCodex: async markdown => { window.uiFixture.taskHandoff = markdown; },
         saveTaskMarkdown: async text => { window.uiFixture.markdown = text; return true; },
         copyText: async text => window.uiFixture.copied.push(text),
         windows: async () => [{ id: 'window:fixture', name: window.uiFixture.windowName || (fixtureLocale === 'en' ? 'Request search review — Zoom' : fixtureLocale === 'ru' ? 'Проверка поиска заявок — Zoom' : 'Обсуждение проекта — Zoom'), thumbnail: canvas.toDataURL() }],
@@ -226,6 +244,16 @@ const { execFileSync } = require('node:child_process');
       await fs.mkdir('test-results', { recursive: true });
       const shot = name => page.screenshot({ path: `test-results/gallery-${name}.png`, animations: 'disabled' });
       await shot('assistant-empty');
+      await page.getByRole('button', { name: 'Пример без записи' }).click();
+      await page.getByRole('button', { name: '12:16' }).click();
+      await shot('prep-example');
+      await page.keyboard.press('Escape');
+      await page.locator('#meeting-window').click();
+      await page.getByRole('option', { name: /Обсуждение проекта/ }).click();
+      await page.getByRole('button', { name: 'Проверить звук' }).click();
+      await shot('audio-check');
+      await page.keyboard.press('Escape');
+      await page.goto(fixtureUrl);
       await page.getByRole('button', { name: 'Настройки', exact: true }).click();
       for (const [tab, name] of [['Запись', 'settings-recording'], ['Помощник', 'settings-assistant'], ['Данные', 'settings-data'], ['Вид', 'settings-appearance'], ['Обновления', 'settings-updates-unconfigured']]) {
         await page.getByRole('tab', { name: tab, exact: true }).click(); await shot(name);
@@ -412,14 +440,16 @@ const { execFileSync } = require('node:child_process');
         await page.mouse.move(0, 0);
         const main = `readme-main-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${main}`, animations: 'disabled' }); screenshots.push(main);
-        await page.setViewportSize({ width: 1264, height: 841 });
-        await page.getByRole('button', { name: locale === 'en' ? 'Split view' : 'Две панели', exact: true }).click();
+        // Keep the full set of outcomes and the last action visible in the README.
         await page.getByRole('button', { name: fixture.resultsButton, exact: true }).first().click();
         await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['readme-line-3'], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items: fixture.result, assignee: fixture.assignee, dueDate: fixture.dueDate });
         await page.getByText(fixture.result[0][1], { exact: true }).waitFor();
         await clearFocus(`results ${locale} ${theme}`);
         const results = `readme-results-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${results}`, animations: 'disabled' }); screenshots.push(results);
+        await page.keyboard.press('Escape');
+        await page.locator('.layout-switch').click();
+        await page.setViewportSize({ width: 1264, height: 841 });
       }
       assert.deepEqual(errors, []); console.log(JSON.stringify({ status: 'passed', screenshots })); return;
     }
@@ -467,8 +497,9 @@ const { execFileSync } = require('node:child_process');
         await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
         await page.evaluate(fixture => {
           const knowledge = { folder: { name: fixture.folder, path: 'C:\\fixture\\request-search', available: true }, brief: { text: fixture.brief, generatedAt: '2026-10-27T00:00:00.000Z', fingerprint: 'readme-fixture', stale: false, files: [] } };
-          window.callme.projectKnowledge = async () => structuredClone(knowledge);
-          window.callme.connectRepository = async () => structuredClone(knowledge);
+          let connected = false;
+          window.callme.projectKnowledge = async () => connected ? structuredClone(knowledge) : { folder: null, brief: null };
+          window.callme.connectRepository = async () => { connected = true; return structuredClone(knowledge); };
           window.callme.analyzeProject = async () => structuredClone(knowledge);
         }, fixture);
         await page.getByRole('button', { name: fixture.materials, exact: true }).click();
@@ -550,6 +581,16 @@ const { execFileSync } = require('node:child_process');
             await page.setViewportSize({ width, height: 841 });
             const view = `header-${locale}-${theme}-${width}`;
             views.push(await checkSpacing(page, view, '.app-header'));
+            if (width >= 640) {
+              const fits = await page.locator('.conversation .pane-header').evaluate(header => {
+                const bounds = header.getBoundingClientRect();
+                return [...header.querySelectorAll(':scope > button')].every(button => {
+                  const rect = button.getBoundingClientRect();
+                  return rect.width > 0 && rect.left >= bounds.left && rect.right <= bounds.right;
+                });
+              });
+              assert(fits, view + ': transcript header clips the materials or layout button');
+            }
             const geometry = await page.locator('.app-header').evaluate(node => {
               const bounds = node.getBoundingClientRect();
               const children = ['.brand', '.meeting-heading', '.header-actions'].filter(selector => node.querySelector(selector)).map(selector => ({ selector, rect: node.querySelector(selector).getBoundingClientRect() }));
@@ -871,6 +912,39 @@ const { execFileSync } = require('node:child_process');
       const start = async () => { await selectWindow(); await page.getByRole('button', { name: /Начать встречу|Новая встреча/, exact: true }).click(); await page.getByText('Идёт встреча', { exact: true }).waitFor(); };
       const stop = async () => { await page.getByRole('button', { name: 'Завершить', exact: true }).click(); await page.getByText('Встреча сохранена', { exact: true }).waitFor(); };
       await page.getByText('Здесь появится вариант ответа собеседнику.', { exact: true }).waitFor();
+      await selectWindow();
+      await page.evaluate(() => {
+        const fixture = window.uiFixture;
+        fixture.probeTracks = []; fixture.unexpected = [];
+        const originals = [];
+        const wrap = (owner, key, wrapper) => {
+          const fn = owner[key];
+          originals.push(() => { owner[key] = fn; });
+          owner[key] = wrapper(fn);
+        };
+        for (const key of ['getUserMedia', 'getDisplayMedia']) {
+          wrap(navigator.mediaDevices, key, fn => async options => {
+            const stream = await fn(options);
+            fixture.probeTracks.push(...stream.getTracks());
+            return stream;
+          });
+        }
+        for (const key of ['start', 'audio', 'frame', 'note', 'agentAsk']) {
+          wrap(window.callme, key, () => () => fixture.unexpected.push(key));
+        }
+        fixture.restore = () => originals.forEach(restore => restore());
+      });
+      await page.getByRole('button', { name: 'Проверить звук' }).click();
+      await page.getByRole('button', { name: 'Начать проверку' }).press('Enter');
+      await page.getByText('Пока тихо', { exact: true }).nth(1).waitFor();
+      assert.equal(await page.evaluate(() => window.uiFixture.probeTracks.find(t => t.kind === 'video').readyState), 'ended');
+      await page.keyboard.press('Escape');
+      await page.locator('.sound-dialog').waitFor({ state: 'hidden' });
+      assert.deepEqual(await page.evaluate(() => {
+        const fixture = window.uiFixture;
+        fixture.restore();
+        return [fixture.probeTracks.map(track => track.readyState), fixture.unexpected];
+      }), [['ended', 'ended', 'ended'], []], 'Cancelling preflight must release devices without creating a meeting or sending media');
       const notes = page.getByRole('textbox', { name: 'Заметки', exact: true });
       const switchProject = async name => {
         await page.locator('.project-picker-trigger').click();
@@ -988,6 +1062,16 @@ const { execFileSync } = require('node:child_process');
       await page.getByRole('button', { name: 'Сохранить Markdown' }).click();
       await page.getByText('Файл Markdown сохранён').waitFor();
       assert.equal(await page.evaluate(() => window.uiFixture.markdown), '# ' + copied, 'file and clipboard must share the same reviewed selection');
+      const desktop = page.getByRole('button', { name: 'Открыть в Codex', exact: true });
+      await page.evaluate(() => {
+        const open = window.callme.openTaskInCodex;
+        window.callme.openTaskInCodex = async () => { window.callme.openTaskInCodex = open; throw Error('missing client'); };
+      });
+      await desktop.click();
+      await page.getByText(/Не удалось открыть Codex/).waitFor();
+      await desktop.click();
+      await page.getByText(/Проверьте черновик в Codex/).waitFor();
+      assert.equal(await page.evaluate(() => window.uiFixture.taskHandoff), '# ' + copied);
       await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.evaluate(() => {
         for (let index = 0; index < 30; index++) window.uiFixture.emit('assistant', { id: 'follow-assistant-' + index, role: 'assistant', text: 'Строка помощника '.repeat(18) + index, state: 'done', kind: 'answer', createdAt: Date.now() + index });
@@ -1361,7 +1445,7 @@ const { execFileSync } = require('node:child_process');
     await page.setViewportSize(previousViewport);
     await page.evaluate(({ id, context }) => window.uiFixture.emit('assistant', { id, role: 'assistant', text: 'Сначала уточните допустимый формат номера и права доступа.\n\n- Можно ли вставить номер из письма целиком?\n- Что показывать, если заявка недоступна?\n\n[Открыть источник](https://example.com/design)', state: 'done', kind: 'research', createdAt: Date.now(), context }), { id: researchRequestId, context: assistantContext });
     await page.getByRole('button', { name: 'Итоги встречи', exact: true }).first().click();
-    await page.getByText('Подтверждённые решения и задачи попадут в контекст следующих встреч проекта.', { exact: true }).waitFor();
+    await page.getByText('В следующих встречах помощник учтёт подтверждённые решения и невыполненные задачи.', { exact: true }).waitFor();
     const summaryRequestCount = await requestCount();
     await page.getByRole('button', { name: 'Составить итоги', exact: true }).click();
     await page.waitForFunction(count => window.uiFixture.requests.length === count + 1, summaryRequestCount);

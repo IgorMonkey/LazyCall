@@ -7,6 +7,7 @@ const path = require("node:path");
 const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
 const { scanContextFolder, resolveContextSelection, suggestContextFiles } = require(path.join(build, "folder-context"));
 const { ProjectContextStore } = require(path.join(build, "context-store"));
+const { ProjectKnowledgeStore } = require(path.join(build, "project-knowledge"));
 const temporary = () => mkdtemp(path.join(tmpdir(), "callme-folder-context-"));
 
 test("folder scan is deterministic and skips hidden, sensitive, binary and generated trees", async () => {
@@ -112,6 +113,17 @@ test("nested folder imports persist relative paths without changing manual names
   assert.match(exported, /КОНЕЦ ПОЛНОГО КОНТЕКСТА/);
   assert.ok(!(await store.exportText(false)).includes("Цель конкретной встречи"));
   await assert.rejects(store.addFiles([source], ["../plan.md"]), /относительный путь/);
+  const manual = path.join(root, "manual.md");
+  await writeFile(manual, "independent note");
+  await store.addFiles([manual]);
+  const knowledge = new ProjectKnowledgeStore(path.join(root, "knowledge"));
+  await knowledge.bindFolder(folder);
+  await unlink(path.join(root, "owned", imported.files[0].id + ".txt"));
+  const current = await knowledge.loadForProject(null, store);
+  assert.equal(current.folder.copiesStale, true);
+  assert.equal((await knowledge.loadForProject(null, store, true)).folder.paused, true);
+  assert.match(await store.exportText(true, false), /independent note/);
+  assert.match(await store.text("", false), /independent note/);
 });
 
 test("folder refresh replaces only folder copies and validates the complete replacement first", async () => {

@@ -6,9 +6,9 @@ This is intent, not a list of available features or release dates.
 
 ## [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49)
 
-- Source builds show confirmed items and quotes from previous project meetings. Next, check moved folders and changed files before a repeat call.
+- Source builds show confirmed items and quotes from previous project meetings. Before a repeat call, check folder changes, mark tasks complete, reopen questions or continue without code.
 - The timeline and split view are available in source builds. Compare them on long calls before the release.
-- Review outcomes after recording and prepare an editable task. Let people choose where to take it, even without an assistant.
+- Source builds support task copy, Markdown and a separate Codex draft. Verify external clients and audio devices before release.
 
 ## Assistant adapters
 

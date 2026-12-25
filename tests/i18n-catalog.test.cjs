@@ -20,11 +20,14 @@ async function loadCatalog() {
 }
 
 async function loadRuntimeCatalog() {
-  const catalogFile = path.join(root, "src", "renderer", "i18n-catalog.ts");
-  const catalog = compileModule(await readFile(catalogFile, "utf8"), catalogFile, () => { throw new Error("catalog must stay dependency-free"); });
+  const imports = new Map();
+  for (const name of ["i18n-catalog", "i18n-handoff", "folder-catalog"]) {
+    const file = path.join(root, "src", "renderer", name + ".ts");
+    imports.set("./" + name, compileModule(await readFile(file, "utf8"), file, () => { throw new Error("catalog must stay dependency-free"); }));
+  }
   const runtimeFile = path.join(root, "src", "renderer", "i18n.tsx");
   return compileModule(await readFile(runtimeFile, "utf8"), runtimeFile, (request) => {
-    if (request === "./i18n-catalog") return catalog;
+    if (imports.has(request)) return imports.get(request);
     if (request === "react") return { createContext: () => ({}), useContext: () => null, useMemo: fn => fn(), useState: value => [value, () => {}] };
     if (request === "react/jsx-runtime") return { jsx: () => null, jsxs: () => null };
     throw new Error(`unexpected runtime dependency: ${request}`);

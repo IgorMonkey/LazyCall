@@ -9,6 +9,15 @@ This guide covers common first-run problems in LazyCall. The exact wording may v
 3. If you want AI reply drafts, check the Codex connection separately. Recording and local transcription can work without an AI provider.
 4. Keep LazyCall and Windows up to date, and use the project's supported Windows x64 release.
 
+### Optional audio check in source builds
+
+1. Select the USB input and the call window. Open **Check audio** and start the check. Speak while playback is quiet. Only the microphone should respond.
+2. With headphones on, play speech through the default Windows output and stay quiet. Look for activity on system audio. Other apps using that output may also register.
+3. Unplug the USB input during a check. Finish, reconnect, refresh the device list, select it again and retry.
+4. Switch the default output and check the call app's route in Volume mixer. Restart the check on each route. Restore the original device and routing afterwards.
+
+The meters only detect sound. Verify transcription separately. Esc stops the check without creating a meeting.
+
 ## Microphone is missing, blocked, or busy
 
 If LazyCall reports that microphone access is denied, no microphone was found, or the microphone is busy:

@@ -18,7 +18,8 @@ body:has(.compact) { min-width: 0; background: var(--chrome); }
 .compact-content-body { display: grid; align-content: start; gap: 10px; min-height: 100%; }
 .compact-agent, .compact-eyebrow, .compact-shortcuts { margin: 0; color: var(--secondary); font-size: 12px; line-height: 18px; }
 .compact-eyebrow { display: flex; justify-content: space-between; gap: 8px; }
-.compact-quote, .compact-answer, .compact-state { border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); }
+.compact-quote, .compact-answer, .compact-state { border-radius: var(--control-radius); background: var(--surface); }
+.compact-answer .compact-quote { background: var(--surface-raised); }
 .compact-quote { padding: 10px 12px; }
 .compact-quote p:last-child { margin: 3px 0 0; font-size: 14px; line-height: 20px; }
 .compact-answer { min-width: 0; padding: 12px; }

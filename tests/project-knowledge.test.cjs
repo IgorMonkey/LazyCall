@@ -1,12 +1,14 @@
 const { mkdtemp } = require('./temporary.cjs');
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { mkdir, writeFile, rm } = require("node:fs/promises");
+const { mkdir, writeFile, rename, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 
 const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
 const { ProjectKnowledgeStore, fingerprintContext } = require(path.join(build, "project-knowledge"));
+const { RepositoryReader } = require(path.join(build, "repository-reader"));
+const { branchFingerprint } = require(path.join(build, "repository-identity"));
 const temporary = () => mkdtemp(path.join(tmpdir(), "callme-project-knowledge-"));
 
 test("uploaded display names are separate from verified repository source paths", async () => {
@@ -62,6 +64,39 @@ test("missing selected folder remains visible as unavailable and folderPath expl
   await rm(source, { recursive: true, force: true });
   assert.equal((await store.load()).folder.available, false);
   await assert.rejects(store.folderPath(), /недоступна/);
+  await mkdir(source);
+  const replacement = await store.load();
+  assert.equal(replacement.folder.available, false);
+  assert.equal(replacement.folder.needsConfirmation, true);
+  await assert.rejects(store.folderPath(), /недоступна/);
+});
+
+test("the saved overview tracks its actual file and branch, including uncommitted changes outside the returned excerpt", async () => {
+  const root = await temporary();
+  const source = path.join(root, "chosen");
+  await mkdir(path.join(source, ".git"), { recursive: true });
+  const head = path.join(source, ".git", "HEAD");
+  const file = path.join(source, "example.ts");
+  await writeFile(head, "ref: refs/heads/main\n");
+  await writeFile(file, "first\nold");
+  const store = new ProjectKnowledgeStore(path.join(root, "knowledge"));
+  await store.bindFolder(source);
+  let verified;
+  const reader = new RepositoryReader(source, undefined, undefined, (name, hash) => { verified = { name, hash }; });
+  await reader.call("repo_read", { path: "example.ts", limit: 1 });
+  const save = text => store.saveBrief(text, fingerprintContext("project"), [verified.name], [verified.name], sources);
+  const sources = { head: await branchFingerprint(source), hashes: [verified.hash] };
+  assert.equal((await save("Original")).brief.stale, false);
+  await writeFile(head, "ref: refs/heads/feature\n");
+  assert.equal((await store.load()).brief.stale, true);
+  await writeFile(head, "ref: refs/heads/main\n");
+  await writeFile(file, "first\nnew");
+  assert.equal((await store.load()).brief.stale, true);
+  await assert.rejects(save("Analysis raced with a change"), /Источники/);
+  await rename(file, path.join(source, "moved.ts"));
+  const missing = await store.load();
+  assert.equal(missing.brief.stale, true);
+  assert.equal(missing.brief.text, "Original");
 });
 
 test("knowledge rejects malformed metadata and invalid brief paths without overwriting valid state", async () => {

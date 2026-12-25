@@ -11,6 +11,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: subgrid;
 }
+.workspace:not(.timeline) { background: var(--chrome); column-gap: 12px; }
+.workspace:not(.timeline) > :is(.conversation, .assistant-pane) { background: var(--surface); border-radius: 12px; overflow: hidden; }
 .workspace > .conversation { grid-column: 1; }
 .workspace > .assistant-pane { grid-column: 2; }
 .workspace .pane-header { grid-row: 1; padding-inline: var(--workspace-inset); }

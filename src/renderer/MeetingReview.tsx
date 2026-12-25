@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AssistantMessage, MeetingResults, ResultItem, TranscriptLine } from "../shared";
+import { taskDestinations, taskTitle } from "../task-handoff";
 import { setResultStatus } from "./Results";
 import { ResultEvidence, resultDetails } from "./ResultEvidence";
 import { MessageText } from "./MessageText";
@@ -29,22 +30,7 @@ interface ReviewProps {
 const groups = ["decision", "task", "question"] as const;
 const selectable = (item: ResultItem) => item.status === "confirmed" && !item.evidenceStale;
 const textLimit = 100_000;
-type Transfer = "task" | "title" | "markdown";
-
-function taskTitle(project: string | undefined, goal: string | undefined, startedAt: string, locale: string, fallback: string) {
-  const name = project?.replace(/\s+/g, " ").trim() ?? "";
-  const topic = goal?.trim().split(/\r?\n/, 1)[0].replace(/\s+/g, " ").replace(/[.!。]+$/, "").trim() ?? "";
-  const normalized = (text: string) => text.normalize().toLocaleLowerCase(locale);
-  const repeated = normalized(topic) === normalized(name);
-  const prefixed = normalized(topic).startsWith(normalized(name) + " — ");
-  const characters = Array.from(topic);
-  const subject = characters.length > 100 ? characters.slice(0, 99).join("") + "…" : topic;
-  const title = [prefixed ? "" : name, repeated ? "" : subject].filter(Boolean).join(" — ") || fallback;
-  const date = new Date(startedAt);
-  if (!Number.isFinite(date.getTime())) return title;
-  const day = date.toLocaleDateString(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "long" });
-  return `${title} (${day})`;
-}
+type Transfer = keyof typeof taskDestinations | "title";
 
 export function MeetingReview({ completion, open, results, lines, note, project, goal, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
   const { locale, t } = useI18n();
@@ -67,6 +53,19 @@ export function MeetingReview({ completion, open, results, lines, note, project,
   const [includedNote, setIncludedNote] = useState("");
   const [preview, setPreview] = useState(false);
   const [draft, setDraft] = useState<{ source: string; title: string; body: string }>();
+  const [lookup, setLookup] = useState<{ key: string; collision: boolean }>();
+  const key = JSON.stringify([results.sessionId, locale, project, goal]);
+  const collision = lookup?.key === key ? lookup.collision : undefined;
+  const hasDraft = !!draft;
+  useEffect(() => {
+    if (!open || hasDraft || collision !== undefined) return;
+    let active = true;
+    // The title check is a convenience. It must not block offline handoff on a broken journal.
+    void window.callme.taskTitleCollision(results.sessionId, locale)
+      .then(value => { if (active) setLookup({ key, collision: value }); })
+      .catch(() => { if (active) setLookup({ key, collision: false }); });
+    return () => { active = false; };
+  }, [open, hasDraft, key, collision, results.sessionId, locale]);
   const [transferring, setTransferring] = useState<Transfer>();
   const [notice, setNotice] = useState("");
   const byId = useMemo(() => new Map(open ? lines.map(line => [line.id, line]) : []), [open, lines]);
@@ -101,7 +100,7 @@ export function MeetingReview({ completion, open, results, lines, note, project,
   };
   const prepare = () => {
     if (!draft || changed) {
-      const title = draft?.title ?? taskTitle(project, goal, startedAt, locale, t("Встреча"));
+      const title = draft?.title ?? taskTitle(project, goal, startedAt, locale, collision);
       const body = chosen.map(item => {
         const times = item.evidenceIds.flatMap(id => {
           const line = byId.get(id);
@@ -125,12 +124,15 @@ export function MeetingReview({ completion, open, results, lines, note, project,
   const unavailable = titleUnavailable || !body;
   const transfer = async (target: Transfer) => {
     if (target === "title" ? titleUnavailable : unavailable) return;
-    const text = target === "markdown" ? markdown : target === "title" ? title : plainText;
+    const text = target === "title" ? title : taskDestinations[target].format === "markdown" ? markdown : plainText;
     if (text.length > textLimit) return;
     setTransferring(target);
     setNotice("");
     try {
-      if (target === "markdown") {
+      if (target === "codex") {
+        await window.callme.openTaskInCodex(text, locale);
+        setNotice("Проверьте черновик в Codex. Сообщение не отправлено.");
+      } else if (target === "markdown") {
         const saved = await window.callme.saveTaskMarkdown(text);
         setNotice(saved ? "Файл Markdown сохранён" : "Сохранение отменено");
       } else {
@@ -138,7 +140,8 @@ export function MeetingReview({ completion, open, results, lines, note, project,
         setNotice(target === "title" ? "Название скопировано" : "Задача скопирована");
       }
     } catch {
-      setNotice(target === "markdown" ? "Не удалось сохранить файл. Попробуйте ещё раз." : "Не удалось скопировать. Попробуйте ещё раз.");
+      setNotice(target === "codex" ? "Не удалось открыть Codex. Проверьте установку или скопируйте задачу." :
+        target === "markdown" ? "Не удалось сохранить файл. Попробуйте ещё раз." : "Не удалось скопировать. Попробуйте ещё раз.");
     } finally { setTransferring(undefined); }
   };
 
@@ -149,7 +152,6 @@ export function MeetingReview({ completion, open, results, lines, note, project,
         <h2 id="review-heading" ref={heading} tabIndex={-1}>{preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
       </header>
       {preview && draft ? <>
-        <p>{t("Проверьте текст перед копированием или сохранением.")}</p>
         <Field id="task-title" label={t("Название задачи")}>
           <div className="review-title">
             <Input id="task-title" aria-describedby="task-title-help" value={draft.title} disabled={!!transferring} onChange={event => { setDraft({ ...draft, title: event.target.value }); setNotice(""); }} />
@@ -163,10 +165,12 @@ export function MeetingReview({ completion, open, results, lines, note, project,
         {plainText.length > textLimit ? <p role="alert">{t("Сократите текст до 100 000 символов вместе с названием.")}</p> :
           markdown.length > textLimit && <p role="alert">{t("Для Markdown оставьте два символа перед названием.")}</p>}
         {changed && <p role="alert">{t("Итоги изменились. Проверьте выбор и соберите черновик заново.")}</p>}
+        <p className="review-destination" id="task-codex-help">{t("Для нового чата Codex получит путь к отдельной папке только с task.md. Папка проекта не откроется.")}</p>
         <div className="review-actions review-transfer">
           <Button variant="quiet" disabled={!!transferring} onClick={() => setPreview(false)}>{t("К выбору пунктов")}</Button>
           <Button loading={transferring === "markdown"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("markdown")}>{t("Сохранить Markdown")}</Button>
-          <Button variant="primary" loading={transferring === "task"} disabled={unavailable || plainText.length > textLimit} onClick={() => void transfer("task")}>{t("Скопировать задачу")}</Button>
+          <Button aria-describedby="task-codex-help" loading={transferring === "codex"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("codex")}>{t("Открыть в Codex")}</Button>
+          <Button variant="primary" loading={transferring === "clipboard"} disabled={unavailable || plainText.length > textLimit} onClick={() => void transfer("clipboard")}>{t("Скопировать задачу")}</Button>
           <p role="status">{notice && t(notice)}</p>
         </div>
       </> : <>
@@ -208,7 +212,7 @@ export function MeetingReview({ completion, open, results, lines, note, project,
         {changed && <p role="status">{t("Новый выбор заменит текст черновика.")}</p>}
         <div className="review-actions">
           {items.length > 0 && <span>{t("Выбрано пунктов: {count}", { count: chosen.length })}</span>}
-          <Button variant="primary" disabled={busy || !!saving} onClick={prepare}>{draft && !changed ? t("Открыть черновик") : notesOnly && selectedNote ? t("Создать из заметок") : chosen.length || selectedNote ? t("Подготовить задачу") : t("Написать задачу вручную")}</Button>
+          <Button variant="primary" loading={!draft && collision === undefined} disabled={busy || !!saving} onClick={prepare}>{draft && !changed ? t("Открыть черновик") : notesOnly && selectedNote ? t("Создать из заметок") : chosen.length || selectedNote ? t("Подготовить задачу") : t("Написать задачу вручную")}</Button>
         </div>
       </>}
     </div>

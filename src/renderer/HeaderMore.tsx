@@ -52,7 +52,6 @@ export function HeaderMore({ exportDisabled, onExport, onCompact, onHelp }: {
       }}>
       <Button variant="quiet" icon="screen" role="menuitem" tabIndex={-1} onClick={() => run(onCompact)}><span>{t("Мини-окно")}</span><kbd>Ctrl+Alt+Space</kbd></Button>
       <Button variant="quiet" icon="download" role="menuitem" tabIndex={-1} disabled={exportDisabled} onClick={() => run(onExport)}>{t("Экспорт")}</Button>
-      <div className="header-menu-divider" role="separator" />
       <Button variant="quiet" icon="help" role="menuitem" tabIndex={-1} onClick={() => run(onHelp)}>{t("Как пользоваться")}</Button>
     </div>
   </div>;

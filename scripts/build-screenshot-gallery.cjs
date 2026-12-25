@@ -69,6 +69,8 @@ const screens = [
   ['repository-analysis-timeout.png', 'Materials — error', 'Recoverable project overview timeout'],
   ['assistant-projects-list-v7.png', 'Projects', 'Project list'],
   ['assistant-projects-form-v7.png', 'Projects', 'New project form'],
+  ['gallery-prep-example.png', 'Preparation', 'Example task with a source quote, without recording'],
+  ['gallery-audio-check.png', 'Preparation', 'Optional two-channel audio check before starting'],
   ['gallery-projects-edit.png', 'Projects', 'Edit project form'],
   ['gallery-meetings-list.png', 'Meetings', 'Saved meetings list'],
   ['gallery-meetings-long-light.png', 'Meetings', 'Long history with a persistent title in the light theme'],
