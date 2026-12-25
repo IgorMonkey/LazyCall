@@ -236,9 +236,9 @@ h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: var(--weight-me
 .quick-notes { padding: 12px 24px 16px; border-top: 1px solid var(--line); flex-shrink: 0; }
 .quick-notes-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .quick-notes-heading h2 { font-size: 14px; line-height: 20px; }
-.quick-notes .ui-textarea { resize: none; min-height: 62px; height: 68px; }
-.ui-textarea { display: block; width: 100%; min-height: 64px; resize: vertical; padding: 10px var(--control-padding); border: 1px solid #dcdeda; border-radius: var(--control-radius); background: #fff; color: var(--ink); font-size: 14px; line-height: 22px; }
-.ui-textarea:disabled { color: var(--secondary); background: #f3f3f0; resize: none; }
+.quick-notes .ui-textarea { min-height: 62px; height: 68px; }
+.ui-textarea { display: block; width: 100%; min-height: 64px; resize: none; padding: 10px var(--control-padding); border: 1px solid #dcdeda; border-radius: var(--control-radius); background: #fff; color: var(--ink); font-size: 14px; line-height: 22px; }
+.ui-textarea:disabled { color: var(--secondary); background: #f3f3f0; }
 .ui-textarea::placeholder { color: #72747a; opacity: 1; }
 .assistant-composer .ui-textarea { max-height: 160px; }
 .composer-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
