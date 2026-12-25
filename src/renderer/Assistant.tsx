@@ -104,7 +104,7 @@ export function Assistant({ status, messages, timeline, notes, noteLabel, phase,
       {messages.length === 0 && <div className="assistant-empty">
         {ready ? <p>{phase === "done" ? t("Задайте вопрос по записи или откройте итоги встречи.") : t("Здесь появится вариант ответа собеседнику.")}</p> : login}
       </div>}
-      {messages.map(message => <Reply key={message.id} message={message} onError={onError} onAddNote={onAddNote} />)}</div>
+      {messages.map(message => message.role === "user" && message.origin === "reply" ? null : <Reply key={message.id} message={message} onError={onError} onAddNote={onAddNote} />)}</div>
     </div>
     {awayFromBottom && messages.length > 0 && <FollowLatest label={t("К последнему ответу")} onClick={followLatest} />}
     </div>

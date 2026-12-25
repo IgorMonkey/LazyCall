@@ -144,6 +144,21 @@ const rejected = async task => {
     assert(markdown.includes('FIXTURE_A_CONFIRMED_TASK'));
     assert(markdown.includes('FIXTURE_TRANSCRIPT_CONFIRMED'));
 
+    // Saving a task must use only the edited preview, even with a full meeting open.
+    const taskFile = path.join(data, 'edited-task.md');
+    const task = '# Check permissions\n\n- Редактированный текст\n';
+    await instance.evaluate(({ dialog }, filePath) => {
+      const choices = [{ canceled: true }, { canceled: false, filePath: filePath + '.txt' }, { canceled: false, filePath }];
+      dialog.showSaveDialog = async () => choices.shift();
+    }, taskFile);
+    const saveTask = text => page.evaluate(value => window.callme.saveTaskMarkdown(value), text);
+    assert(await rejected(() => saveTask('x'.repeat(100001))), 'oversized Markdown must reject before opening a dialog');
+    assert.equal(await saveTask(task), false, 'cancel leaves the task unsaved');
+    assert(await rejected(() => saveTask(task)), 'the Markdown filter alone cannot enforce the extension');
+    assert.equal(await saveTask(task), true);
+    assert.equal(await readFile(taskFile, 'utf8'), task);
+    assert.equal(await readFile(exported, 'utf8'), markdown, 'the full meeting export remains separate');
+
     await page.evaluate(id => window.callme.selectProject(id), created.b.id);
     await selectFixtureFile(projectBFile);
     const workspaceB = await page.evaluate(async () => { await window.callme.setGoal('FIXTURE_GOAL_B'); return window.callme.addContextFiles(); });

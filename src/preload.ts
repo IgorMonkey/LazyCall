@@ -77,6 +77,7 @@ const api: DesktopApi = {
   health: (message, severity) => ipcRenderer.send("capture:health", severity ? { message, severity } : message),
   note: (text, sessionId) => ipcRenderer.invoke("meeting:note", { text, sessionId }),
   export: () => ipcRenderer.invoke("meeting:export"),
+  saveTaskMarkdown: text => ipcRenderer.invoke("task:save-markdown", text),
   onTranscript: fn => subscribe("transcript", fn),
   onStatus: fn => subscribe("whisper:status", fn),
   onHealth: fn => subscribe("health", fn),
