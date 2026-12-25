@@ -9,9 +9,9 @@
 
 LazyCall расшифровывает разговор на вашем компьютере. Подключите папку проекта и помощника, чтобы во время встречи сверить ответ с кодом. После встречи проверьте договорённости по репликам и подготовьте задачу для команды или ИИ.
 
-[**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Смотреть демо**](https://raw.githubusercontent.com/IgorMonkey/LazyCall/main/docs/demo/meeting-en.mp4) (38 с, на английском, MP4) | [English](README.md)
+[**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Смотреть демо**](https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4) (38 с, на английском, MP4) | [English](README.md)
 
-<a href="https://raw.githubusercontent.com/IgorMonkey/LazyCall/main/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Открыть демо. Помощник проверяет в коде, видны ли заявки другой команды."></a>
+<a href="https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Открыть демо. Помощник проверяет в коде, видны ли заявки другой команды."></a>
 
 В демо команда обсуждает доступ к чужим заявкам. Помощник находит проверку прав в коде, а вы готовите черновик задачи на тест в Codex. Перед отправкой его можно отредактировать.
 

@@ -64,10 +64,8 @@ for (const [backend, assetName] of [
   await mkdir(output, { recursive: true });
   let exe = await findExe(output);
   if (!exe) {
-    execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-      "Expand-Archive -LiteralPath $env:CALLME_ARCHIVE -DestinationPath $env:CALLME_OUTPUT -Force"], {
-      windowsHide: true, env: { ...process.env, CALLME_ARCHIVE: archive, CALLME_OUTPUT: output }, stdio: "inherit"
-    });
+    // Windows tar handles ZIP archives without depending on the installed PowerShell Archive module.
+    execFileSync("tar.exe", ["-xf", archive, "-C", output], { windowsHide: true, stdio: "inherit" });
     exe = await findExe(output);
   }
   if (!exe) throw new Error("В архиве нет whisper-server.exe");
@@ -82,6 +80,7 @@ const cublasSha = "67b0934a6359e4ee26fff823c356021589d392c4fd49ca12624f570edc08e
 const cublasArchive = await download(cublasOrigin, cublasName, cublasSha);
 const cudaDirectory = path.dirname(path.join(root, manifest.cuda));
 execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($env:CALLME_ARCHIVE)
 try {

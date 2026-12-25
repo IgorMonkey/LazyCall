@@ -9,9 +9,9 @@
 
 LazyCall transcribes your call locally. Connect an assistant and a project folder to check an answer against the code while you talk. After the call, review the decisions alongside the original conversation and turn them into a task for your team or coding assistant.
 
-[**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Watch the demo**](https://raw.githubusercontent.com/IgorMonkey/LazyCall/main/docs/demo/meeting-en.mp4) (38s, MP4) | [Русский](README.ru.md)
+[**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Watch the demo**](https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4) (38s, MP4) | [Русский](README.ru.md)
 
-<a href="https://raw.githubusercontent.com/IgorMonkey/LazyCall/main/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Play demo. The assistant checks whether people can see another team’s requests."></a>
+<a href="https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Play demo. The assistant checks whether people can see another team’s requests."></a>
 
 In the demo, someone asks if they can see another team’s requests. The assistant finds the access check in the code. You turn the decision into a test task and review the draft in Codex before sending it.
 
