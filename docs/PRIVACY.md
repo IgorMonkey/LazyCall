@@ -6,8 +6,9 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 
 | Activity | Where data goes |
 | --- | --- |
-| Recovery in source builds | A local marker contains only the latest active recording ID. It lets LazyCall check one journal after a crash. Opening the saved portion does not restart capture. Dismissing the reminder keeps the meeting. |
-| Support report in source builds | Preview builds an in-memory snapshot of app, runtime and OS versions, architecture, component states and bounded recognition counters. Copy writes the displayed JSON to the system clipboard, where clipboard history or sync may apply. LazyCall does not upload it. |
+| [Optional Base model](SPEECH_MODELS.md) | Choosing Download contacts Hugging Face and its file hosts. They receive the download request and network address. No meeting content or sign-in credentials are sent. Verification and speech processing run locally. |
+| Recovery | A local marker contains only the latest active recording ID. It lets LazyCall check one journal after a crash. Opening the saved portion does not restart capture. Dismissing the reminder keeps the meeting. |
+| Support report | Preview builds an in-memory snapshot of app, runtime and OS versions, architecture, component states and bounded recognition counters. Copy writes the displayed JSON to the system clipboard, where clipboard history or sync may apply. LazyCall does not upload it. |
 | Pre-call note drafts | Before a meeting session exists, switching projects or opening history keeps each draft in window memory. **No project** has a separate draft. Closing or reloading the window discards these unsaved drafts. Once a note belongs to a session, it follows the normal meeting storage rules. |
 | Recording and transcription | Microphone and system audio are processed locally by Whisper; final utterances are stored locally. |
 | Selected screen | With Codex, selected frames are saved locally and can be sent when screen context is enabled. The text API receives no frames. |

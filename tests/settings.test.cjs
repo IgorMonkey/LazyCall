@@ -10,6 +10,7 @@ test('preferences persist across loads and reject unsupported values without ove
   const directory = await mkdtemp(path.join(tmpdir(), 'callme-settings-'));
   assert.deepEqual(await loadSettings(directory), defaults);
   const saved = { language: 'en', locale: 'en', compute: 'cpu', autoHints: true, autoSummary: false, screenContext: false, enterToSend: true, model: 'fixture-model/v1', reasoningEffort: 'high', theme: 'dark' };
+  saved.speechModel = 'base';
   await storeSettings(directory, saved);
   assert.deepEqual(await loadSettings(directory), saved);
   await assert.rejects(storeSettings(directory, { language: 'xx', compute: 'shell' }));
@@ -23,6 +24,7 @@ test('preferences persist across loads and reject unsupported values without ove
   await assert.rejects(storeSettings(directory, { ...defaults, theme: 'sepia' }));
   await assert.rejects(storeSettings(directory, { ...defaults, locale: 'fr' }));
   await assert.rejects(storeSettings(directory, { ...defaults, weeklyReport: 'yes' }));
+  await assert.rejects(storeSettings(directory, { ...defaults, speechModel: '../other.bin' }));
   assert.deepEqual(JSON.parse(await readFile(path.join(directory, 'settings.json'), 'utf8')), saved, 'Invalid preferences must not replace the durable valid file');
   await writeFile(path.join(directory, 'settings.json'), JSON.stringify({ language: 'ru', compute: 'auto', enterToSend: false }));
   assert.deepEqual(await loadSettings(directory), { ...defaults, enterToSend: false }, 'An explicit legacy opt-out must be preserved');

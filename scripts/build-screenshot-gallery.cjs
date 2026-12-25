@@ -30,6 +30,7 @@ const checks = [
   ['check-assistant-ui.cjs', '--gallery-extra'],
   ['check-assistant-ui.cjs', '--data-controls'],
   ['check-assistant-ui.cjs', '--capture-recovery'],
+  ['check-assistant-ui.cjs', '--speech-models'],
   ['check-assistant-ui.cjs', '--readme-hero'],
   ['check-assistant-ui.cjs', '--readme-context'],
   ['check-assistant-ui.cjs', '--readme-onboarding'],
@@ -97,7 +98,8 @@ const screens = [
   ['transcript-stale-results.png', 'Transcript', 'Reviewing results after correcting a line'],
   ...['ru', 'en'].flatMap(locale => ['dark', 'light'].flatMap(theme => [
     ['readme-review-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Выбор договорённостей' : 'Select agreements'],
-    ['readme-task-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Черновик задачи' : 'Task draft']
+    ['readme-task-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Черновик задачи' : 'Task draft'],
+    ['readme-handoff-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Задача и запрос для Codex' : 'Task and Codex prompt']
   ])),
   ['codex-handoff-dark.png', 'Handoff', 'Codex desktop handoff options'],
   ['assistant-results-v7.png', 'Outcomes', 'Generated decisions, tasks, and questions'],
@@ -118,6 +120,7 @@ const screens = [
     [`gallery-interrupted-${locale}-${theme}.png`, 'Recovery', 'Reopen an interrupted meeting — ' + locale.toUpperCase() + ' ' + theme],
     [`gallery-delay-${locale}-${theme}.png`, 'Transcript', 'Oldest pending phrase — ' + locale.toUpperCase() + ' ' + theme],
     [`capture-recovery-${locale}-${theme}.png`, 'Recovery', 'Check sources after interruption — ' + locale.toUpperCase() + ' ' + theme],
+    [`gallery-speech-${locale}-${theme}.png`, 'Settings', 'Local speech models — ' + locale.toUpperCase() + ' ' + theme],
   ])),
   ['gallery-settings-data.png', 'Settings', 'Stored meetings and local integration settings'],
   ['gallery-settings-appearance.png', 'Settings', 'Appearance and assistant layout'],
@@ -167,7 +170,7 @@ const publicScreens = new Set([
   'assistant-main-done-v8.png', 'assistant-live-target-v8.png', 'assistant-results-v7.png',
   ...comparisons.map(([file]) => file),
   ...screens.filter(([file]) => /^gallery-(api|storage|weekly)-/.test(file)).map(([file]) => file),
-  ...screens.filter(([file]) => /^(capture-recovery|gallery-(diagnostics|interrupted|delay))-(en|ru)-dark/.test(file)).map(([file]) => file),
+  ...screens.filter(([file]) => /^(capture-recovery|gallery-(diagnostics|interrupted|delay|speech))-(en|ru)-dark/.test(file)).map(([file]) => file),
   ...screens.filter(([file]) => /^readme-(review|task)-/.test(file)).map(([file]) => file),
   'readme-recap-en-light.png', 'readme-recap-en-dark.png', 'readme-recap-ru-light.png', 'readme-recap-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',

@@ -78,7 +78,7 @@ export function Compact() {
     <header className="compact-header">
       <div className="compact-brand"><BrandMark /><strong aria-label="LazyCall"><BrandWordmark /></strong></div>
       <div className="compact-navigation">
-        {follow.awayFromBottom && <FollowLatest label={t("showLatestAnswer")} onClick={follow.followLatest} />}
+        {follow.awayFromBottom && <FollowLatest label={t("showLatestAnswer")} onClick={follow.returnToLatest} />}
         <Button size="compact" variant="quiet" onClick={() => void api().showMain()}>{t("openLazyCall")}</Button>
       </div>
     </header>

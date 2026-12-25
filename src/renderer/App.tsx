@@ -616,7 +616,7 @@ export function App() {
             results={results} onSave={saveResults} onOpenResults={openResults} onAddNote={addNote} onError={report} />
           </div>
         </div>
-        {!readingRecap && awayFromBottom && (lines.length > 0 || timeline) && <FollowLatest label={timeline ? t("К концу ленты") : t("К последней реплике")} onClick={followLatest} />}
+        {!readingRecap && awayFromBottom && (lines.length > 0 || timeline) && <FollowLatest label={timeline ? t("К концу ленты") : t("К последней реплике")} onClick={follow.returnToLatest} />}
         </div>
         {!timeline && <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div>
           {noteField}<div className="quick-notes-actions">{noteStatus}</div>

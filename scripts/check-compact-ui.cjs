@@ -159,6 +159,7 @@ const { checkSpacing } = require("./ui-spacing.cjs");
     await page.getByRole("button", { name: "К последнему ответу" }).waitFor();
     assert(await content.evaluate(node => node.scrollTop < 8), "manual reading position was hijacked by a stream update");
     await page.getByRole("button", { name: "К последнему ответу" }).click();
+    await page.getByRole("button", { name: "К последнему ответу" }).waitFor({ state: "detached" });
     assert(await content.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight <= 24), "follow button did not return to latest answer");
     await page.evaluate(() => window.compactFixture.emit({ busy: false, error: "Не удалось получить ответ. Проверьте подключение и повторите запрос." }));
     await page.getByRole("alert").waitFor();

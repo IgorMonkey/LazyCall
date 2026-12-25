@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AssistantMessage, MeetingResults, ResultItem, TranscriptLine } from "../shared";
-import { taskDestinations, taskTitle } from "../task-handoff";
+import { codexTaskPrompt, taskDestinations, taskTitle } from "../task-handoff";
 import { setResultStatus } from "./Results";
 import { ResultEvidence, resultDetails } from "./ResultEvidence";
 import { MessageText } from "./MessageText";
 import { useI18n } from "./i18n";
-import { Button, Checkbox, Field, Input, TextArea } from "./ui";
+import { Button, Checkbox, Field, Icon, Input, TextArea } from "./ui";
 import "./meeting-review.css";
 
 interface ReviewProps {
@@ -68,11 +68,13 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     return () => { active = false; };
   }, [open, hasDraft, key, collision, results.sessionId, locale]);
   const [transferring, setTransferring] = useState<Transfer>();
+  const [handoff, setHandoff] = useState<{ title: string; body: string; prompt: string }>();
   const [notice, setNotice] = useState("");
   const byId = useMemo(() => new Map(open ? lines.map(line => [line.id, line]) : []), [open, lines]);
   useEffect(() => {
     if (open) heading.current?.focus();
-  }, [open, preview]);
+    else setHandoff(undefined);
+  }, [open, preview, handoff]);
   if (!open) return null;
 
   const labels = { decision: t("Решение"), task: t("Задача"), question: t("Открытый вопрос") };
@@ -133,7 +135,7 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     try {
       if (target === "codex") {
         await window.callme.openTaskInCodex(text, locale);
-        setNotice("Проверьте черновик в Codex. Сообщение не отправлено.");
+        setHandoff({ title, body, prompt: codexTaskPrompt(locale) });
       } else if (target === "markdown") {
         const saved = await window.callme.saveTaskMarkdown(text, reviewedSession);
         setNotice(saved ? "Файл Markdown сохранён" : "Сохранение отменено");
@@ -151,9 +153,23 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     <div className="review-sheet">
       <header className="review-header">
         {completion}
-        <h2 id="review-heading" ref={heading} tabIndex={-1}>{preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
+        <h2 id="review-heading" ref={heading} tabIndex={-1}>{handoff ? t("Черновик для Codex") : preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
       </header>
-      {preview && draft ? <>
+      {handoff ? <>
+        <div className="review-handoff">
+          <div className="handoff-file"><Icon name="file" /><strong>task.md</strong><span>{t("Только текст задачи")}</span></div>
+          <h3>{handoff.title}</h3>
+          <p>{handoff.body}</p>
+          <div className="handoff-prompt">
+            <strong>{t("Текст запроса")}</strong>
+            <p>{handoff.prompt}</p>
+          </div>
+        </div>
+        <div className="review-actions">
+          <span role="status">{t("Проверьте черновик в Codex. Сообщение не отправлено.")}</span>
+          <Button onClick={() => setHandoff(undefined)}>{t("Вернуться к задаче")}</Button>
+        </div>
+      </> : preview && draft ? <>
         <Field id="task-title" label={t("Название задачи")}>
           <div className="review-title">
             <Input id="task-title" aria-describedby="task-title-help" value={draft.title} disabled={!!transferring} onChange={event => { setDraft({ ...draft, title: event.target.value }); setNotice(""); }} />

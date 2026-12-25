@@ -143,10 +143,11 @@ async function runScenario(root, name, options) {
   const userData = path.join(scenarioRoot, "user-data");
   const localAppData = path.join(scenarioRoot, "local-app-data");
   await mkdir(appRoot, { recursive: true });
-  await writeFile(path.join(appRoot, "package.json"), JSON.stringify({ name: "callme-update-fixture", version: "0.3.5-alpha.1", main: fixtureMain }));
+  await writeFile(path.join(appRoot, "package.json"), JSON.stringify({ name: "callme-update-fixture", version: options.version || "0.3.5-alpha.1", main: fixtureMain }));
   // forceDevUpdateConfig still reads this file for the cache directory while
   // the updater client itself is set explicitly in the fixture.
-  await writeFile(path.join(appRoot, "dev-app-update.yml"), `provider: generic\nurl: ${options.feed}\nupdaterCacheDirName: callme-update-fixture\n`);
+  const cache = options.differential ? "callme-updater" : "callme-update-fixture";
+  await writeFile(path.join(appRoot, "dev-app-update.yml"), `provider: generic\nurl: ${options.feed}\nupdaterCacheDirName: ${cache}\n`);
   const electron = require("electron");
   const environment = {
     ...process.env,
@@ -158,6 +159,7 @@ async function runScenario(root, name, options) {
     CALLME_UPDATE_FEED: options.feed,
     CALLME_UPDATE_RETRY_FEED: options.retryFeed || "",
     CALLME_UPDATE_DOWNLOAD: options.download ? "true" : "false",
+    CALLME_UPDATE_DIFFERENTIAL: options.differential ? "true" : "false",
     LOCALAPPDATA: localAppData,
     APPDATA: path.join(scenarioRoot, "app-data"),
     TEMP: path.join(scenarioRoot, "temp"),
@@ -234,4 +236,5 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error.stack || error); process.exitCode = 1; });
+if (require.main === module) main().catch(error => { console.error(error.stack || error); process.exitCode = 1; });
+module.exports = { runScenario };

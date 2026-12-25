@@ -39,6 +39,30 @@
 .review-transfer > .button:first-child { margin-right: auto; }
 .review-transfer > [role="status"] { flex-basis: 100%; min-height: 21px; text-align: end; font-size: 14px; }
 .review-actions { justify-content: flex-end; }
+.review-sheet:has(> .review-handoff) {
+  box-sizing: border-box;
+  width: min(100%, 828px);
+  padding: clamp(16px, 3vh, 24px) clamp(16px, 3vw, 24px);
+  gap: clamp(16px, 3vh, 24px);
+  background: var(--surface);
+  border-radius: 16px;
+}
+.review-handoff { display: grid; min-width: 0; gap: 14px; }
+.review-handoff h3 { margin: 0; font-size: 22px; font-weight: var(--weight-medium); line-height: 1.25; }
+.review-handoff p { white-space: pre-wrap; font-size: 17px; }
+.handoff-file { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--secondary); }
+.handoff-file .icon { color: var(--accent); }
+.handoff-file span { margin-inline-start: 10px; }
+.handoff-file strong, .handoff-prompt strong { font-size: 14px; font-weight: var(--weight-medium); }
+.handoff-prompt { display: grid; gap: 8px; padding: 16px; border-radius: 12px; background: var(--surface-raised); }
+.review-handoff + .review-actions > span { flex: 1 1 300px; font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .review-quotes, .review-title, .review-handoff, .handoff-prompt {
+    animation: review-enter var(--motion-step) ease-out backwards;
+  }
+  .handoff-prompt { animation-delay: 80ms; }
+}
+@keyframes review-enter { from { opacity: .35; transform: translateY(6px); } }
 .review-note p { white-space: pre-wrap; margin: 8px 0 0 30px; }
 .review-sheet .ui-textarea { width: 100%; min-height: 160px; max-height: 28dvh; }
 @media (max-height: 700px) {

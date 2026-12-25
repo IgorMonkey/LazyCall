@@ -25,6 +25,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
       - name: Verify tag, ref, and package version
@@ -85,25 +86,65 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           corepack yarn dist:web --prepackaged release/public-review/win-unpacked --full-installer
-      - name: Create artifact checksums
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          $files = Get-ChildItem 'release/web-installer' -Recurse -File
-          if ($files.Count -eq 0) { throw 'No web installer artifacts were created' }
-          $sums = $files | Sort-Object FullName | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $($_.Path.Substring((Get-Location).Path.Length + 1).Replace('\','/'))" }
-          Set-Content -Path 'release/web-installer/SHA256SUMS.txt' -Value $sums -Encoding utf8
-          Get-Content 'release/web-installer/SHA256SUMS.txt'
-      - name: Upload review artifacts
+      - name: Upload full installer and update metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: lazycall-release-review-${{ inputs.tag || inputs.ref }}
+          name: lazycall-full-${{ inputs.tag || inputs.ref }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
           compression-level: 0
           path: |
+            release/web-installer/LazyCall-Setup-*.exe
+            release/web-installer/*.exe.blockmap
+            release/web-installer/latest.yml
+            release/web-installer/SHA256SUMS.txt
+      - name: Upload web installer and payload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lazycall-web-${{ inputs.tag || inputs.ref }}
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          path: |
+            release/web-installer/nsis-web/LazyCall-Web-Setup-*.exe
+            release/web-installer/nsis-web/*.nsis.7z
+      - name: Upload review evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lazycall-review-${{ inputs.tag || inputs.ref }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
             release/public-review/public-stage.json
-            release/web-installer/**
+            release/web-installer/checksums.json
+            release/web-installer/web-installer-manifest.json
             test-results/packaged-check.json
             test-results/packaged-smoke.png
+
+  migrate:
+    name: Upgrade from 0.5.0 (${{ matrix.installer }})
+    needs: prepare
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [full, web]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: corepack yarn install --immutable
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: lazycall-full-${{ inputs.tag || inputs.ref }}
+          path: release/candidate
+      - name: Verify installed upgrade with a synthetic profile
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        shell: pwsh
+        run: ./scripts/check-windows-migration.ps1 -InstallerKind ${{ matrix.installer }} -Assets release/candidate

@@ -3,34 +3,31 @@
 [![CI](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml/badge.svg)](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml)
 [![Лицензия](https://img.shields.io/github/license/IgorMonkey/LazyCall?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F)](LICENSE)
 ![Платформа](https://img.shields.io/badge/%D0%BF%D0%BB%D0%B0%D1%82%D1%84%D0%BE%D1%80%D0%BC%D0%B0-Windows%20x64-0078D6)
-![Релиз](https://img.shields.io/badge/%D1%80%D0%B5%D0%BB%D0%B8%D0%B7-0.5.0-ff897a)
+![Релиз](https://img.shields.io/badge/%D1%80%D0%B5%D0%BB%D0%B8%D0%B7-0.6.0-ff897a)
 
-[**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
+**Как объяснить на созвоне, что делает код, который написал ИИ?**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=f2fd746cccca">
-  <img src="docs/screenshots/readme-main-ru-light.png?v=eef7e084c128" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
-</picture>
+LazyCall расшифровывает разговор на вашем компьютере. Подключите папку проекта и помощника, чтобы во время встречи сверить ответ с кодом. После встречи проверьте договорённости по репликам и подготовьте задачу для команды или ИИ.
 
-**О чём договорились и кто сделает следующий шаг?**
+[**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Смотреть демо**](https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4) (38 с, на английском, MP4) | [English](README.md)
 
-LazyCall — помощник для технических встреч на Windows. Он расшифровывает разговор на компьютере и связывает решения, задачи и открытые вопросы с конкретными репликами.
+<a href="https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Открыть демо. Помощник проверяет в коде, видны ли заявки другой команды."></a>
 
-Обсуждайте идею, даже если кода ещё нет, или подключите готовый репозиторий независимо от того, какими инструментами пользовалась команда. Без входа можно делать заметки, проверять решения и экспортировать встречу в Markdown. Для подсказок по разговору и выбранным материалам подключите помощника.
+В демо команда обсуждает доступ к чужим заявкам. Помощник находит проверку прав в коде, а вы готовите черновик задачи на тест в Codex. Перед отправкой его можно отредактировать.
 
-Новые профили открываются с [лентой встречи](#лента-встречи). После обновления можно оставить классический вид или перенести ответы в боковую панель.
-
-[English](README.md) · [Скачать](https://github.com/IgorMonkey/LazyCall/releases/latest) · [Скриншоты](docs/SCREENSHOTS.ru.md) · [Как помочь](CONTRIBUTING.ru.md) · [Приватность](docs/PRIVACY.ru.md) · [Устранение неполадок](docs/TROUBLESHOOTING.ru.md) · [Планы](docs/ROADMAP.ru.md)
+[Скриншоты](docs/SCREENSHOTS.ru.md) · [Как помочь](CONTRIBUTING.ru.md) · [Приватность](docs/PRIVACY.ru.md) · [Устранение неполадок](docs/TROUBLESHOOTING.ru.md) · [Планы](docs/ROADMAP.ru.md)
 
 > **Экспериментальный ранний релиз для Windows x64.** Приложение ещё сырое: возможны баги, задержки и неудачные подсказки. Тестируйте, приносите воспроизводимые ошибки и присылайте PR — проект открыт для участия.
 
-## Скачать `0.5.0`
+## Скачать `0.6.0`
 
-Файлы для установки доступны [на странице релиза](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.5.0).
+Файлы для установки доступны [на странице релиза](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.6.0).
 
-- [`LazyCall-Web-Setup-0.5.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/LazyCall-Web-Setup-0.5.0.exe) — около 820 КиБ; при установке скачивает около 919 МиБ.
-- [`LazyCall-Setup-0.5.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/LazyCall-Setup-0.5.0.exe) — около 920 МиБ; содержит офлайн-payload.
-- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/SHA256SUMS.txt) — проверьте скачанный файл.
+- [`LazyCall-Web-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Web-Setup-0.6.0.exe) — около 820 КиБ; при установке скачивает около 919 МиБ.
+- [`LazyCall-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Setup-0.6.0.exe) — около 1,04 ГиБ. Включает модель и среду распознавания.
+- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/SHA256SUMS.txt) — проверьте скачанный файл.
+
+При переходе с 0.5.0 приложение загрузит полный установщик. [Следующие обновления](docs/UPDATE_DOWNLOADS.ru.md) смогут использовать сохранённые части установщика. В [настройках записи](docs/SPEECH_MODELS.ru.md) можно дополнительно скачать Base.
 
 Это неподписанные ранние установщики, поэтому Windows может показать предупреждение. Локально проверены установка, повтор после повреждённой загрузки и удаление. Обновление опубликованной 0.3.6 до 0.3.7 через встроенный GitHub updater проверено на одной Windows-машине: тестовые проекты, данные встречи и настройки сохранились. Сверяйте checksums и используйте этот релиз только для тестирования.
 
@@ -73,21 +70,12 @@ LazyCall — помощник для технических встреч на Wi
 
 Записывайте разговоры с необходимым согласием участников. Не публикуйте реальные записи, фрагменты расшифровки, скриншоты, токены или закрытый исходный код в Issues.
 
-## Запуск из исходников
+## Лента встречи
 
-Для разработки нужны **Windows x64**, **Node.js 24 LTS**, Corepack и Yarn **4.13.0**.
-
-```powershell
-corepack enable
-yarn --version
-yarn install --immutable
-yarn build
-yarn test
-```
-
-`yarn setup` загружает закреплённые runtime и речевую модель для разработки. Сборка приложения, онлайн-установщик и проверки описаны в [инструкции сборки](docs/BUILD.ru.md).
-
-### Лента встречи
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=14d4cd459b17">
+  <img src="docs/screenshots/readme-main-ru-light.png?v=75a9c581dade" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
+</picture>
 
 При первом запуске открывается лента. В шапке встречи откройте «Отображение
 помощника» и выберите, где читать ответы. LazyCall запомнит выбор на этом компьютере.
@@ -123,7 +111,7 @@ yarn test
 «Собеседники», чтобы добавить черновик решения, задачи или открытого вопроса.
 Повторное нажатие на отмеченное облачко откроет итоги.
 
-### Разбор встречи
+## Разбор встречи
 
 После «Завершить» нажмите на время рядом с пунктом и сверьтесь с репликой.
 Подтвердите верные договорённости. Отметьте нужные пункты, нажмите
@@ -132,7 +120,9 @@ yarn test
 Без входа доступны «Скопировать название», «Скопировать задачу» и «Сохранить Markdown».
 Для одноимённых встреч в один день LazyCall добавит время в заголовок.
 «Открыть в Codex» подготовит для нового чата отдельную папку только с `task.md`.
-Проверьте текст перед отправкой. Внешний чат может выбрать своё имя.
+LazyCall покажет текст задачи и точный запрос для Codex. Кнопка «Вернуться к задаче»
+снова откроет редактор в LazyCall. Проверьте черновик в Codex перед отправкой.
+Внешний чат может выбрать своё имя.
 Полная запись экспортируется отдельно через «Ещё → Экспорт».
 
 Без помощника можно открыть «Редактировать итоги» или написать задачу вручную.
@@ -144,6 +134,20 @@ yarn test
 ещё и расшифровку, переписку и контекст, выберите «Все материалы встречи».
 
 [Пример разбора](docs/screenshots/meeting-review-ru.png?v=6d2356e1e8f5) с вымышленными данными.
+## Запуск из исходников
+
+Для разработки нужны **Windows x64**, **Node.js 24 LTS**, Corepack и Yarn **4.13.0**.
+
+```powershell
+corepack enable
+yarn --version
+yarn install --immutable
+yarn build
+yarn test
+```
+
+`yarn setup` загружает закреплённые runtime и речевую модель для разработки. Сборка приложения, онлайн-установщик и проверки описаны в [инструкции сборки](docs/BUILD.ru.md).
+
 ## Статус и ограничения
 
 Это ранний открытый проект, который ещё обкатывается на реальных созвонах. Подсказка может опоздать, неверно понять вопрос или дать ошибочный ответ. Интерфейс и поведение будут меняться по мере тестирования. Перед важной встречей проверьте звук и помощника на короткой тестовой записи.
@@ -168,8 +172,8 @@ yarn test
 <summary>Итоги встречи</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=a774705abc2f">
-  <img src="docs/screenshots/readme-results-ru-light.png?v=8654e76ef263" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=26978176a8b9">
+  <img src="docs/screenshots/readme-results-ru-light.png?v=7654e01a5530" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
 </picture>
 </details>
 

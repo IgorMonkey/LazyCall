@@ -27,7 +27,8 @@ const REDIST = {
   payloadBytes: 18_091_661,
   payloadSha256: "8b1595b5d0001e0747371ecfc2dccb604dc836fba0a778566e97a6bdb0816bb8",
   minimumCab: { name: "a4", bytes: 1_065_893, sha256: "6e8ee73933678c55973e83366e48e948b394c7a36743a36b7224c95de979b13f" },
-  license: "https://visualstudio.microsoft.com/wp-content/uploads/2025/10/Visual-C-V14-License-Redistributable_and_Runtime_ENU.docx"
+  license: "https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual-C-V14-License-Redistributable_and_Runtime_ENU-2-1.docx",
+  licenseSha256: "08651651a7602fc7c0e2763de0fde1ff9f868df2780597cd1775ee9d6441c783"
 };
 
 const dlls = {
@@ -125,6 +126,7 @@ try {
   const licenseResponse = await fetch(REDIST.license, { signal: AbortSignal.timeout(120_000) });
   if (!licenseResponse.ok) throw new Error(`VC license download failed: ${licenseResponse.status}`);
   await writeFile(licenseDocx, Buffer.from(await licenseResponse.arrayBuffer()));
+  if (await sha256(licenseDocx) !== REDIST.licenseSha256) throw new Error("VC license SHA-256 mismatch");
   const { stdout } = await exec(sevenZip, ["e", licenseDocx, "word/document.xml", "-so"], { windowsHide: true, timeout: 30_000, maxBuffer: 4 * 1024 * 1024 });
   const terms = documentText(stdout);
   if (terms.length < 1_000) throw new Error("VC license document did not contain readable terms");

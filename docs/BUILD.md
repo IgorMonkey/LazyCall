@@ -2,7 +2,7 @@
 
 [Русский](BUILD.ru.md)
 
-This guide describes the current Windows x64 public-review pipeline for version `0.5.0`. It creates review artifacts only; it does not publish a GitHub Release or make an update available to users.
+This guide describes the current Windows x64 public-review pipeline for version `0.6.0`. It creates review artifacts only; it does not publish a GitHub Release or make an update available to users.
 
 ## Development checks
 
@@ -63,6 +63,8 @@ $env:CALLME_RELEASE_REPOSITORY = 'IgorMonkey/LazyCall'
 yarn pack:public
 yarn dist:web --prepackaged release/public-review/win-unpacked --full-installer
 ```
+
+The full EXE uses its own `store-asar` archive. Review the EXE, block map, `latest.yml` and `SHA256SUMS.txt` under `release/web-installer`. The bootstrap and its solid payload live in `nsis-web`. Run the [migration checks](RELEASING.md) before publishing.
 
 The build validates this `owner/repository` value and writes the staged GitHub-provider update feed for that exact repository. A normal release uses the matching `latest.yml` feed; a future prerelease channel is a deliberate separate release decision. Its underlying Electron-builder calls use `--publish never`: these commands build files locally and do not create a repository, upload assets, publish a release, or enable updates.
 

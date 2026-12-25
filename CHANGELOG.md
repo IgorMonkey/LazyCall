@@ -1,5 +1,12 @@
 # LazyCall changelog
 
+## 0.6.0 — speech models and smaller repeat updates
+
+- Choose an optional multilingual Base model in Recording settings. The bundled offline model stays available.
+- Recover saved work after an interruption, see transcription backlog and preview diagnostics before copying.
+- Follow new phrases smoothly and review the task and prompt prepared for Codex.
+- Publish a block map with each full Windows installer. The upgrade from 0.5.0 needs a full download. Later updates can reuse cached blocks.
+
 ## 0.5.0 — meeting review and model choice
 
 - Prepare a new or returning project and follow the conversation in the timeline, with the latest answer alongside it, or in Classic. Switch layouts without losing drafts.

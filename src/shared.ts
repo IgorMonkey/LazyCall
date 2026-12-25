@@ -10,10 +10,17 @@ export interface ProjectAnalysisProgress { stage: "starting" | "reading" | "anal
 export interface CodexIntegration { enabled: boolean; prepared: boolean }
 export interface ApiProfile { endpoint: string; model: string }
 export interface AppSettings {
+  speechModel?: "bundled" | "base";
   weeklyReport?: boolean;
   // Absent on older installations. Codex keeps its own model and reasoning preferences.
   api?: ApiProfile;
   useApi?: boolean;
+}
+export interface SpeechModelStatus {
+  state: "missing" | "downloading" | "installed" | "invalid" | "error";
+  received: number;
+  size: number;
+  error?: "space" | "network" | "integrity" | "storage";
 }
 export interface WeeklyPayload {
   weekOf: string;
@@ -163,6 +170,10 @@ export interface DesktopApi {
   settings(): Promise<SettingsSnapshot>;
   supportReport(): Promise<string>;
   saveSettings(values: AppSettings, apiKey?: string): Promise<AppSettings>;
+  speechModelStatus(): Promise<SpeechModelStatus>;
+  downloadSpeechModel(): Promise<void>;
+  cancelSpeechModel(): Promise<void>;
+  removeSpeechModel(): Promise<void>;
   apiEndpoint(endpoint: string): Promise<{ endpoint: string; local: boolean; configured: boolean }>;
   removeApiKey(endpoint: string): Promise<void>;
   openDataFolder(): Promise<void>;

@@ -2,7 +2,7 @@
 
 [English](BUILD.md)
 
-В этом документе описан текущий public-review pipeline для Windows x64 версии `0.5.0`. Он создаёт только артефакты для ревью: GitHub Release не публикуется, обновление пользователям не становится доступным.
+В этом документе описан текущий public-review pipeline для Windows x64 версии `0.6.0`. Он создаёт только артефакты для ревью: GitHub Release не публикуется, обновление пользователям не становится доступным.
 
 ## Проверки разработки
 
@@ -63,6 +63,8 @@ $env:CALLME_RELEASE_REPOSITORY = 'IgorMonkey/LazyCall'
 yarn pack:public
 yarn dist:web --prepackaged release/public-review/win-unpacked --full-installer
 ```
+
+Полный EXE собирается отдельно с параметром `store-asar`. В `release/web-installer` проверьте EXE, карту блоков, `latest.yml` и `SHA256SUMS.txt`. Загрузчик и его сжатый архив лежат в `nsis-web`. Перед публикацией выполните [проверку миграции](RELEASING.ru.md).
 
 Сборка проверяет формат `owner/repository` и записывает в staging GitHub-provider update feed для точного репозитория. Обычный релиз использует соответствующий feed `latest.yml`; будущий prerelease-канал — отдельное осознанное решение о выпуске. Вызовы Electron Builder идут с `--publish never`: команды собирают файлы локально и не создают репозиторий, не загружают ассеты, не публикуют релиз и не включают обновления.
 

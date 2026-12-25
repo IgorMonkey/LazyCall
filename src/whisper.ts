@@ -23,7 +23,7 @@ export class Whisper {
   onStatus = (_: WhisperStatus) => {};
   onText = async (_: Job, _text: string) => {};
   onError = (_message: string) => {};
-  constructor(private root: string) {}
+  constructor(private root: string, private verifiedBase?: () => Promise<string>) {}
   private update(status: WhisperStatus) { this.status = status; this.onStatus(status); }
   private queueStatus() {
     const oldest = this.activeJob ?? this.jobs[0];
@@ -34,9 +34,13 @@ export class Whisper {
       const config = JSON.parse(await readFile(path.join(this.root, "manifest.json"), "utf8"));
       await readFile(path.join(this.root, config.cpu));
       const { access } = await import("node:fs/promises");
-      await access(path.join(this.root, config.model));
+      const model = this.preferences.speechModel === "base"
+        ? await this.verifiedBase?.()
+        : path.join(this.root, config.model);
+      if (!model) throw new Error("Missing speech model");
+      await access(model);
       this.update({ state: this.child ? this.status.state : "loading", label: this.child ? this.status.label : "Модель найдена. Готовим Whisper…", backend: this.status.backend });
-      return config as { cpu: string; cuda: string; model: string };
+      return { cpu: config.cpu as string, cuda: config.cuda as string, model };
     } catch {
       this.update({ state: "missing", label: "Модель не найдена. Переустановите LazyCall или повторите загрузку компонентов.", backend: null });
       return null;
@@ -64,7 +68,7 @@ export class Whisper {
     for (const backend of backends) {
       this.update({ state: "loading", label: "Загружаем Whisper на " + (backend === "CUDA" ? "видеокарте…" : "процессоре…"), backend });
       try {
-        const actual = await this.boot(path.join(this.root, backend === "CUDA" ? config.cuda : config.cpu), path.join(this.root, config.model), backend, generation);
+        const actual = await this.boot(path.join(this.root, backend === "CUDA" ? config.cuda : config.cpu), config.model, backend, generation);
         if (generation !== this.generation) return;
         this.update({ state: "ready", label: "Локальное распознавание готово. " + (actual === "CUDA" ? "Используется видеокарта." : "Используется процессор."), backend: actual });
         return;
