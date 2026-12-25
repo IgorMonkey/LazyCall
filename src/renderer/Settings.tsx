@@ -1,3 +1,4 @@
+import { AssistantLayout, type Layout } from "./AssistantLayout";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { DEFAULT_APP_SETTINGS, type AgentModel, type AgentStatus, type AppSettings, type WhisperStatus } from "../shared";
 import { Button, Checkbox, Field, IconButton, Select } from "./ui";
@@ -11,8 +12,8 @@ const tabs = ["recording", "assistant", "data", "appearance", "updates"] as cons
 type Tab = typeof tabs[number];
 const effortLabel = (value: string, english: boolean) => ({ low: english ? "Low" : "Небольшое", medium: english ? "Medium" : "Среднее", high: english ? "High" : "Высокое", xhigh: english ? "Very high" : "Очень высокое", max: english ? "Maximum" : "Максимальное" }[value] || value);
 
-export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline, onLayoutChange }: {
-  timeline: boolean; savedTimeline: boolean; onLayoutChange: (timeline: boolean, preview?: boolean) => void;
+export function Settings({ busy, status, agent, onSaved, layout, savedLayout, onLayoutChange }: {
+  layout: Layout; savedLayout: Layout; onLayoutChange: (layout: Layout, preview?: boolean) => void;
   busy: boolean; status: WhisperStatus; agent: AgentStatus; onSaved: (values: AppSettings) => void }) {
   const { locale, setPreference, t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -34,7 +35,7 @@ export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline
   const restoreTheme = () => { if (previewingTheme.current) applyTheme(originalTheme.current, true); setPreference(originalLocale.current); previewingTheme.current = false; };
   useEffect(() => () => restoreTheme(), []);
   const settingsChanged = JSON.stringify(values) !== JSON.stringify(original);
-  const dirty = loaded && (settingsChanged || timeline !== savedTimeline);
+  const dirty = loaded && (settingsChanged || layout !== savedLayout);
   const disabled = loading || saving || !loaded;
   const recognitionLocked = disabled || busy;
   const availableModels = agent.state === "ready" && !modelsError ? models : [];
@@ -53,7 +54,7 @@ export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline
   const cancel = () => {
     attempt.current++;
     if (loaded) restoreTheme();
-    onLayoutChange(savedTimeline);
+    onLayoutChange(savedLayout);
     setLoaded(false);
     dialog.current?.close();
   };
@@ -102,7 +103,7 @@ export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline
         originalTheme.current = next.theme; originalLocale.current = next.locale;
         previewingTheme.current = false; setOriginal(next); setPreference(next.locale); onSaved(next);
       }
-      onLayoutChange(timeline);
+      onLayoutChange(layout);
       setLoaded(false);
       dialog.current?.close();
     } catch { setError("Не удалось сохранить настройки. Попробуйте ещё раз."); }
@@ -130,7 +131,7 @@ export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline
             className={tab === key ? "is-active" : ""} variant="quiet" type="button" onClick={() => setTab(key)}>{t(key)}</Button>)}
         </nav>
         <div className="settings-body" key={tab} aria-busy={loading || saving}>
-          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span /></div></div>}
+          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{tab === "appearance" && <span />}</div></div>}
           {loaded && <>
           {tab === "updates" && <div id="settings-panel-updates" role="tabpanel" aria-labelledby="settings-tab-updates"><Updates busy={busy} /></div>}
           {tab === "recording" && <section id="settings-panel-recording" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-recording"><SettingsPanelTitle title={t("recognition")} />
@@ -147,7 +148,7 @@ export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline
             {agent.state === "ready" && modelsError && <div><p className="settings-error" role="alert">{t(modelsError)}</p><Button type="button" variant="text" onClick={() => setModelRetry(n => n + 1)}>{t("Загрузить снова")}</Button></div>}
             <Field id="agent-reasoning" label={t("reasoning")} layout="inline"><Select id="agent-reasoning" disabled={disabled || agent.state !== "ready" || modelsLoading || !!modelsError || !selectedModel} value={values.reasoningEffort} onChange={event => setValues({ ...values, reasoningEffort: event.target.value })}><option value="default">{t("default")}</option>{!selectedModel && values.reasoningEffort !== "default" && <option value={values.reasoningEffort}>{effortLabel(values.reasoningEffort, locale === "en")}</option>}{selectedModel?.reasoningEfforts.map(effort => <option key={effort} value={effort}>{effortLabel(effort, locale === "en")}</option>)}</Select></Field></div>
             <div className="settings-card settings-toggles"><Checkbox checked={values.autoSummary} disabled={disabled} onChange={event => setValues({ ...values, autoSummary: event.target.checked })}>{t("autoSummary")}</Checkbox><Checkbox checked={values.autoHints} disabled={disabled} onChange={event => setValues({ ...values, autoHints: event.target.checked })}>{t("autoHints")}</Checkbox><Checkbox checked={values.screenContext} disabled={disabled} onChange={event => setValues({ ...values, screenContext: event.target.checked })}>{t("screenContext")}</Checkbox><Checkbox checked={values.enterToSend} disabled={disabled} onChange={event => setValues({ ...values, enterToSend: event.target.checked })}>{t("enterToSend")}</Checkbox></div>
-            <p className="settings-help agent-data-notice">{t("В Codex передаются текст встречи, заметки и нужные фрагменты подключённого проекта.")}</p>
+            <p className="settings-help agent-data-notice">{t("Для подсказок Codex получает фрагменты встречи, заметки и нужные материалы. Кадр окна передаётся, если это включено. Расшифровка работает без входа.")}</p>
             <div className="settings-agent-actions">{agent.state === "ready" ? <Button loading={agentBusy} type="button" onClick={() => void agentAction("logout")}>{t("signOut")}</Button> : <Button loading={agentBusy || agent.state === "connecting"} type="button" onClick={() => void agentAction(agent.state === "login" ? "login" : "connect")}>{t("signInChatGPT")}</Button>}</div>
           </section>}
           {tab === "data" && <section id="settings-panel-data" className="settings-group settings-data" role="tabpanel" aria-labelledby="settings-tab-data"><SettingsPanelTitle title={t("Сохранённые встречи")} /><div className="settings-card"><p className="settings-help settings-path" title={directory}>{directory || t("Загрузка…")}</p><Button type="button" disabled={!loaded || saving} onClick={() => { void window.callme.openDataFolder().catch(() => setError(t("Не удалось открыть папку встреч."))); }}>{t("Открыть папку")}</Button></div><CodexConnection /></section>}
@@ -155,14 +156,7 @@ export function Settings({ busy, status, agent, onSaved, timeline, savedTimeline
           <div className="settings-card">
             <Field id="interface-locale" label={t("interfaceLanguage")} layout="inline"><Select id="interface-locale" disabled={disabled} value={values.locale} onChange={event => { const next = event.target.value as AppSettings["locale"]; setValues({ ...values, locale: next }); setPreference(next); }}><option value="system">{t("system")}</option><option value="ru">{t("russian")}</option><option value="en">{t("english")}</option></Select></Field>
             <Field id="theme" label={t("theme")} layout="inline"><Select id="theme" disabled={disabled} value={values.theme} onChange={event => { const theme = event.target.value as AppSettings["theme"]; previewingTheme.current = true; setValues({ ...values, theme }); applyTheme(theme); }}><option value="system">{t("system")}</option><option value="light">{t("light")}</option><option value="dark">{t("dark")}</option></Select></Field>
-            <div className="meeting-layout-setting" role="group" aria-labelledby="meeting-layout-label">
-              <span id="meeting-layout-label">{t("Вид встречи")}</span>
-              <div className="layout-choices">
-                <Button type="button" variant="quiet" icon="timeline" disabled={disabled} aria-pressed={timeline} onClick={() => onLayoutChange(true, true)}>{t("Лента")}</Button>
-                <Button type="button" variant="quiet" icon="panels" disabled={disabled} aria-pressed={!timeline} onClick={() => onLayoutChange(false, true)}>{t("Две панели")}</Button>
-              </div>
-              <p className="settings-help">{timeline ? t("Ответы в ленте под репликами") : t("Расшифровка и помощник рядом")}</p>
-            </div>
+            <AssistantLayout settings value={layout} disabled={disabled} onChange={next => onLayoutChange(next, true)} />
           </div>
           <div className="settings-card settings-inline-block">
             <p className="settings-help">{t("compactHint")}</p>

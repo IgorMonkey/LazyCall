@@ -154,6 +154,10 @@ const { execFileSync } = require('node:child_process');
       };
       navigator.mediaDevices.enumerateDevices = async () => [];
     });
+    const chooseLayout = async name => {
+      await page.locator('.layout-switch [role="combobox"]').click();
+      await page.getByRole('option', {name, exact: true}).click();
+    };
     await page.goto(fixtureUrl);
     await page.evaluate(() => document.fonts.ready);
     if (process.argv.includes('--meeting-search')) {
@@ -352,7 +356,7 @@ const { execFileSync } = require('node:child_process');
           recapTask: 'Confirm the order-search API contract.',
           result: [
             ['decision', 'Access is checked before the search; a denied request returns no customer data.'],
-            ['task', 'Alex: confirm the order-search API contract by Friday.'],
+            ['task', 'Confirm the order-search API contract with the frontend team.'],
             ['question', 'Do we need an audit event for denied search attempts?']
           ],
           resultsButton: 'Meeting results', assignee: 'Alex', dueDate: 'Friday'
@@ -369,7 +373,7 @@ const { execFileSync } = require('node:child_process');
           recapTask: 'Согласовать контракт API для поиска заявок.',
           result: [
             ['decision', 'Доступ проверяется до поиска; отказ не возвращает данные клиента.'],
-            ['task', 'Алексей: подтвердить контракт order-search API до пятницы.'],
+            ['task', 'Согласовать контракт API поиска с командой фронтенда.'],
             ['question', 'Нужно ли логировать отклонённые попытки поиска?']
           ],
           resultsButton: 'Итоги встречи', assignee: 'Алексей', dueDate: 'Пятница'
@@ -414,13 +418,13 @@ const { execFileSync } = require('node:child_process');
         }
         await page.getByRole('button', { name: locale === 'en' ? 'Start meeting' : 'Начать встречу', exact: true }).waitFor();
         await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
-        await page.locator('.layout-switch').click();
+        await chooseLayout(locale === 'en' ? 'In timeline' : 'В ленте');
         await page.locator('.timeline .project-recap').getByRole('button', { name: '08:42' }).click();
         await page.getByText(fixture.transcript[1][1], { exact: true }).waitFor();
         await clearFocus('recap');
         const recap = 'readme-recap-' + locale + '-' + theme + '.png';
         await page.screenshot({ path: 'test-results/' + recap, animations: 'disabled' }); screenshots.push(recap);
-        await page.locator('.layout-switch').click();
+        await chooseLayout(locale === 'en' ? 'Classic' : 'Классический');
         await page.getByRole('button', { name: locale === 'en' ? 'Start meeting' : 'Начать встречу', exact: true }).click();
         await page.getByText(locale === 'en' ? 'Meeting in progress' : 'Идёт встреча', { exact: true }).waitFor();
         await page.clock.fastForward(52_000);
@@ -434,7 +438,7 @@ const { execFileSync } = require('node:child_process');
         await clearFocus(`main ${locale} ${theme}`);
         const split = `readme-split-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${split}`, animations: 'disabled' }); screenshots.push(split);
-        await page.getByRole('button', { name: locale === 'en' ? 'Timeline' : 'Лента', exact: true }).click();
+        await chooseLayout(locale === 'en' ? 'In timeline' : 'В ленте');
         await page.locator('.timeline .assistant-message').waitFor();
         await page.setViewportSize({ width: 1264, height: 1010 });
         await page.mouse.move(0, 0);
@@ -446,18 +450,55 @@ const { execFileSync } = require('node:child_process');
         await page.locator('.pinned-quote').hover();
         const pinned = `readme-pinned-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${pinned}`, animations: 'disabled' }); screenshots.push(pinned);
+        if (locale === 'en' && theme === 'light') {
+          await page.setViewportSize({ width: 744, height: 800 });
+          await page.mouse.move(0, 0);
+          await page.screenshot({ path: 'test-results/side-narrow-en.png', animations: 'disabled' });
+        }
         await page.locator('.return-reply').click();
         await page.setViewportSize({ width: 1264, height: 1010 });
         // Keep the full set of outcomes and the last action visible in the README.
         await page.getByRole('button', { name: fixture.resultsButton, exact: true }).first().click();
-        await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['readme-line-3'], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items: fixture.result, assignee: fixture.assignee, dueDate: fixture.dueDate });
+        await page.evaluate(en => {
+          const lines = en ? [
+            'Agreed. Check access first and return no customer data on denial.',
+            'Alex, please confirm the search API contract with the frontend team by Friday.',
+            'Do we need to log denied searches for audits?'
+          ] : [
+            'Договорились. Сначала проверяем доступ, при отказе не возвращаем данные клиента.',
+            'Алексей, до пятницы согласуй контракт API поиска с фронтендом.',
+            'Нужно ли записывать отказы в журнал аудита?'
+          ];
+          lines.forEach((text, i) => window.uiFixture.emit('transcript', {
+            id: 'review-line-' + i, source: i === 1 ? 'self' : 'remote',
+            startMs: 54000 + i * 8000, endMs: 59000 + i * 8000, text
+          }));
+        }, locale === 'en');
+        await page.clock.fastForward(24_000);
+        await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['review-line-' + index], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items: fixture.result, assignee: fixture.assignee, dueDate: fixture.dueDate });
         await page.getByText(fixture.result[0][1], { exact: true }).waitFor();
         await clearFocus(`results ${locale} ${theme}`);
         const results = `readme-results-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${results}`, animations: 'disabled' }); screenshots.push(results);
         await page.keyboard.press('Escape');
-        await page.locator('.layout-switch').click();
         await page.setViewportSize({ width: 1264, height: 841 });
+        await page.locator('.finish-meeting').click();
+        await page.waitForFunction(() => window.uiFixture.requests.at(-1)?.mode === 'summary');
+        await page.evaluate(text => window.uiFixture.emit('assistant', {
+          id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'summary', state: 'done',
+          createdAt: Date.now(), text
+        }), locale === 'en' ? 'We agreed to check permissions before searching. The API contract is due Friday. Audit logging is still open.'
+          : 'Решили проверять доступ до поиска. До пятницы согласуем контракт API. Вопрос о журнале аудита пока открыт.');
+        const review = page.locator('.meeting-review');
+        await review.locator('.review-summary').waitFor();
+        await review.getByRole('checkbox').nth(0).check();
+        await review.getByRole('checkbox').nth(1).check();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-review-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await review.getByRole('button', {name: locale === 'en' ? 'Prepare task' : 'Подготовить задачу', exact: true}).click();
+        await review.locator('#task-title').waitFor();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-task-' + locale + '-' + theme + '.png', animations: 'disabled'});
       }
       assert.deepEqual(errors, []); console.log(JSON.stringify({ status: 'passed', screenshots })); return;
     }
@@ -977,16 +1018,16 @@ const { execFileSync } = require('node:child_process');
       const button = name => page.getByRole('button', { name, exact: true });
       const question = page.getByRole('textbox', { name: 'Вопрос или уточнение' });
       await question.fill('Кто проверит права?');
-      await button('Лента').click();
+      await chooseLayout('В ленте');
       await button('Заметка').click();
       await notes.press('Control+End');
       await notes.press('Enter');
       await notes.pressSequentially('API');
-      await button('Две панели').click();
+      await chooseLayout('Классический');
       assert.equal(await notes.inputValue(), 'Проверить контракт\nAPI');
       assert.equal(await question.inputValue(), 'Кто проверит права?');
       assert.equal(await page.evaluate(() => window.uiFixture.requests.length), 0);
-      await button('Лента').click();
+      await chooseLayout('В ленте');
       await button('Вопрос').click();
       await question.fill('');
       await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'target', source: 'remote', startMs: 100, endMs: 450, text: 'Кто проверит права?' }));
@@ -1002,13 +1043,43 @@ const { execFileSync } = require('node:child_process');
       await button('Развернуть').click();
       await reply.getByText('Проверю сегодня.').waitFor();
       assert.equal(await reply.evaluate(el => el.previousElementSibling.textContent.includes('Кто проверит права?') && el.nextElementSibling.textContent.includes('Я проверю права.')), true);
-      await button('Закрепить сбоку').click();
+      await button('Показать сбоку').click();
       const quote = page.getByRole('button', { name: /Собеседники.*Кто проверит права/ });
       await quote.press('Enter');
       assert.equal(await page.evaluate(() => document.activeElement?.dataset.lineId), 'target', 'A pinned answer must return to the original question after later speech');
+      assert.equal(await page.evaluate(() => localStorage.getItem('lazycall.meeting-layout')), 'side');
+      await button('Пауза').click();
+      await button('Продолжить').waitFor();
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: 'test-results/side-paused-ru.png', animations: 'disabled' });
+      await button('Продолжить').click();
+      await button('Пауза').waitFor();
+      const side = page.locator('.pinned-rail');
+      const followUp = 'Что проверить до согласования контракта?';
+      await question.fill(followUp);
+      await question.press('Enter');
+      await side.getByText('Проверяем контекст…').waitFor();
+      await side.getByText(followUp).waitFor();
+      await reply.getByText('Проверю сегодня.').waitFor();
+      assert.equal(await question.evaluate(el => el === document.activeElement), true, 'New side replies should not move focus from the draft');
+      await page.screenshot({ path: 'test-results/side-waiting-ru.png', animations: 'disabled' });
+      await page.evaluate(() => window.uiFixture.emit('assistant', { id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'answer', state: 'error', text: 'Не удалось подключиться к помощнику.', createdAt: Date.now() }));
+      await side.getByRole('alert').waitFor();
+      await side.getByRole('button', { name: 'Повторить запрос' }).waitFor();
+      await page.screenshot({ path: 'test-results/side-error-ru.png', animations: 'disabled' });
+      await question.fill('Черновик следующего вопроса');
+      await side.getByRole('button', { name: 'Повторить запрос' }).click();
+      await side.getByText('Проверяем контекст…').waitFor();
+      assert.equal(await page.evaluate(() => window.uiFixture.requests.at(-1)?.text), followUp);
+      assert.equal(await question.inputValue(), 'Черновик следующего вопроса');
+      await page.evaluate(() => window.uiFixture.emit('assistant', { id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'answer', state: 'done', text: 'Проверьте права на чтение.', createdAt: Date.now() }));
+      await side.getByText('Проверьте права на чтение.').waitFor();
+      await side.locator('.pinned-toggle').click();
+      await reply.filter({ hasText: 'Проверю сегодня.' }).getByRole('button', { name: 'Показать сбоку' }).click();
+      await side.getByText('Проверю сегодня.').waitFor();
       await button('Вернуть в ленту').click();
       await reply.getByText('Проверю сегодня.').waitFor();
-      await button('Две панели').click();
+      await chooseLayout('Классический');
       await page.locator('[data-line-id="later"]').getByRole('button', { name: 'Вы — В итоги', exact: true }).click();
       await button('Задача').click();
       await button('Вы — Черновик задачи').waitFor();
@@ -1284,7 +1355,7 @@ const { execFileSync } = require('node:child_process');
       await themeSelect.click();
       await page.screenshot({ path: 'test-results/theme-light-dropdown-1264.png' });
       await page.getByRole('option', { name: 'Тёмная', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Лента', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Сбоку', exact: true }).click();
       await page.locator('.timeline').waitFor();
       await page.screenshot({ path: 'test-results/theme-dark-settings-1264.png' });
       await page.getByRole('button', { name: 'Отмена', exact: true }).click();

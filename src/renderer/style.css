@@ -480,8 +480,11 @@ dialog::backdrop { background: #1e20243d; }
 .meeting-layout-setting { display: grid; align-items: center; gap: 6px var(--space-4); font-size: 14px; }
 .meeting-layout-setting .settings-help { grid-column: 2; font-weight: 400; }
 .layout-choices { display: flex; padding: 3px; border-radius: 10px; background: var(--surface-muted); }
-.layout-choices .button { flex: 1; --control-height: 34px; }
-.layout-choices .button[aria-pressed=true] { background: var(--surface-raised); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+.layout-choices .button { flex: 1 0 auto; --control-height: 34px; --control-padding: 8px; --control-gap: 6px; font-size: 13px; }
+@media (max-width: 870px) { .layout-choices .icon { display: none; } }
+.layout-choices .button[aria-pressed=true]:enabled { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+.layout-choices .button[aria-pressed=true] .icon { color: var(--accent); }
+@media (forced-colors: active) { .layout-choices .button[aria-pressed=true] { border-color: Highlight; } }
 .settings-loading span { height: 40px; background: var(--surface-muted); border-radius: 8px; }
 .settings-dialog .settings-actions .settings-error { margin-right: auto; align-self: center; }
 @media (max-width: 780px) {

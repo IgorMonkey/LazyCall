@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AgentStatus, AssistantMessage, AssistantRequest, TranscriptLine } from "../shared";
 import { Button, FollowLatest, Checkbox, TextArea } from "./ui";
+import { PinnedReply, type SideAnswer } from "./PinnedReply";
 import { Reply } from "./Reply";
 import { useTranscriptFollow } from "./useTranscriptFollow";
 import { useI18n } from "./i18n";
 
 const timestamp = (ms: number) => String(Math.floor(ms / 60000)).padStart(2, "0") + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
-export function Assistant({ status, messages, timeline, notes, noteLabel, phase, enterToSend, replyTarget, sessionEpoch, note, onPrepared, onAddNote, onError, onOpenResults }: {
-  status: AgentStatus; messages: AssistantMessage[]; timeline: boolean; notes: React.ReactNode; noteLabel: React.ReactNode; phase: string; enterToSend: boolean; replyTarget?: TranscriptLine; sessionEpoch: number; note: string; onPrepared: (sessionId: string) => void; onAddNote: (text: string) => void; onError: (text: string) => void; onOpenResults: () => void;
+export function Assistant({ side, status, messages, timeline, notes, noteLabel, phase, enterToSend, replyTarget, sessionEpoch, note, onPrepared, onAddNote, onError, onOpenResults }: {
+  side?: SideAnswer; status: AgentStatus; messages: AssistantMessage[]; timeline: boolean; notes: React.ReactNode; noteLabel: React.ReactNode; phase: string; enterToSend: boolean; replyTarget?: TranscriptLine; sessionEpoch: number; note: string; onPrepared: (sessionId: string) => void; onAddNote: (text: string) => void; onError: (text: string) => void; onOpenResults: () => void;
 }) {
   const { locale, t } = useI18n();
   const [prompt, setPrompt] = useState("");
@@ -70,14 +71,19 @@ export function Assistant({ status, messages, timeline, notes, noteLabel, phase,
     <p>{status.state === "connecting" ? t("Подключаем помощника…") : t("Войдите через ChatGPT, чтобы получать подсказки.")}</p>
     {status.state !== "connecting" && <Button size="compact" loading={connecting} onClick={() => void connect()}>{t("signInChatGPT")}</Button>}
     {status.state === "error" && <p className="assistant-failure" role="alert">{status.label}</p>}
-    <p className="assistant-privacy">{t("Для подсказок отправляем в Codex текст встречи, заметки, выбранные файлы и кадр экрана. Расшифровка работает без входа.")}</p>
+    <p className="assistant-privacy">{t("Для подсказок Codex получает фрагменты встречи, заметки и нужные материалы. Кадр окна передаётся, если это включено. Расшифровка работает без входа.")}</p>
   </>;
   const entry = useRef<HTMLDivElement>(null);
   const switchMode = (noteMode: boolean) => {
     setWritingNote(noteMode);
     requestAnimationFrame(() => entry.current?.querySelector<HTMLTextAreaElement>("textarea:enabled")?.focus());
   };
-  if (timeline) return <section className="timeline-composer" aria-label={t("assistant")}>
+  const failed = side?.message?.state === "error" ? side.message : undefined;
+  const retry = failed && ready && failed.kind !== "summary" && (side?.line || side?.question)
+    ? () => void ask(failed.kind, side.question || side.line?.text, side.line?.id) : undefined;
+  if (timeline) return <>
+    {side && <PinnedReply key={sessionEpoch} {...side} time={timestamp} retry={retry} busy={busy} onAddNote={onAddNote} onError={onError} />}
+    <section className="timeline-composer" aria-label={t("assistant")}>
     <div className="timeline-entry" ref={entry}>
       {writingNote ? notes : !ready && !busy ? <div className="assistant-empty">{login}</div> : promptField}
       <div className="timeline-tools">
@@ -94,7 +100,7 @@ export function Assistant({ status, messages, timeline, notes, noteLabel, phase,
         </div>
       </div>
     </div>
-  </section>;
+  </section></>;
   return <section className="assistant-pane" aria-label={t("assistant")}>
     <div className="pane-header"><h2>{t("assistant")}</h2>{phase !== "done" && <Button size="compact" variant="quiet" onClick={onOpenResults} title={t("Решения, задачи и открытые вопросы")}>{t("meetingResults")}</Button>}</div>
     <div className="assistant-history">

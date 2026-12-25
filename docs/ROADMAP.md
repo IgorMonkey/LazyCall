@@ -2,20 +2,29 @@
 
 [Русский](ROADMAP.ru.md)
 
-This is intent, not a list of available features or release dates.
+The [Windows download](../README.md#download-040) is 0.4.0. Transcription,
+notes, manual meeting results and Markdown export work without signing in.
+Codex is the only connected assistant available today.
 
 ## [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49)
 
-- Source builds show confirmed items and quotes from previous project meetings. Before a repeat call, check folder changes, mark tasks complete, reopen questions or continue without code.
-- The timeline and split view are available in source builds. Compare them on long calls before the release.
-- Source builds support task copy, Markdown and a separate Codex draft. Verify external clients and audio devices before release.
+### Available in source builds
+
+- Start with a goal and requirements before any code exists, or link a repository created with any tools. Before a return visit, check previous decisions and quotes, mark tasks complete, reopen questions or continue without code if a folder has changed.
+- Choose **In timeline**, **On the side** or **Classic** for [assistant replies](https://github.com/IgorMonkey/LazyCall/issues/60). The first two share one input for questions and notes. Classic retains separate fields.
+- After a call, check a task against the transcript and edit it. Copy it into a chat or tracker, save Markdown or open a separate draft in Codex. Copying and saving work without an assistant.
+
+### Remaining work and release checks
+
+- Check [long calls](https://github.com/IgorMonkey/LazyCall/issues/15) and [shared controls](https://github.com/IgorMonkey/LazyCall/issues/51) across layouts. Verify physical audio devices, desktop handoff and upgrades from 0.4.0.
+- Show [local storage use and deletion options](https://github.com/IgorMonkey/LazyCall/issues/17). Review a [voluntary weekly report](https://github.com/IgorMonkey/LazyCall/issues/45) locally before considering any network delivery.
+- Validate the first configurable API connection independently of the app used to receive a task.
 
 ## Assistant adapters
 
 | Direction | Status | What must be checked |
 | --- | --- | --- |
-| Codex app-server | Implemented | CLI version, event stream, cancellation, model access, and project reading. |
-| Installed Codex CLI | Implemented | Discovery, native executable choice, and an isolated LazyCall profile. |
+| Codex CLI via app-server | Implemented | Executable discovery, isolated profile, event stream, cancellation, model access and project reading. |
 | Claude Code | Planned | Official programmatic interface, terms, tools, and cancellation. |
 | OpenAI API | Planned | User API key, separate billing, models, and supported capabilities. |
 | Anthropic API | Planned | User API key, streaming, images, and tool calls. |
@@ -28,7 +37,7 @@ Keys must not be stored in source code, URLs, or plain ordinary settings. API ad
 
 ## Choosing a model and a destination
 
-The [provider contract](https://github.com/IgorMonkey/LazyCall/issues/4) describes how an assistant handles a request. The [first API adapter](https://github.com/IgorMonkey/LazyCall/issues/44) will start with a configurable endpoint and a text model. Validate each service before claiming support.
+The [proposed provider contract](PROVIDER_CONTRACT.md) for [#4](https://github.com/IgorMonkey/LazyCall/issues/4) describes how an assistant handles a request. The [first API adapter](https://github.com/IgorMonkey/LazyCall/issues/44) will start with a configurable endpoint and a text model. Validate each service before claiming support.
 
 The [handoff](https://github.com/IgorMonkey/LazyCall/issues/46) has its own destination and a [shared title](https://github.com/IgorMonkey/LazyCall/issues/47). For example, **Request search — Access rules (25 December)**. Keep the edited title when switching apps. Only name a new conversation if the target supports it and identifies the conversation. Otherwise offer the title for copying. Never rename an existing chat automatically.
 
