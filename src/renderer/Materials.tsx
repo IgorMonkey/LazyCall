@@ -58,33 +58,34 @@ export function Materials({ trigger, onClosed, source, preview, frameAt, phase, 
   return <>
     <Button ref={trigger} className="materials-trigger" aria-label={t("Экран и файлы")} size="compact" variant="quiet" icon="folder" onClick={() => void open()} aria-haspopup="dialog" title={t("Цель встречи, выбранные файлы и экран")}><span>{t("Экран и файлы")}</span></Button>
     <dialog ref={dialog} onClose={() => { request.current++; if (opened) onClosed(context); setOpened(false); setContextBusy(false); }} className="materials-dialog" aria-labelledby="materials-title" onCancel={event => { if (saving || contextBusy || dirty) { event.preventDefault(); if (!saving && !contextBusy) void close(); } }}>
-      <div className="settings-heading"><h2 id="materials-title">{t("Материалы встречи")}</h2><IconButton icon="close" disabled={saving || contextBusy} onClick={() => void close()} aria-label={t("Закрыть материалы")} /></div>
+      <div className="settings-heading">
+        <h2 id="materials-title">{t("Материалы встречи")}</h2>
+        <IconButton icon="close" disabled={saving || contextBusy} onClick={() => void close()} aria-label={t("Закрыть материалы")} />
+      </div>
       <div className="materials-body" aria-busy={loading || saving || contextBusy}>
-        {loading && <p role="status">{t("Загрузка…")}</p>}
+        {loading && <div role="status" className="materials-loading">{t("Загрузка…")}<span aria-hidden="true" /><span aria-hidden="true" /></div>}
         {opened && <>
         <section className="meeting-context-fields">
           <Field id="meeting-goal" label={t("Цель встречи")}><TextArea id="meeting-goal" rows={2} maxLength={4000} value={context.goal} placeholder={t("Что нужно решить?")} disabled={loading || saving || contextBusy} onChange={event => { setContext({ ...context, goal: event.target.value }); setDirty(true); }} /></Field>
-          {project && <div className="materials-project-strip"><strong>{project.name}</strong>{project.description && <span>{project.description}</span>}</div>}
-          <section className="materials-context-group" aria-labelledby="materials-context-title">
-            <h3 id="materials-context-title">{t("Контекст проекта")}</h3>
+          <div className="materials-context-group">
             <ProjectContextPanel project={project} epoch={epoch} phase={phase} files={context.files} goal={context.goal} onBeforeChange={saveGoal} onContextChanged={setContext} onBusy={setContextBusy} />
             <div className="materials-documents">
-              <div className="materials-section-heading"><h3>{t("Дополнительные документы")}</h3><Button size="compact" icon="plus" disabled={loading || saving || contextBusy} onClick={() => void files()}>{t("Добавить документ")}</Button></div>
-              {context.files.length ? <ul className="context-files">{context.files.map(file => <li key={file.id}><Icon name="file" /><span title={file.relativePath || file.name}>{file.relativePath || file.name}<small>{file.bytes < 1024 ? file.bytes + " Б" : Math.ceil(file.bytes / 1024) + " КБ"}</small></span><IconButton icon="close" size="small" disabled={saving || contextBusy} aria-label={t("Убрать файл ") + file.name} onClick={() => void files(file.id)} /></li>)}</ul> : <p className="materials-help">{t("Добавьте требования, описание сервиса или договорённости. Например: .md или .txt.")}</p>}
-              <p className="materials-help context-scope">{project ? t("Папка и документы сохраняются для следующих встреч проекта.") : t("Сохраняются для следующих встреч без проекта.")}</p>
+              <div className="materials-section-heading"><h3>{t("Документы ({count})", { count: context.files.length })}</h3><Button size="compact" variant="quiet" icon="plus" title={t("Добавьте требования, описание сервиса или договорённости. Например: .md или .txt.")} disabled={loading || saving || contextBusy} onClick={() => void files()}>{t("Добавить документ")}</Button></div>
+              {context.files.length > 0 && <ul className="context-files">{context.files.map(file => <li key={file.id}><Icon name="file" /><span title={file.relativePath || file.name}>{file.relativePath || file.name}<small>{file.bytes < 1024 ? file.bytes + t(" Б") : Math.ceil(file.bytes / 1024) + t(" КБ")}</small></span><IconButton icon="close" size="small" disabled={saving || contextBusy} aria-label={t("Убрать файл ") + file.name} onClick={() => void files(file.id)} /></li>)}</ul>}
+              <p className="materials-help context-scope" title={project?.description}>{project ? t("Папка и документы останутся в проекте «{name}».", { name: project.name }) : t("Сохраняются для следующих встреч без проекта.")}</p>
             </div>
-          </section>
+          </div>
         </section>
         <section className="materials-screen" aria-label={t("Экран созвона")}>
-          {source ? <Disclosure defaultOpen label={<><span>{t("Экран созвона")}</span><span className="materials-screen-summary screen-caption" title={source.name}>{source.name}</span></>}>
+          {source ? <Disclosure defaultOpen={phase === "live" || phase === "paused"} label={<><span>{t("Экран созвона")}</span><span className="materials-screen-summary screen-caption" title={source.name}>{source.name}</span></>}>
             {preview || source.thumbnail ? <div className="preview"><img src={preview || source.thumbnail} alt={t("Выбранное окно созвона")} /></div> : <p className="materials-help">{t("Кадр появится после начала встречи.")}</p>}
             {phase === "live" && frameAt !== null && <p className="materials-help">{t("Кадр обновляется при изменениях окна.")}</p>}
             {phase === "live" && <Button size="compact" icon="screen" onClick={onSnapshot}>{t("Кадр сейчас")}</Button>}
-            <p className="materials-help capture-scope">{t("Системный звук включает другие приложения на том же устройстве вывода.")}</p>
           </Disclosure> : <div className="materials-screen-empty">
             <div><h3>{t("Экран созвона")}</h3><p className="materials-help">{phase === "idle" ? t("Окно ещё не выбрано.") : t("Окно выбирается перед началом новой встречи.")}</p></div>
             {phase === "idle" && onChooseWindow && <Button size="compact" variant="secondary" icon="screen" disabled={loading || saving || contextBusy} onClick={() => void chooseWindow()}>{t("К выбору окна")}</Button>}
           </div>}
+          {source && <p className="materials-help capture-scope">{t("Системный звук включает другие приложения на том же устройстве вывода.")}</p>}
         </section>
         </>}
         {error && !opened && <Button onClick={() => void open()}>{t("Загрузить снова")}</Button>}

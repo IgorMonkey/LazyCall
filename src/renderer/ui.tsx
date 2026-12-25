@@ -92,7 +92,7 @@ export function Select({ className = "", children, disabled = false, value, defa
   };
   const close = (returnFocus = false) => {
     setOpen(false);
-    if (returnFocus) requestAnimationFrame(() => trigger.current?.focus());
+    if (returnFocus) trigger.current?.focus({ preventScroll: true });
   };
   const choose = (index: number, returnFocus = true) => {
     const option = options[index];

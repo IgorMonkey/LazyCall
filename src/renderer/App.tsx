@@ -394,8 +394,8 @@ export function App() {
   const noteStatus = <span className={"secondary-label note-state " + noteState}>{noteLabel}</span>;
   const meters = (
     <div className="audio-status">
-      <Meter name={t("Вы")} title={inCall ? t("Микрофон") + " — " + activeMic : t("Звук вашего микрофона")} value={levels.self} active={phase === "live"} />
-      <Meter name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
+      <Meter source="self" name={t("Вы")} title={inCall ? t("Микрофон") + " — " + activeMic : t("Звук вашего микрофона")} value={levels.self} active={phase === "live"} />
+      <Meter source="remote" name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
       {phase === "idle" && <SoundCheck micId={micId} sourceId={sourceId} disabled={!sourceId || disabled || microphoneChecking || refreshing} />}
       {inCall && <div className="capture-controls">
         {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? t("Распознавание отстаёт") : t("Распознаём речь")}{status.pending > 1 ? ` (${status.pending})` : ""}</span>}

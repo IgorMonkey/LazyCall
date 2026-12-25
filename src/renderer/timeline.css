@@ -85,11 +85,17 @@
 .pinned-card .pinned-quote {
   display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%;
   padding: 10px 12px; color: var(--ink); text-align: left;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface));
   white-space: normal; overflow-wrap: anywhere; font-weight: var(--weight-regular); line-height: 21px;
 }
+.pinned-card .pinned-content .pinned-quote {
+  --quote-start: 8%;
+  --quote-end: 0%;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) var(--quote-start), var(--surface)),
+    color-mix(in srgb, var(--accent) var(--quote-end), var(--surface))) border-box no-repeat;
+}
 .pinned-card button.pinned-quote:is(:hover, :focus-visible) {
-  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 13%, var(--surface)), color-mix(in srgb, var(--accent) 4%, var(--surface)));
+  --quote-start: 13%;
+  --quote-end: 4%;
 }
 .side-placeholder { color: var(--secondary); font-size: 14px; margin: 0 0 6px; }
 .pinned-card div.pinned-quote { border-radius: var(--control-radius); font-size: 14px; white-space: pre-wrap; }

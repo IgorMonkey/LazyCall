@@ -43,8 +43,14 @@ to checking a source next to a follow-up.
   show the same label on hover and keyboard focus without moving the layout.
 - Keep Pause, Resume and Finish next to the timer, as in the
   [Zoom recording controls](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0076922).
-  Switching between Pause and Resume keeps the same width. Only the stop icon
+  Give both buttons equal width, including when Pause changes to Continue. Only the stop icon
   uses the warning color because Finish saves the meeting.
+- Show the two [audio levels](https://obsproject.com/kb/Audio-Mixer-Guide) independently.
+  Stroke height and count reflect the measured signal. Silence and pause use stationary dots.
+  Use the same meter in the [pre-call check](https://support.google.com/meet/answer/10409699?hl=en).
+- In meeting materials, keep the goal, folder access, retention and audio scope visible.
+  [Disclose details](https://www.nngroup.com/articles/progressive-disclosure/) when needed.
+  Expand the screen preview by default during capture and pause.
 - While recording, emphasize Suggest an answer until the user types a question.
   Then emphasize Send and keep the suggestion available as a secondary action.
   Keep cancellation neutral in both windows.
@@ -93,7 +99,8 @@ to checking a source next to a follow-up.
   Use synthetic content when producing public screenshots.
 
 During capture, keep the selected window, levels, timer and recording controls in
-one row. Reveal the speaker action on hover or keyboard focus. Use the same names in
+one row when space allows. On narrow screens the levels sit below the window name.
+Reveal the speaker action on hover or keyboard focus. Use the same names in
 [meeting controls](https://support.microsoft.com/en-us/teams/meetings/customize-your-meeting-view-in-microsoft-teams)
 and Appearance. Show the [selected value](https://fluent2.microsoft.design/components/web/react/core/dropdown/usage)
 when space allows. In timeline and On the side share one composer. When a new

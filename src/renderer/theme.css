@@ -45,6 +45,11 @@ html, body, .app { color: var(--ink); background: var(--chrome); }
 .meter-label, .timer, .secondary-label, .screen-caption, .app-footer, .meeting-phase { color: var(--secondary); }
 .meter-bars i { background: var(--meter); }
 .meter-bars i.lit, .is-live .status-dot { background: var(--accent); }
+.meter[data-source=self] .meter-bars i.lit { background: var(--secondary); }
+@media (forced-colors: active) {
+  .meter .meter-bars i { forced-color-adjust: none; background: GrayText; }
+  .meter[data-source] .meter-bars i.lit { background: CanvasText; }
+}
 .is-live .status-dot { box-shadow: 0 0 0 3px var(--accent-soft); }
 .ui-textarea::placeholder, .ui-input::placeholder { color: var(--muted); opacity: 1; }
 .preview, .preview.is-empty { background: var(--surface-raised); border-color: var(--control-border); }

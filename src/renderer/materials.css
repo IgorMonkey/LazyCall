@@ -12,7 +12,6 @@
 .materials-dialog .meeting-context-fields { display: grid; gap: 20px; }
 .materials-dialog .field-stacked { margin: 0; }
 .materials-dialog .field-stacked label,
-.materials-dialog .materials-context-group > h3,
 .materials-dialog .materials-screen h3,
 .materials-dialog .materials-section-heading h3 {
   color: var(--ink);
@@ -20,28 +19,16 @@
   font-weight: var(--weight-medium);
   line-height: 20px;
 }
-.materials-dialog .materials-project-strip {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  margin: -4px 0 0;
-  color: var(--secondary);
-  font-size: 13px;
-  line-height: 20px;
-}
-.materials-dialog .materials-project-strip strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: var(--weight-medium); white-space: nowrap; }
-.materials-dialog .materials-project-strip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.materials-loading { display: grid; gap: 16px; color: var(--secondary); font-size: 14px; }
+.materials-loading span { height: 66px; background: var(--surface-raised); border-radius: 8px; }
+.materials-loading span:last-child { height: 104px; }
 .materials-dialog .materials-context-group {
   display: grid;
-  gap: 16px;
-  padding: 16px;
-  border-radius: 10px;
-  background: var(--surface-raised);
+  gap: 18px;
 }
 .materials-dialog .project-context-panel {
   display: grid;
-  gap: 12px;
+  gap: 6px;
   margin: 0;
   padding: 0 0 4px;
   border: 0;
@@ -50,31 +37,34 @@
 }
 .materials-dialog .project-context-panel .materials-section-heading { margin: 0; }
 .materials-dialog .project-context-panel .materials-help { margin: 0; }
-.materials-dialog .project-context-panel .project-context-onboarding { margin-top: -6px; }
-.materials-dialog .project-context-panel .project-folder { display: grid; gap: 2px; }
-.materials-dialog .project-context-panel .project-folder span { color: var(--secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
-.materials-dialog .project-context-panel .project-brief { margin: 0; }
-.materials-dialog .materials-documents { display: grid; gap: 10px; }
-.materials-dialog .materials-documents .materials-section-heading { margin: 0; }
-.materials-dialog .context-scope { margin-top: 2px; }
-.materials-dialog .materials-screen {
-  min-width: 0;
-  padding-top: 20px;
+.materials-dialog .project-context-panel .project-folder { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.materials-dialog .project-context-panel .project-folder span { color: var(--secondary); font-size: 13px; font-weight: var(--weight-regular); overflow-wrap: anywhere; }
+.materials-dialog .folder-access { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.materials-dialog .folder-actions { margin: 0; }
+.materials-dialog .project-context-panel .project-brief {
+  margin: 6px 0 0; padding: 10px 16px 16px; gap: 6px; font-size: 14px; line-height: 1.55;
+  background: var(--surface-raised); border-radius: 10px;
 }
+.materials-dialog .project-brief-heading > div { align-items: center; }
+.materials-dialog .materials-documents { display: grid; gap: 2px; }
+.materials-dialog .materials-documents .materials-section-heading { margin: 0; }
+.materials-dialog .context-scope { margin-top: 2px; overflow-wrap: anywhere; }
+.materials-dialog .materials-screen .ui-disclosure { margin-inline: -8px; }
+.materials-dialog .materials-screen .ui-disclosure > div { padding-inline: 8px; }
 .materials-dialog .materials-screen .ui-disclosure > div > * { margin-top: 12px; }
-.materials-dialog .materials-screen-summary { min-width: 0; margin-left: auto; color: var(--secondary); font-size: 12px; font-weight: var(--weight-regular); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.materials-dialog .materials-screen .screen-caption { margin: 0; }
+.materials-dialog .materials-screen .screen-caption { margin: 0 0 0 auto; font-size: 13px; font-weight: var(--weight-regular); }
+.materials-dialog .materials-screen .ui-disclosure > .button { padding-inline: 8px; }
+.materials-dialog .materials-screen .ui-disclosure > .button > span:first-child { flex-shrink: 0; }
 .materials-dialog .materials-screen .preview { height: min(220px, 29dvh); border-color: var(--control-border); background: var(--surface-muted); }
 .materials-dialog .materials-screen .materials-help { margin: 0; }
 .materials-dialog .materials-screen .button { justify-self: start; }
-.materials-dialog .capture-scope { margin-top: 0; }
+.materials-dialog .materials-screen .capture-scope { margin-top: 4px; }
 .materials-dialog .materials-screen-empty { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .materials-dialog .materials-screen-empty > div { display: grid; gap: 4px; }
 .materials-dialog .settings-error { margin: 0; }
 @media (max-width: 560px) {
   .materials-dialog { width: calc(100vw - 24px); max-width: none; }
   .materials-dialog .materials-body { padding: 18px; }
-  .materials-dialog .materials-context-group { padding: 14px; }
   .materials-dialog .materials-screen-empty { align-items: flex-start; flex-direction: column; }
   .materials-dialog .materials-screen-summary { max-width: 52vw; }
 }

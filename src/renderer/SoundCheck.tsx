@@ -1,10 +1,25 @@
 import { useEffect, useRef, useState } from "react";
+import type { SourceRole } from "../shared";
 import { useI18n } from "./i18n";
 import { Button, IconButton } from "./ui";
 import { checkSound, waiting, type Signal } from "./sound-check";
 
-export function Meter({ name, title, value, active }: { name: string; title: string; value: number; active: boolean }) {
-  return <div className={"meter " + (active ? "active" : "")}><span className="meter-label" title={title}>{name}</span><div className="meter-bars" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} className={active && value * 15 > i ? "lit" : ""} />)}</div></div>;
+// A level indicator, not a waveform history. No sampling loop or simulated activity.
+const strokes = [4, 8, 13, 9, 18, 12, 15, 8, 5];
+
+export function Meter({ source, name, title, value, active }: { source: SourceRole; name: string; title: string; value: number; active: boolean }) {
+  const level = active ? Math.sqrt(Math.min(1, Math.max(0, value))) : 0;
+  return <div className="meter" data-source={source}>
+    <span className="meter-label" title={title}>{name}</span>
+    <span className="meter-bars" aria-hidden="true">
+      {strokes.map((height, index) => {
+        const distance = Math.abs(index - 4);
+        const lit = level * 5 > distance;
+        return <i key={index} className={lit ? "lit" : undefined}
+          style={{ height: lit ? Math.round(4 + (height - 4) * level) : 3 }} />;
+      })}
+    </span>
+  </div>;
 }
 
 const labels: Record<Signal, string> = {
@@ -50,7 +65,7 @@ export function SoundCheck({ micId, sourceId, disabled }: { micId: string; sourc
               signal === "denied" && key === "remote" ? t("Нет доступа к окну. Обновите список окон и проверьте разрешения.") :
               signal === "missing" && key === "self" ? t("Микрофон не найден") :
               signal === "silent" && !seconds ? t("Звук не обнаружен") : t(labels[signal]);
-            return <div key={key}><Meter name={name} title={name} value={level} active={!!seconds} /><span>{label}</span></div>;
+            return <div key={key}><Meter source={key} name={name} title={name} value={level} active={!!seconds} /><span>{label}</span></div>;
           })}
         </div>
         <p className="sound-hint">{t("Windows передаёт общий звук выхода по умолчанию. Проверьте выход приложения в микшере громкости. Выбор окна не ограничивает звук одним приложением.")}</p>
