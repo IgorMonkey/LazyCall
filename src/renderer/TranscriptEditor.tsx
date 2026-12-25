@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { MeetingResults, TranscriptLine } from "../shared";
-import { Button, IconButton, TextArea } from "./ui";
+import { Button, Disclosure, IconButton, TextArea } from "./ui";
 import { useI18n } from "./i18n";
 
 export function TranscriptEditor({ line, sessionId, blocked, onClose, onEdited }: { line: TranscriptLine | null; sessionId: string; blocked: boolean; onClose: () => void; onEdited: (value: { line: TranscriptLine; results: MeetingResults }) => void }) {
@@ -28,7 +28,7 @@ export function TranscriptEditor({ line, sessionId, blocked, onClose, onEdited }
       <div className="settings-heading"><h2 id="transcript-edit-title">{t("Исправить реплику")}</h2><IconButton icon="close" disabled={saving} aria-label={t("Закрыть исправление")} onClick={close} /></div>
       <div className="transcript-edit-body">
         <TextArea aria-label={t("Текст реплики")} rows={5} maxLength={20000} value={text} disabled={saving || blocked} onChange={event => setText(event.target.value)} autoFocus />
-        <details><summary>{t("Исходное распознавание")}</summary><p>{line?.originalText ?? line?.text}</p></details>
+        <Disclosure key={line?.id} label={t("Исходное распознавание")}><p>{line?.originalText ?? line?.text}</p></Disclosure>
         <p className="materials-help">{t("Оригинал сохранится. Итоги и связанные пункты будут отмечены для проверки.")}</p>
         {error && <p className="settings-error" role="alert">{t(error)}</p>}
       </div>

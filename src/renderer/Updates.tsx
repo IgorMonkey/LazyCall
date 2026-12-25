@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { UpdateStatus } from "../shared";
-import { Button } from "./ui";
+import { Button, Progress } from "./ui";
 import { useI18n } from "./i18n";
 
 function updateMessage(message: string, t: (key: string) => string) {
@@ -35,7 +35,7 @@ export function Updates({ busy }: { busy: boolean }) {
     <div className="settings-card updates-status-card">
     <div role="status" aria-live="polite">
       {status.state === "checking" ? <p>{t("Проверяем наличие новой версии…")}</p> : status.state === "available" ? <p>{t("Доступна версия {version}", { version: status.version || "" })}</p> : status.state === "downloaded" ? <p>{t("Версия {version} готова к установке", { version: status.version || "" })}</p> : status.message && <p>{updateMessage(status.message, t)}</p>}
-      {status.state === "downloading" && <><p>{t("Скачиваем версию {version} — {percent}%", { version: status.version || "", percent: Math.floor(status.percent || 0) })}</p><progress aria-label={t("Загрузка обновления")} max={100} value={status.percent || 0} style={{ width: "100%" }} />{status.total ? <p className="muted">{t("{current} of {total} MB", { current: Math.round((status.transferred || 0) / 1_000_000), total: Math.round(status.total / 1_000_000) })}</p> : null}</>}
+      {status.state === "downloading" && <><p>{t("Скачиваем версию {version} — {percent}%", { version: status.version || "", percent: Math.floor(status.percent || 0) })}</p><Progress label={t("Загрузка обновления")} percent={status.percent || 0} />{status.total ? <p className="muted">{t("{current} of {total} MB", { current: Math.round((status.transferred || 0) / 1_000_000), total: Math.round(status.total / 1_000_000) })}</p> : null}</>}
     </div>
     {status.state === "available" ? <Button disabled={working} onClick={() => void action(() => window.callme.downloadUpdate())}>{t("Скачать обновление")}</Button>
       : status.state === "downloaded" ? <><p>{t("Встречи и настройки сохранятся. LazyCall закроется на время установки.")}</p>{busy && <p className="settings-notice">{t("Сначала завершите запись.")}</p>}<Button disabled={working || busy} onClick={() => void action(() => window.callme.installUpdate())}>{t("Закрыть LazyCall и установить")}</Button></>
