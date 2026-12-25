@@ -4,11 +4,11 @@
 
 This is intent, not a list of available features or release dates.
 
-## Current focus
+## [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49)
 
-- A reliable technical-call flow: reply attached to a question, current code reading, a ready-to-say draft, and honest messages when information is missing.
-- Faster first useful replies and resilience in long meetings.
-- Clear installation, Codex connection, localisation, and reviewable releases.
+- Prepare a call with or without a repository. On a return visit, show previous decisions, open questions and files that need another look.
+- Try a single timeline with replies attached to the relevant questions. Keep the existing split view available.
+- Review outcomes after recording and prepare an editable task. Let people choose where to take it, even without an assistant.
 
 ## Assistant adapters
 
@@ -25,6 +25,12 @@ This is intent, not a list of available features or release dates.
 Every adapter must describe text, images, streaming, search, tools, cancellation, and model choice explicitly. The UI must not advertise unsupported capabilities. Meeting context and safe project reading remain shared LazyCall components; authentication and protocol belong to the adapter.
 
 Keys must not be stored in source code, URLs, or plain ordinary settings. API adapters need an approved Windows secure-storage design, key removal, and tests that secrets do not reach logs. They must not take tokens from another application without a supported mechanism and user action.
+
+## Choosing a model and a destination
+
+The [provider contract](https://github.com/IgorMonkey/LazyCall/issues/4) describes how an assistant handles a request. The [first API adapter](https://github.com/IgorMonkey/LazyCall/issues/44) will start with a configurable endpoint and a text model. Validate each service before claiming support.
+
+The [handoff](https://github.com/IgorMonkey/LazyCall/issues/46) has its own destination and a [shared title](https://github.com/IgorMonkey/LazyCall/issues/47). For example, **Request search — Access rules (25 December)**. Keep the edited title when switching apps. Only name a new conversation if the target supports it and identifies the conversation. Otherwise offer the title for copying. Never rename an existing chat automatically.
 
 ## Later
 

@@ -6,11 +6,13 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 
 | Activity | Where data goes |
 | --- | --- |
+| Pre-call note drafts | Before a meeting session exists, switching projects or opening history keeps each draft in window memory. **No project** has a separate draft. Closing or reloading the window discards these unsaved drafts. Once a note belongs to a session, it follows the normal meeting storage rules. |
 | Recording and transcription | Microphone and system audio are processed locally by Whisper; final utterances are stored locally. |
 | Selected screen | Frames from the selected window are stored locally during a meeting. They can be sent to the assistant when screen context is enabled. |
 | Project overview and AI question | Needed excerpts of the transcript, notes, documents, and files read from the selected repository are sent to the configured online provider. |
 | Web search | Enabled for an individual request and governed by the provider's policy. |
-| Export or handoff to Codex | A user action creates local files or copies data to the clipboard; sending afterwards is controlled by the target application. |
+| Task copy in source builds | Only the reviewed title and description are copied. The existing-chat action opens the review without writing to the clipboard. |
+| Full export and new Codex chat | These separate actions create local files that can include the transcript, notes and results. A new Codex chat also receives selected project materials in a separate folder. Review those files before sending. |
 | MCP integration | Enabled separately; gives a client bounded read-only access to saved meetings and projects. |
 | Installation and updates | Program files are downloaded from release and supplier sources; meeting text is not required for this. |
 

@@ -4,7 +4,7 @@ import { filterMeetings } from "./meeting-filter";
 import { Button, Checkbox, IconButton, Input } from "./ui";
 import { useI18n } from "./i18n";
 
-export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; onOpen: (id: string) => Promise<void>; projectId?: string }) {
+export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; onOpen: (id: string, review: boolean) => Promise<void>; projectId?: string }) {
   const { locale, t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const [meetings, setMeetings] = useState<MeetingSummary[]>([]);
@@ -20,9 +20,9 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
     catch { setError("Не удалось прочитать сохранённые встречи."); }
     finally { setLoading(false); }
   };
-  const choose = async (id: string) => {
+  const choose = async (id: string, review = false) => {
     setOpening(id); setError("");
-    try { await onOpen(id); dialog.current?.close(); }
+    try { await onOpen(id, review); dialog.current?.close(); }
     catch { setError("Не удалось открыть встречу. Попробуйте ещё раз."); }
     finally { setOpening(""); }
   };
@@ -57,9 +57,12 @@ export function Meetings({ disabled, onOpen, projectId }: { disabled: boolean; o
             const visibleMeetings = filterMeetings(meetings, { query: searchQuery, projectId, allProjects });
             if (!scopedMeetings.length) return <p className="materials-help" role="status">{t("Здесь будут сохранённые встречи.")}</p>;
             if (!visibleMeetings.length) return <p className="materials-help" role="status">{t("noMatchingMeetings")}</p>;
-            return visibleMeetings.map(meeting => <Button className="meeting-item" key={meeting.id} disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
-              <span><strong>{meeting.title}</strong>{meeting.projectName && <small>{meeting.projectName}</small>}<small>{new Date(meeting.startedAt).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{meeting.interrupted ? t(" — восстановлена после закрытия") : ""}</small></span>
-            </Button>);
+            return visibleMeetings.map(meeting => <div className="meeting-entry" key={meeting.id}>
+              <Button className="meeting-item" disabled={!!opening} loading={opening === meeting.id} onClick={() => void choose(meeting.id)}>
+                <span><strong id={"meeting-" + meeting.id}>{meeting.title}</strong>{meeting.projectName && <small>{meeting.projectName}</small>}<small>{new Date(meeting.startedAt).toLocaleString(locale === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{meeting.interrupted ? t(" — восстановлена после закрытия") : ""}</small></span>
+              </Button>
+              <Button variant="quiet" size="compact" disabled={!!opening} aria-describedby={"meeting-" + meeting.id} onClick={() => void choose(meeting.id, true)}>{t("Разобрать")}</Button>
+            </div>);
           })()}
         </div>
         {error && <p className="settings-error" role="alert">{t(error)}</p>}

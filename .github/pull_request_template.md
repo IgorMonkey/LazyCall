@@ -11,6 +11,7 @@ Describe the resulting behaviour. Include a before/after example when useful.
 - [ ] `yarn build`
 - [ ] `yarn test`
 - [ ] Relevant focused or manual checks are described below
+- [ ] Affected English and Russian docs and screenshots are current. Planned features are distinguished from released behavior.
 
 ## Evidence
 

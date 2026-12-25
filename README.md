@@ -12,11 +12,11 @@
   <img src="docs/screenshots/readme-main-en-light.png?v=7b2fd76b874f" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
-**You generated the code. Now explain it.**
+**What did we agree on, and where does the code stand?**
 
-Built with Codex. For projects built with Codex.
+LazyCall is a Windows assistant for technical meetings. It transcribes the conversation locally and links decisions, tasks and open questions to the words that prompted them.
 
-LazyCall helps you recover the context of an AI-built project during a technical call: it listens, checks the current files you chose, and drafts a reply you can verify.
+Start with a project idea or bring an existing codebase. You can take notes and review the meeting without an AI account. For a suggested reply, connect an assistant and choose which project materials it can read.
 
 [Русский](README.ru.md) · [Download](https://github.com/IgorMonkey/LazyCall/releases/latest) · [Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -47,9 +47,9 @@ Recording and transcription do not need a project folder or an AI provider. AI r
 
 1. Select a microphone and the call window. System audio can include other applications on the same output device.
 2. Optionally connect a project folder from **Screen and files**. The assistant has bounded read-only access and does not modify code.
-3. Start the meeting. Connect Codex in Settings when you want AI reply drafts.
-4. Choose **Suggest an answer**, or type a question. LazyCall shows which utterance the reply addresses.
-5. End the recording, review the outcomes, save or export them, then continue work in Codex if useful.
+3. Start the meeting and take notes. For optional reply drafts, set up the [assistant](#ai-providers) in Settings.
+4. With an assistant connected, choose **Suggest an answer** or type a question. Check the reply against its source.
+5. After recording, open **Meeting results** to check decisions and tasks. Use **More → Export** for a Markdown copy. Review the full file before sharing it with another tool.
 
 The **More** menu contains **Mini window**, **Export**, and **How it works**. `Ctrl+Alt+Space` shows or hides the compact window. `Ctrl+Alt+Enter` asks for a reply during recording. `Enter` sends a question and `Shift+Enter` inserts a line; this can be changed in Settings. Another application can reserve a system shortcut, and LazyCall shows that status.
 
@@ -57,7 +57,7 @@ The **More** menu contains **Mini window**, **Export**, and **How it works**. `C
 
 **Codex is the only implemented provider.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
 
-Claude Code, direct OpenAI or Anthropic APIs, OpenRouter, other OpenAI-compatible services, and Ollama are planned adapter directions, not current features. See the [roadmap](docs/ROADMAP.md) for contribution context. Features such as images, web search, streaming, and repository tools must be checked per provider.
+The [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49) separates the model used during a call from the app that receives the result. See the [roadmap](docs/ROADMAP.md) for planned API connections, local models and desktop integrations.
 
 ## Data and privacy
 
@@ -78,6 +78,24 @@ yarn test
 ```
 
 `yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
+
+### Meeting review in source builds
+
+After **Finish**, click a timestamp to check the source inline. Confirm a draft
+only if it matches the conversation. Select the items to include, choose
+**Prepare task**, edit the title and description, then **Copy task**.
+Only the text you review is copied. Nothing is sent to another app automatically.
+
+Without an assistant you can use **Edit results** or write a task manually.
+If you only have notes, choose **Create from notes**. In **Meetings**, use
+**Review** to reopen saved results or click the title for the transcript.
+Selecting the current project again keeps your draft. Opening another meeting,
+switching projects or starting a new meeting clears it. For an existing Codex
+chat, **Review task** returns to this same selection and draft. Opening a new
+Codex chat still creates a separate bundle with the full meeting materials.
+
+[See a sample review](docs/screenshots/meeting-review-en.png) with fictional data.
+The 0.4.0 installer still uses the earlier results dialog.
 
 ## Status and limitations
 

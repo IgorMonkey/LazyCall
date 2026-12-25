@@ -6,6 +6,10 @@ import { useI18n } from "./i18n";
 
 const freshItem = (type: ResultItem["type"]): ResultItem => ({ id: crypto.randomUUID(), type, text: "", evidenceIds: [], status: "draft", author: "user", assignee: "", dueDate: "" });
 
+export function setResultStatus(value: MeetingResults, id: string, status: ResultItem["status"]): MeetingResults {
+  return { ...value, items: value.items.map(item => item.id === id ? { ...item, status, evidenceStale: false } : item) };
+}
+
 export function Results({ value, lines, summaryText, generating, canGenerate, hasProject, phase, agent, busy, onGenerate, onCancel, onSave, onJump, openSignal }: {
   value: MeetingResults; lines: TranscriptLine[]; summaryText: string; generating: boolean; canGenerate: boolean; hasProject: boolean; phase: string; agent: AgentStatus; busy: boolean; onGenerate: () => Promise<void>; onCancel: () => Promise<void>; onSave: (value: MeetingResults) => Promise<MeetingResults>; onJump: (lineId: string) => void; openSignal: number;
 }) {
@@ -84,7 +88,7 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
             const items = draft.items.filter(item => item.type === group.type);
             if (!items.length) return null;
             return <section className="results-group" key={group.type}><div className="materials-section-heading"><h3>{group.label}</h3></div>
-              {items.map(item => <ResultEditor key={item.id} item={item} lines={lines} saving={saving} editing={editingId === item.id} blocked={!!editingId && editingId !== item.id} onChange={patch => update(item.id, patch)} onSave={() => saveItem(item)} onCancel={() => cancelEdit(item)} onEdit={() => setEditingId(item.id)} onStatus={status => { const next = { ...value, items: value.items.map(existing => existing.id === item.id ? { ...item, status, evidenceStale: false } : existing) }; void persist(next); }} onJump={lineId => { if (!dirty && !editingId) { dialog.current?.close(); onJump(lineId); } }} />)}
+              {items.map(item => <ResultEditor key={item.id} item={item} lines={lines} saving={saving} editing={editingId === item.id} blocked={!!editingId && editingId !== item.id} onChange={patch => update(item.id, patch)} onSave={() => saveItem(item)} onCancel={() => cancelEdit(item)} onEdit={() => setEditingId(item.id)} onStatus={status => void persist(setResultStatus(value, item.id, status))} onJump={lineId => { if (!dirty && !editingId) { dialog.current?.close(); onJump(lineId); } }} />)}
             </section>;
           })}
           {manualControls}

@@ -272,7 +272,8 @@ h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: var(--weight-me
 .meetings-search .ui-input { min-width: 0; flex: 1; }
 .meetings-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .meetings-search .icon-button { flex-shrink: 0; }
-.meeting-item { width: 100%; text-align: left; justify-content: flex-start; padding: 12px; margin: 0 0 8px; white-space: normal; }
+.meeting-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.meeting-item { width: 100%; text-align: left; justify-content: flex-start; padding: 12px; white-space: normal; }
 .meeting-item > span { display: block; min-width: 0; }
 .meeting-item strong { font-weight: 700; overflow-wrap: anywhere; }
 .meeting-item small { display: block; font-weight: 400; color: var(--secondary); margin-top: 4px; font-size: 12px; line-height: 18px; }

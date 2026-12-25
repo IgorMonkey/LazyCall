@@ -5,6 +5,31 @@
 LazyCall uses a graphite palette with a coral action accent. Russian and English
 use the same layout, typography and control sizes; translated content can wrap.
 
+## Keep the path to a result short
+
+For every change, walk from launch to a useful outcome and back to the next
+meeting. Count repeated choices, waits and lost work as well as clicks. Avoid
+a fixed click budget. Compare the same task on a fresh and a returning project.
+
+- Let people start with a meeting window. Keep project setup, files and sign-in
+  optional for local transcription. Never start capturing automatically.
+- Keep the selected project visible. History, settings and more use the same
+  icon buttons at every width, with accessible names and hover and keyboard hints.
+- During a call, keep the current speaker, notes and the next action reachable
+  without interrupting reading. Keep the compact window usable on its own.
+- After Finish, open the [review](../README.md#meeting-review-in-source-builds).
+  Let people confirm a fact in place, choose what to include and check the
+  draft before copying. Keep the direct route from history to either view.
+- Check empty input, disconnected assistants, retry, keyboard return and
+  switching projects. A shortcut must never cross meeting or project boundaries.
+
+This applies [NN/g's 2019 navigation analysis](https://www.nngroup.com/articles/3-click-rule/)
+to repeated steps, [Windows contextual commands](https://learn.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/collection-commanding)
+to row actions and [Teams recap](https://support.microsoft.com/en-us/teams/meetings/recap-in-microsoft-teams)
+to checking a source next to a follow-up.
+
+## Layout
+
 - Related controls stay together. Use 8px within a small group, 16px between
   related groups and 24px for regular dialog content insets. Compact layouts use
   smaller insets without changing the reading order.

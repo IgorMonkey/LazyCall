@@ -26,6 +26,7 @@ export function Projects({ workspace, disabled, onSelected, onUpdated }: { works
   const showNew = () => { setMode("new"); setName(""); setDescription(""); setError(""); };
   const showEdit = (project: Project) => { setMode(project); setName(project.name); setDescription(project.description); setError(""); };
   const select = async (id: string | null) => {
+    if (id === (workspace.project?.id ?? null)) { dialog.current?.close(); return; }
     setSaving(true); setError("");
     try { await onSelected(id); dialog.current?.close(); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
