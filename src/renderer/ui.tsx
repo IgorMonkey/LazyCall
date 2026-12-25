@@ -1,10 +1,10 @@
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ComponentPropsWithRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 import { Icon, type IconName } from "./icons";
 export { Icon, type IconName };
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentPropsWithRef<"button"> & {
   variant?: "primary" | "secondary" | "quiet" | "stop" | "text";
   size?: "normal" | "compact";
   icon?: IconName;
@@ -26,6 +26,10 @@ export function IconButton({ icon, size = "normal", loading = false, disabled, c
     {loading ? <span className="spinner" aria-hidden="true" /> : <Icon name={icon} />}
   </button>;
 }
+export function FollowLatest({ label, onClick }: { label: string; onClick: () => void }) {
+  return <IconButton className="follow-latest" icon="down" aria-label={label} title={label} onClick={onClick} />;
+}
+
 type SelectOption = { value: string; label: string; disabled: boolean };
 
 function optionText(nodes: ReactNode): string {
@@ -189,6 +193,19 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
 }
 export function Checkbox({ children, ...props }: InputHTMLAttributes<HTMLInputElement> & { children: ReactNode }) {
   return <label className="ui-checkbox"><input {...props} type="checkbox" /><span>{children}</span></label>;
+}
+export function Disclosure({ label, children, defaultOpen = false }: { label: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
+  const [expanded, setExpanded] = useState(defaultOpen);
+  const contentId = useId();
+  return <div className="ui-disclosure">
+    <Button variant="quiet" size="compact" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(!expanded)}>
+      {label}<Icon name="chevron" />
+    </Button>
+    <div id={contentId} hidden={!expanded}>{children}</div>
+  </div>;
+}
+export function Progress({ label, percent }: { label: string; percent: number }) {
+  return <progress className="ui-progress" aria-label={label} max={100} value={percent} />;
 }
 export function Field({ id, label, icon, layout = "stacked", children }: { id: string; label: string; icon?: IconName; layout?: "stacked" | "inline"; children: ReactNode }) {
   return <div className={`field field-${layout}`}><label htmlFor={id}>{icon && <Icon name={icon} />}{label}</label>{children}</div>;

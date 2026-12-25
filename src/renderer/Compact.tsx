@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { CompactSnapshot, TranscriptLine } from "../shared";
 import { MessageText } from "./MessageText";
-import { Button } from "./ui";
+import { Button, FollowLatest } from "./ui";
 import { useTheme } from "./theme";
 import { useTranscriptFollow } from "./useTranscriptFollow";
 import { assistantActivity } from "./assistant-activity";
@@ -75,7 +75,10 @@ export function Compact() {
   return <main className="compact" aria-label={t("LazyCall suggestions")}>
     <header className="compact-header">
       <div className="compact-brand"><BrandMark /><strong aria-label="LazyCall"><BrandWordmark /></strong></div>
-      <Button size="compact" variant="quiet" onClick={() => void api().showMain()}>{t("openLazyCall")}</Button>
+      <div className="compact-navigation">
+        {follow.awayFromBottom && <FollowLatest label={t("showLatestAnswer")} onClick={follow.followLatest} />}
+        <Button size="compact" variant="quiet" onClick={() => void api().showMain()}>{t("openLazyCall")}</Button>
+      </div>
     </header>
     <div ref={follow.viewport} className="compact-content" onScroll={follow.onScroll}>
       <div ref={follow.body} className="compact-content-body">
@@ -93,7 +96,6 @@ export function Compact() {
         </>}
       </div>
     </div>
-    {follow.awayFromBottom && <div className="compact-follow"><Button size="compact" variant="quiet" onClick={follow.followLatest}>{t("showLatestAnswer")}</Button></div>}
     <div className="compact-actions">
       {canCancel ? <Button size="compact" icon="stop" onClick={() => void cancel()}>{t("stop")}</Button> : <Button size="compact" variant="primary" disabled={!actionEnabled} loading={requesting || !!state?.busy} onClick={() => void ask()}>{state?.busy ? t("Assistant is busy") : t("suggestAnswer")}</Button>}
     </div>

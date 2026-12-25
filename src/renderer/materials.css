@@ -65,24 +65,7 @@
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
-.materials-dialog .materials-screen details { display: block; min-width: 0; }
-.materials-dialog .materials-screen details > :not(summary) { margin-top: 12px; }
-.materials-dialog .materials-screen summary {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: var(--weight-medium);
-  line-height: 20px;
-  list-style: none;
-}
-.materials-dialog .materials-screen summary::-webkit-details-marker { display: none; }
-.materials-dialog .materials-screen summary::after { content: "⌄"; color: var(--secondary); font-size: 15px; font-weight: var(--weight-regular); }
-.materials-dialog .materials-screen details:not([open]) summary::after { transform: rotate(-90deg); }
+.materials-dialog .materials-screen .ui-disclosure > div > * { margin-top: 12px; }
 .materials-dialog .materials-screen-summary { min-width: 0; margin-left: auto; color: var(--secondary); font-size: 12px; font-weight: var(--weight-regular); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .materials-dialog .materials-screen .screen-caption { margin: 0; }
 .materials-dialog .materials-screen .preview { height: min(220px, 29dvh); border-color: var(--control-border); background: var(--surface-muted); }

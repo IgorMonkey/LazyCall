@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_APP_SETTINGS, type AgentStatus, type AppSettings, type AssistantMessage, type HealthEvent, type MeetingResults, type MeetingSnapshot, type TranscriptLine, type WhisperStatus, type WindowSource, type WorkspaceSnapshot } from "../shared";
 import { Capture } from "./capture";
 import { Settings } from "./Settings";
-import { Button, Field, Icon, IconButton, Select, TextArea } from "./ui";
+import { Button, FollowLatest, Field, Icon, IconButton, Select, TextArea } from "./ui";
 import { Assistant } from "./Assistant";
 import { Materials } from "./Materials";
 import { Meetings } from "./Meetings";
@@ -414,7 +414,7 @@ export function App() {
           </article>)}
           </div>
         </div>
-        {awayFromBottom && lines.length > 0 && <div className="conversation-footer"><Button variant="text" icon="down" onClick={followLatest}>{t("К последней реплике")}</Button></div>}
+        {awayFromBottom && lines.length > 0 && <FollowLatest label={t("К последней реплике")} onClick={followLatest} />}
         </div>
         <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div><TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck /><div className="quick-notes-actions"><span className={"secondary-label note-state " + noteState}>{noteLabel}</span></div></section>
       </section>

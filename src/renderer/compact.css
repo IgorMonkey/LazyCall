@@ -36,7 +36,8 @@ body:has(.compact) { min-width: 0; background: var(--chrome); }
 .compact-state-error { color: #9a371f; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); overflow-wrap: anywhere; }
 .compact-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: 8px; }
 .compact-actions .button { width: 100%; }
-.compact-follow { flex: 0 0 auto; display: flex; justify-content: flex-end; }
+.compact-navigation { display: flex; align-items: center; gap: 4px; position: relative; }
+.compact-navigation .follow-latest { position: absolute; inset-inline-end: calc(100% + 4px); }
 .compact-shortcuts { flex: 0 0 auto; text-align: center; }
 @media (max-width: 390px) {
   .compact { padding: 10px; gap: 8px; }
