@@ -16,7 +16,7 @@
 
 ### Лента встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=8c2feac11a7e"><img src="screenshots/readme-main-ru-light.png?v=ac2e5257b172" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=01f0e7a0c4ac"><img src="screenshots/readme-main-ru-light.png?v=e3a8789d0477" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
 ### Две панели
 

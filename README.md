@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=a49bc0add65d">
-  <img src="docs/screenshots/readme-main-en-light.png?v=4ed5c8fd9886" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=65fbf5639eed">
+  <img src="docs/screenshots/readme-main-en-light.png?v=a6c2989b5d37" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and where does the code stand?**
@@ -94,7 +94,8 @@ In **Question**, Enter sends what you typed. During a call, Enter in an empty
 field asks for a reply to the latest participant line. Shift+Enter adds a line.
 If Enter-to-send is off, use Ctrl+Enter. **Suggest an answer** places the reply
 under the participant’s question.
-Choose **Add to results** on a line to draft a decision, task or open question.
+Click a speaker bubble during a call or pause to draft a decision, task or open
+question. Click a marked bubble to review the item.
 Use **Note** to write without sending a question. Notes can be included as
 context when you ask the assistant. **Question** restores your unfinished question.
 

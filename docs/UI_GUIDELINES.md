@@ -63,6 +63,8 @@ to checking a source next to a follow-up.
   direction distinguish voices even when text spans several lines. This applies
   [visual similarity](https://www.nngroup.com/articles/gestalt-similarity/) to
   the labels and preserves [conversation density](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
+  During a call the bubble opens the result actions. Keep the hover animation
+  brief and [respect reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
   Use spacing between items and reserve the vertical accent for assistant replies.
 - Follow the [Slack Enter preference](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).
   Keep question and note modes together. Place the shortcut next to the available action.

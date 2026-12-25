@@ -63,6 +63,8 @@
 - Выравниваем реплики по левому краю. В облачке видны подпись, цвет и направление
   хвостика. [Сходство маркеров](https://www.nngroup.com/articles/gestalt-similarity/)
   помогает узнать говорящего, а короткие подписи сохраняют [плотность диалога](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
+  На встрече облачко раскрывает действия с репликой. Анимация при наведении
+  короткая и [отключается при уменьшении движения](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
   Пункты отделяем отступами. Вертикальный акцент оставляем для подсказок.
 - Следуем [настройке Enter в Slack](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).
   Вопрос и заметка используют одну область ввода. Подсказка клавиши находится у доступного действия.

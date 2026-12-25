@@ -1,7 +1,7 @@
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react";
 import type { AssistantMessage, TranscriptLine } from "../shared";
 import { useI18n } from "./i18n";
-import { LineMark } from "./LineMark";
+import { LineMark, Speaker } from "./LineMark";
 import { Reply } from "./Reply";
 import { Button } from "./ui";
 
@@ -16,9 +16,10 @@ type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
   time: (ms: number) => string;
 };
 
-const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, marking, ...mark }: Omit<Props, "lines" | "messages" | "startedAt" | "onAddNote"> & {
+const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, marking, timeline, ...mark }: Omit<Props, "lines" | "messages" | "startedAt" | "onAddNote"> & {
   line: TranscriptLine;
   marking: boolean;
+  timeline: boolean;
 }) {
   const { t } = useI18n();
   const stamp = time(line.startMs);
@@ -26,9 +27,8 @@ const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, 
     <time className="utterance-time">{stamp}</time>
     <div className="utterance-body">
       <div className="utterance-meta">
-        <span className="speaker">{line.source === "self" ? t("Вы") : t("Собеседники")}</span>
+        {marking ? <LineMark line={line} {...mark} /> : <Speaker source={line.source} bubble={timeline} />}
         {line.editedAt && <span className="transcript-edited-label" title={t("Исходное распознавание сохранено")}>{t("Исправлено")}</span>}
-        {marking && <LineMark line={line} {...mark} />}
         {phase === "done" && <Button size="compact" variant="text" className="transcript-edit-action" aria-label={t("Исправить реплику ") + stamp} disabled={blocked} onClick={() => onEdit(line)}>{t("Исправить")}</Button>}
       </div>
       <p>{line.text}</p>
@@ -49,13 +49,13 @@ function precedingLine(lines: TranscriptLine[], elapsed: number) {
 
 export const TranscriptRows = memo(function TranscriptRows({ lines, messages, startedAt, phase, blocked, onEdit, time,
   results, onSave, onError, onOpenResults, onAddNote }: Props) {
-  const marking = !!messages && (phase === "live" || phase === "paused");
+  const timeline = !!messages;
+  const marking = timeline && (phase === "live" || phase === "paused");
   // Keep the transcript elements stable while assistant tokens arrive.
   const rows = useMemo(() => lines.map(line => <Utterance key={line.id} line={line} time={time}
-    phase={phase} blocked={blocked} onEdit={onEdit} marking={marking}
+    phase={phase} blocked={blocked} onEdit={onEdit} marking={marking} timeline={timeline}
     results={results} onSave={onSave} onError={onError} onOpenResults={onOpenResults} />),
-    [lines, phase, blocked, onEdit, time, marking, results, onSave, onError, onOpenResults]);
-  const timeline = !!messages;
+    [lines, phase, blocked, onEdit, time, marking, timeline, results, onSave, onError, onOpenResults]);
   const positions = useMemo(() => timeline ? new Map(lines.map((line, i) => [line.id, i])) : null, [lines, timeline]);
   if (!messages?.length || !positions) return rows;
 
