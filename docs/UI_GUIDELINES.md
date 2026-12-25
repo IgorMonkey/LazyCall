@@ -37,7 +37,9 @@ to checking a source next to a follow-up.
   project selector in the header. Truncate long names visually and preserve
   the full accessible name. Check Cyrillic and Latin at the same widths.
 - Use `Icon` from the shared controls. Draw on the 24 × 24 grid and inherit
-  the control color. Give icon-only buttons a localized name. In the header,
+  the control color. Keep functional icons upright with rounded corners.
+  [Center them next to the label](https://www.carbondesignsystem.com/building-blocks/foundations/icons/guidelines).
+  Give icon-only buttons a localized name. In the header,
   show the same label on hover and keyboard focus without moving the layout.
 - Keep Pause, Resume and Finish next to the timer, as in the
   [Zoom recording controls](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0076922).

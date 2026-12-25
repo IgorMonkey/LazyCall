@@ -297,7 +297,11 @@ h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: var(--weight-me
   font-family: "Caveat Variable", "Manrope Variable", sans-serif;
   font-size: 21px; line-height: 24px; font-weight: var(--weight-brand);
 }
-.project-picker-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Allow for Caveat's descenders and slanted strokes inside the ellipsis clip. */
+.project-picker-trigger span {
+  padding: 5px 4px; margin-inline: -4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .projects-dialog, .results-dialog { overflow: hidden; }
 .projects-dialog[open], .results-dialog[open] { display: flex; flex-direction: column; }
 .projects-dialog .settings-heading, .results-dialog .settings-heading { flex-shrink: 0; }
@@ -419,7 +423,7 @@ h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: var(--weight-me
     animation: recording-start 640ms ease-out;
   }
   .activity-label::before { animation: activity-start 1.2s ease-in-out 2; }
-  .post-recording > div:first-child, .results-summary {
+  .post-recording > div:first-child, .results-summary, .review-summary {
     animation: status-enter var(--motion-surface, 160ms) ease-out;
   }
 }

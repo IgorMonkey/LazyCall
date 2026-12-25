@@ -12,15 +12,15 @@
 
 ### Основной разговор
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=d3d8ce290156"><img src="screenshots/readme-main-ru-light.png?v=618982930351" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=093305a2fa6b"><img src="screenshots/readme-main-ru-light.png?v=b75aca4cf291" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
 ### Контекст проекта
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=364edff04c60"><img src="screenshots/readme-context-ru-light.png?v=0ab235c45754" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=722ae22f5f90"><img src="screenshots/readme-context-ru-light.png?v=5d5e0faa6d81" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
 
 ### Итоги встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=1761e4969f9e"><img src="screenshots/readme-results-ru-light.png?v=a028ed05525d" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=42055de0a79d"><img src="screenshots/readme-results-ru-light.png?v=ebe88fdd27f2" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
 
 ### Компактное окно
 
@@ -28,7 +28,7 @@
 
 ### Онбординг
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=9b6079b6c2bf"><img src="screenshots/readme-onboarding-ru-light.png?v=7f371c141cf7" alt="Русский онбординг, третий шаг" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=a597b000cd66"><img src="screenshots/readme-onboarding-ru-light.png?v=75a9e3c0e91b" alt="Русский онбординг, третий шаг" width="560"></picture>
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>

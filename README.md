@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=d22870de4312">
-  <img src="docs/screenshots/readme-main-en-light.png?v=7b2fd76b874f" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=cd2322c8d88f">
+  <img src="docs/screenshots/readme-main-en-light.png?v=5e0b02bab1f9" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and where does the code stand?**
@@ -94,7 +94,7 @@ switching projects or starting a new meeting clears it. For an existing Codex
 chat, **Review task** returns to this same selection and draft. Opening a new
 Codex chat still creates a separate bundle with the full meeting materials.
 
-[See a sample review](docs/screenshots/meeting-review-en.png) with fictional data.
+[See a sample review](docs/screenshots/meeting-review-en.png?v=892d9416e47c) with fictional data.
 The 0.4.0 installer still uses the earlier results dialog.
 
 ## Status and limitations
@@ -121,8 +121,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=b6190f4a853f">
-  <img src="docs/screenshots/readme-results-en-light.png?v=26a49aee1263" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=9afa30254975">
+  <img src="docs/screenshots/readme-results-en-light.png?v=4b2a937d75ef" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

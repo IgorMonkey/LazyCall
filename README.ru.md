@@ -8,8 +8,8 @@
 [**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=d3d8ce290156">
-  <img src="docs/screenshots/readme-main-ru-light.png?v=618982930351" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=093305a2fa6b">
+  <img src="docs/screenshots/readme-main-ru-light.png?v=b75aca4cf291" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
 </picture>
 
 **О чём договорились и как это сейчас работает в коде?**
@@ -94,7 +94,7 @@ yarn test
 кнопка «Перейти к задаче» возвращает к тому же выбору и черновику. При открытии
 нового чата Codex по-прежнему создаётся отдельная папка с материалами встречи.
 
-[Пример разбора](docs/screenshots/meeting-review-ru.png) с вымышленными данными.
+[Пример разбора](docs/screenshots/meeting-review-ru.png?v=a9ddb095cbd9) с вымышленными данными.
 В установщике 0.4.0 доступно прежнее окно итогов.
 
 ## Статус и ограничения
@@ -121,8 +121,8 @@ yarn test
 <summary>Итоги встречи</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=1761e4969f9e">
-  <img src="docs/screenshots/readme-results-ru-light.png?v=a028ed05525d" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=42055de0a79d">
+  <img src="docs/screenshots/readme-results-ru-light.png?v=ebe88fdd27f2" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
 </picture>
 </details>
 

@@ -150,7 +150,7 @@ export function MeetingReview({ open, results, lines, note, project, startedAt, 
         </div>
       </> : <>
         <div className="review-intro">
-          <p role="status">{generating ? t("Составляем итоги…") : summary?.state === "error" ? t("Не удалось составить итоги.") :
+          <p role="status" className={generating ? "activity-label" : undefined}>{generating ? t("Составляем итоги…") : summary?.state === "error" ? t("Не удалось составить итоги.") :
             items.some(item => !selectable(item)) ? t("Проверьте черновики по репликам. Отметьте только то, что войдёт в задачу.") :
             items.length ? t("Выберите подтверждённые пункты. Нажмите на время, чтобы проверить реплику.") :
             !lines.length ? t("Речь не распознана. Можно добавить пункты вручную.") :
