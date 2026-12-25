@@ -2,13 +2,13 @@
 
 [Русский](ROADMAP.ru.md)
 
-The [Windows download](../README.md#download-040) is 0.4.0. Transcription,
+The [Windows download](../README.md#download-050) is 0.5.0. Transcription,
 notes, manual meeting results and Markdown export work without signing in.
-The installer offers Codex. The source also includes an experimental text API.
+Choose Codex or an experimental text API for replies.
 
-## [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49)
+## [LazyCall 0.5.0](https://github.com/IgorMonkey/LazyCall/issues/49)
 
-### Available in source builds
+### Available in 0.5.0
 
 - Start with a goal and requirements before any code exists, or link a repository created with any tools. Before a return visit, check previous decisions and quotes, mark tasks complete, reopen questions or continue without code if a folder has changed.
 - Choose **In timeline**, **On the side** or **Classic** for [assistant replies](https://github.com/IgorMonkey/LazyCall/issues/60). The first two share one input for questions and notes. Classic retains separate fields.
@@ -17,9 +17,9 @@ The installer offers Codex. The source also includes an experimental text API.
 - Check [space used by journals and frames](https://github.com/IgorMonkey/LazyCall/issues/17) under **Settings → Data**. Delete an individual saved meeting with confirmation in **Meetings**. Separate exports and backups remain.
 - In a packaged build, inspect the [optional weekly report](WEEKLY_REPORT.md) locally. It is off by default. There is no network delivery.
 
-### Remaining work and release checks
+### Further verification
 
-- Check [long calls](https://github.com/IgorMonkey/LazyCall/issues/15) and [shared controls](https://github.com/IgorMonkey/LazyCall/issues/51) across layouts. Verify physical audio devices, desktop handoff and upgrades from 0.4.0.
+- Expand physical audio and Windows upgrade coverage. Evaluate real models only with explicit consent and synthetic conversations.
 - Check key removal, per-meeting deletion and [local report consent](https://github.com/IgorMonkey/LazyCall/issues/45) in a packaged build. Any future report delivery needs a separate privacy review and consent.
 
 ## Assistant adapters
@@ -28,7 +28,7 @@ The installer offers Codex. The source also includes an experimental text API.
 | --- | --- | --- |
 | Codex CLI via app-server | Implemented | Executable discovery, isolated profile, event stream, cancellation, model access and project reading. |
 | Claude Code | Planned | Official programmatic interface, terms, tools, and cancellation. |
-| Configurable Chat Completions API | In source, synthetic server only | Streaming text, model ID, cancellation, error handling and endpoint-specific credentials. |
+| Configurable Chat Completions API | Experimental, synthetic server only | Streaming text, model ID, cancellation, error handling and endpoint-specific credentials. |
 | Hosted OpenAI API | Unverified | User API key, separate billing, models and supported capabilities. |
 | Anthropic API | Planned | User API key, streaming, images, and tool calls. |
 | OpenRouter and other compatible services | Unverified | Base URL, models and protocol differences. |

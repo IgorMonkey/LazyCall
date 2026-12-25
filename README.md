@@ -3,7 +3,7 @@
 [![CI](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml/badge.svg)](https://github.com/IgorMonkey/LazyCall/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/IgorMonkey/LazyCall?label=license)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
-![Release](https://img.shields.io/badge/release-0.4.0-ff897a)
+![Release](https://img.shields.io/badge/release-0.5.0-ff897a)
 
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
@@ -18,19 +18,19 @@ LazyCall is a Windows assistant for technical meetings. It transcribes the conve
 
 Discuss a new feature before you have any code, or bring a repository written by your team with any tools. You can take notes, review decisions and export Markdown without signing in. Connect an assistant if you want suggested answers grounded in the conversation and the materials you choose.
 
-The screenshots show the [current source build](#meeting-timeline-in-source-builds). The Windows download is **0.4.0** and uses the original two-pane layout.
+New profiles start in the [timeline](#meeting-timeline). Returning users can keep Classic or switch to side replies.
 
 [Русский](README.ru.md) · [Download](https://github.com/IgorMonkey/LazyCall/releases/latest) · [Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
 
 > **Experimental early release for Windows x64.** Expect bugs, delays, and suggestions that miss the point. Try it, report reproducible problems, and send PRs — contributions are welcome.
 
-## Download `0.4.0`
+## Download `0.5.0`
 
-Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.4.0):
+Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.5.0):
 
-- [`LazyCall-Web-Setup-0.4.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/LazyCall-Web-Setup-0.4.0.exe) — about 820 KiB; downloads about 919 MiB during installation.
-- [`LazyCall-Setup-0.4.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/LazyCall-Setup-0.4.0.exe) — about 920 MiB; includes the offline payload.
-- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.4.0/SHA256SUMS.txt) — verify the file you download.
+- [`LazyCall-Web-Setup-0.5.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/LazyCall-Web-Setup-0.5.0.exe) — about 820 KiB; downloads about 919 MiB during installation.
+- [`LazyCall-Setup-0.5.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/LazyCall-Setup-0.5.0.exe) — about 920 MiB; includes the offline payload.
+- [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0/SHA256SUMS.txt) — verify the file you download.
 
 The installers are unsigned early-release builds. Windows may show a warning. Local installer checks covered install, corrupted-download retry, and uninstall. The published 0.3.6 → 0.3.7 update was verified through the in-app GitHub updater on one Windows installation, preserving synthetic projects, meeting data, and settings. Review the checksums and use this release only for testing.
 
@@ -50,26 +50,26 @@ Recording and transcription do not need a project folder or an AI provider. AI r
 1. Select your microphone and the meeting window. System audio can include other applications using the same output device.
 2. Optionally add a goal or requirements under **Screen & files**. For a code review, you can also connect a folder for limited read-only access. If you want reply drafts, connect the [assistant](#ai-providers) in **Settings → Assistant**.
 3. Click **Start meeting** and take notes. With an assistant connected, choose **Suggest an answer** or type a question. Check the answer against the conversation and your files.
-4. After **Finish**, open **Meeting results**. Choose **Add item manually** to capture an agreement without an assistant, or check any suggested items against the transcript.
-5. To share the meeting, choose **More → Export** and review the Markdown before passing it on. To share just a task, see [meeting review in source builds](#meeting-review-in-source-builds).
+4. After **Finish**, review the meeting. In **Edit results**, choose **Add item manually** to capture an agreement without an assistant, or check any suggested items against the transcript.
+5. To share the meeting, choose **More → Export** and review the Markdown before passing it on. To share just a task, see [meeting review](#meeting-review).
 
 The **More** menu contains **Mini window**, **Export**, and **How it works**. `Ctrl+Alt+Space` shows or hides the compact window. `Ctrl+Alt+Enter` asks for a reply during recording. `Enter` sends a question and `Shift+Enter` inserts a line; this can be changed in Settings. Another application can reserve a system shortcut, and LazyCall shows that status.
 
 ## AI providers
 
-**The 0.4.0 download uses Codex.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
+**Codex.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
 
-**Source builds** also offer a text API in **Settings → Assistant**. Enter the base URL including the service path, such as `http://127.0.0.1:8080/v1`, and the exact model ID. LazyCall adds `/chat/completions`. Remote services require HTTPS and a separate API key. Check the destination and API charges before saving. Only the streaming protocol has been tested with a synthetic local server. See [compatibility and key storage](docs/PROVIDER_CONTRACT.md) before trying a service.
+**Text API.** Select an OpenAI-compatible service in **Settings → Assistant**. Enter the base URL including the service path, such as `http://127.0.0.1:8080/v1`, and the exact model ID. LazyCall adds `/chat/completions`. Remote services require HTTPS and a separate API key. Check the destination and API charges before saving. Only the streaming protocol has been tested with a synthetic local server. See [compatibility and key storage](docs/PROVIDER_CONTRACT.md) before trying a service.
 
-The API receives manual requests and text from the current transcript. It has no access to notes, previous chats, files, screen frames or web search. LazyCall never switches providers automatically. You can [copy a reviewed task](#meeting-review-in-source-builds) to any chat or tracker regardless of the model. Opening a draft directly is available for Codex.
+The API receives manual requests and text from the current transcript. It has no access to notes, previous chats, files, screen frames or web search. LazyCall never switches providers automatically. You can [copy a reviewed task](#meeting-review) to any chat or tracker regardless of the model. Opening a draft directly is available for Codex.
 
 ## Data and privacy
 
 Transcription runs on the computer. LazyCall keeps meetings, notes, selected-window frames and settings in `%APPDATA%\CallMe` so existing data remains available. Uninstalling preserves this folder. Codex requests can include meeting excerpts, materials, code and, when enabled, a frame from the selected window. Read the [privacy notes and data flows](docs/PRIVACY.md) before using it with sensitive work.
 
-In **source builds**, **Settings → Data** shows the space used by journals and frames. To delete a saved meeting, switch away from it, open **Meetings** and choose **Delete**. Check the title, project and date before choosing **Delete permanently**. Its local journal and frames are removed. Exports, backups and previously sent data remain.
+**Settings → Data** shows the space used by journals and frames. To delete a saved meeting, switch away from it, open **Meetings** and choose **Delete**. Check the title, project and date before choosing **Delete permanently**. Its local journal and frames are removed. Exports, backups and previously sent data remain.
 
-In an app packaged from source, **Settings → Data** also offers a [weekly report](docs/WEEKLY_REPORT.md). It is off by default. You can preview the JSON locally. Nothing is sent. Turning it off and saving clears the report.
+**Settings → Data** also offers a [weekly report](docs/WEEKLY_REPORT.md). It is off by default. You can preview the JSON locally. Nothing is sent. Turning it off and saving clears the report.
 
 Record calls only with the consent required for the participants and jurisdiction. Never put real recordings, transcript excerpts, screenshots, tokens, or private-source excerpts in a public issue.
 
@@ -87,7 +87,7 @@ yarn test
 
 `yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
 
-### Meeting timeline in source builds
+### Meeting timeline
 
 New profiles open the timeline. Use **Assistant layout** in the meeting header to
 choose where replies appear. LazyCall remembers your choice on this computer.
@@ -121,7 +121,7 @@ Notes may be included as context when you ask Codex.
 In any layout, click a speaker bubble during a call or pause to draft a decision,
 task or open question. Click a marked bubble to review the item.
 
-### Meeting review in source builds
+### Meeting review
 
 After **Finish**, click a timestamp to check the source inline. Confirm a draft
 only if it matches the conversation. Select the items to include, choose
@@ -143,8 +143,6 @@ chat, **Review task** returns to this same selection and draft. Choose
 **Full meeting materials** only when you want to share the broader context.
 
 [See a sample review](docs/screenshots/meeting-review-en.png?v=d97454885527) with fictional data.
-The 0.4.0 installer still uses the earlier results dialog.
-
 ## Status and limitations
 
 This is an early open-source project still being tested on real calls. A suggestion can arrive late, misunderstand the question, or give a wrong answer. The interface and behaviour will change as testing continues. Before an important call, check audio capture and the assistant with a short test recording.

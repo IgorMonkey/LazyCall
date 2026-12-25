@@ -17,7 +17,7 @@ a fixed click budget. Compare the same task on a fresh and a returning project.
   icon buttons at every width, with accessible names and hover and keyboard hints.
 - During a call, keep the current speaker, notes and the next action reachable
   without interrupting reading. Keep the compact window usable on its own.
-- After Finish, open the [review](../README.md#meeting-review-in-source-builds).
+- After Finish, open the [review](../README.md#meeting-review).
   Let people confirm a fact in place, choose what to include and check the
   draft before copying. Keep the direct route from history to either view.
 - Check empty input, disconnected assistants, retry, keyboard return and
