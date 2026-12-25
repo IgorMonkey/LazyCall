@@ -1,6 +1,6 @@
 .line-mark {
   display: flex; align-items: center; flex-wrap: wrap;
-  gap: var(--space-1); width: 100%;
+  gap: var(--space-1); width: 100%; anchor-scope: --speaker;
 }
 .line-mark .button {
   --control-height: 28px;
@@ -9,29 +9,40 @@
   --control-gap: 6px;
   font-size: 12px;
 }
-.line-mark-status { margin-left: 6px; font-size: 12px; color: var(--secondary); }
-.timeline .speaker {
+.line-mark-options {
+  position: fixed; position-anchor: --speaker; position-area: top span-right;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  justify-self: start; inset: auto; margin: 6px 0;
+  width: max-content; min-width: 196px; padding: 6px;
+  color: var(--ink); background: var(--surface-raised); border: 0;
+  border-radius: 12px; box-shadow: 0 6px 24px var(--shadow);
+}
+.line-mark-options:popover-open { display: grid; grid-template-columns: repeat(3, auto); gap: 2px; }
+.line-mark-options > span { grid-column: 1 / -1; padding: 6px 10px; font-size: 12px; color: var(--secondary); }
+.line-mark-options .button { color: var(--ink); justify-content: flex-start; --control-height: 34px; --control-padding: 10px; font-size: 14px; }
+.speaker-trigger[aria-expanded=true] .line-mark-hint .icon { transform: rotate(180deg); }
+.line-mark-hint { display: inline-flex; align-items: center; gap: 4px; }
+.line-mark-hint, .line-mark-status { margin-left: 6px; font-size: 12px; color: var(--secondary); }
+.workspace .speaker {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
   min-height: 28px; min-width: 46px; padding-inline: 12px;
   font: 700 18px/24px "Caveat Variable", "Manrope Variable", sans-serif;
   color: var(--ink); --bubble: var(--surface-muted);
 }
-.timeline .remote .speaker { color: color-mix(in srgb, var(--accent) 90%, var(--ink)); --bubble: var(--accent-soft); }
-.timeline .speaker span { position: relative; }
-.timeline .speaker-shape {
+.workspace .remote .speaker { color: color-mix(in srgb, var(--accent) 90%, var(--ink)); --bubble: var(--accent-soft); }
+.workspace .speaker span { position: relative; }
+.workspace .speaker-shape {
   display: block; position: absolute; inset: 0; width: 100%; height: 34px; overflow: visible;
   fill: var(--bubble); stroke: color-mix(in srgb, currentColor 32%, transparent); stroke-width: 1.25;
   stroke-linejoin: round; pointer-events: none;
 }
-.timeline .line-mark .speaker-trigger.button-quiet {
-  --control-padding: 0; --control-gap: 5px; border: 0; background: transparent;
+.workspace .line-mark .speaker-trigger.button-quiet {
+  anchor-name: --speaker; --control-padding: 0; --control-gap: 5px; border: 0; background: transparent;
   border-radius: 12px; color: var(--secondary);
 }
 @media (hover: hover) and (pointer: fine) {
-  .utterance:not(:last-child, :hover, :focus-within) .speaker-trigger[aria-expanded=false] .icon { opacity: 0; }
+  .utterance:not(:last-child, :hover, :focus-within) .line-mark-hint { visibility: hidden; }
 }
-.speaker-trigger .icon { transition: opacity var(--motion-control) ease-out, transform var(--motion-surface) ease-out; }
-.speaker-trigger[aria-expanded=true] .icon { transform: rotate(45deg); }
 .speaker-trigger:is(:hover, :focus-visible, [aria-expanded=true]) .speaker-shape { stroke: currentColor; }
 .speaker-trigger:focus-visible .speaker-shape { stroke: transparent; }
 @media (prefers-reduced-motion: no-preference) {

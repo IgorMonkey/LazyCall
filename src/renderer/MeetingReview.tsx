@@ -14,6 +14,7 @@ interface ReviewProps {
   lines: TranscriptLine[];
   note: string;
   project?: string;
+  goal?: string;
   startedAt: string;
   summary?: AssistantMessage;
   pending: boolean;
@@ -27,8 +28,25 @@ interface ReviewProps {
 
 const groups = ["decision", "task", "question"] as const;
 const selectable = (item: ResultItem) => item.status === "confirmed" && !item.evidenceStale;
+const textLimit = 100_000;
+type Transfer = "task" | "title" | "markdown";
 
-export function MeetingReview({ completion, open, results, lines, note, project, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
+function taskTitle(project: string | undefined, goal: string | undefined, startedAt: string, locale: string, fallback: string) {
+  const name = project?.replace(/\s+/g, " ").trim() ?? "";
+  const topic = goal?.trim().split(/\r?\n/, 1)[0].replace(/\s+/g, " ").replace(/[.!。]+$/, "").trim() ?? "";
+  const normalized = (text: string) => text.normalize().toLocaleLowerCase(locale);
+  const repeated = normalized(topic) === normalized(name);
+  const prefixed = normalized(topic).startsWith(normalized(name) + " — ");
+  const characters = Array.from(topic);
+  const subject = characters.length > 100 ? characters.slice(0, 99).join("") + "…" : topic;
+  const title = [prefixed ? "" : name, repeated ? "" : subject].filter(Boolean).join(" — ") || fallback;
+  const date = new Date(startedAt);
+  if (!Number.isFinite(date.getTime())) return title;
+  const day = date.toLocaleDateString(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "long" });
+  return `${title} (${day})`;
+}
+
+export function MeetingReview({ completion, open, results, lines, note, project, goal, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
   const { locale, t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const [retrying, setRetrying] = useState(false);
@@ -49,7 +67,8 @@ export function MeetingReview({ completion, open, results, lines, note, project,
   const [includedNote, setIncludedNote] = useState("");
   const [preview, setPreview] = useState(false);
   const [draft, setDraft] = useState<{ source: string; title: string; body: string }>();
-  const [copy, setCopy] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [transferring, setTransferring] = useState<Transfer>();
+  const [notice, setNotice] = useState("");
   const byId = useMemo(() => new Map(open ? lines.map(line => [line.id, line]) : []), [open, lines]);
   useEffect(() => {
     if (open) heading.current?.focus();
@@ -61,7 +80,7 @@ export function MeetingReview({ completion, open, results, lines, note, project,
   // A corrected or edited fact must be explicitly selected again.
   const chosen = items.filter(item => selectable(item) && selected.get(item.id) === JSON.stringify(item));
   const notesOnly = !items.length && !!note.trim();
-  const selectedNote = notesOnly || includedNote === note.trim() ? note.trim() : "";
+  const selectedNote = includedNote === note.trim() ? includedNote : "";
   const source = JSON.stringify([chosen, selectedNote]);
   const changed = !!draft && draft.source !== source;
   const generating = pending || retrying || summary?.state === "streaming";
@@ -81,28 +100,46 @@ export function MeetingReview({ completion, open, results, lines, note, project,
     finally { setSaving(""); }
   };
   const prepare = () => {
-    if (notesOnly) setIncludedNote(selectedNote);
     if (!draft || changed) {
-      const date = new Date(startedAt);
-      const suffix = Number.isFinite(date.getTime()) ? " (" + date.toLocaleDateString(locale, { day: "numeric", month: "long" }) + ")" : "";
-      const subject = chosen.find(item => item.type === "task")?.text || t("Итоги встречи");
-      const title = [project, subject.replace(/\s+/g, " ").trim().replace(/[.!]$/, "")].filter(Boolean).join(" — ") + suffix;
-      const body = chosen.map(item => labels[item.type] + " — " + item.text + (resultDetails(item) ? "\n" + resultDetails(item) : ""));
+      const title = draft?.title ?? taskTitle(project, goal, startedAt, locale, t("Встреча"));
+      const body = chosen.map(item => {
+        const times = item.evidenceIds.flatMap(id => {
+          const line = byId.get(id);
+          return line ? [time(line.startMs)] : [];
+        });
+        const sourceTimes = times.length ? " (" + times.join(", ") + ")" : "";
+        const details = resultDetails(item);
+        return labels[item.type] + sourceTimes + " — " + item.text + (details ? "\n" + details : "");
+      });
       if (selectedNote) body.push(t("Заметки") + "\n" + selectedNote);
       setDraft({ source, title, body: body.join("\n\n") });
     }
-    setCopy("idle");
+    setNotice("");
     setPreview(true);
   };
-  const plainText = draft ? draft.title.trim() + "\n\n" + draft.body.trim() : "";
-  const tooLong = plainText.length > 100000;
-  const copyDraft = async () => {
-    if (!draft || changed) return;
-    setCopy("busy");
+  const title = draft?.title.trim() ?? "";
+  const body = draft?.body.trim() ?? "";
+  const plainText = title + "\n\n" + body;
+  const markdown = "# " + plainText;
+  const titleUnavailable = busy || !!transferring || changed || !title || title.length > textLimit;
+  const unavailable = titleUnavailable || !body;
+  const transfer = async (target: Transfer) => {
+    if (target === "title" ? titleUnavailable : unavailable) return;
+    const text = target === "markdown" ? markdown : target === "title" ? title : plainText;
+    if (text.length > textLimit) return;
+    setTransferring(target);
+    setNotice("");
     try {
-      await window.callme.copyText(plainText);
-      setCopy("done");
-    } catch { setCopy("error"); }
+      if (target === "markdown") {
+        const saved = await window.callme.saveTaskMarkdown(text);
+        setNotice(saved ? "Файл Markdown сохранён" : "Сохранение отменено");
+      } else {
+        await window.callme.copyText(text);
+        setNotice(target === "title" ? "Название скопировано" : "Задача скопирована");
+      }
+    } catch {
+      setNotice(target === "markdown" ? "Не удалось сохранить файл. Попробуйте ещё раз." : "Не удалось скопировать. Попробуйте ещё раз.");
+    } finally { setTransferring(undefined); }
   };
 
   return <main className="meeting-review" aria-labelledby="review-heading">
@@ -112,19 +149,25 @@ export function MeetingReview({ completion, open, results, lines, note, project,
         <h2 id="review-heading" ref={heading} tabIndex={-1}>{preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
       </header>
       {preview && draft ? <>
-        <p>{t("Проверьте текст перед копированием. Черновик доступен, пока открыта встреча.")}</p>
+        <p>{t("Проверьте текст перед копированием или сохранением.")}</p>
         <Field id="task-title" label={t("Название задачи")}>
-          <Input id="task-title" value={draft.title} disabled={copy === "busy"} onChange={event => { setDraft({ ...draft, title: event.target.value }); setCopy("idle"); }} />
+          <div className="review-title">
+            <Input id="task-title" aria-describedby="task-title-help" value={draft.title} disabled={!!transferring} onChange={event => { setDraft({ ...draft, title: event.target.value }); setNotice(""); }} />
+            <Button loading={transferring === "title"} disabled={titleUnavailable} onClick={() => void transfer("title")}>{t("Скопировать название")}</Button>
+          </div>
+          <p id="task-title-help">{t("Чат может выбрать своё название. В Markdown название станет заголовком.")}</p>
         </Field>
         <Field id="task-description" label={t("Описание задачи")}>
-          <TextArea id="task-description" rows={10} value={draft.body} disabled={copy === "busy"} onChange={event => { setDraft({ ...draft, body: event.target.value }); setCopy("idle"); }} />
+          <TextArea id="task-description" rows={10} value={draft.body} disabled={!!transferring} onChange={event => { setDraft({ ...draft, body: event.target.value }); setNotice(""); }} />
         </Field>
-        {tooLong && <p role="alert">{t("Сократите текст до 100 000 символов вместе с названием.")}</p>}
+        {plainText.length > textLimit ? <p role="alert">{t("Сократите текст до 100 000 символов вместе с названием.")}</p> :
+          markdown.length > textLimit && <p role="alert">{t("Для Markdown оставьте два символа перед названием.")}</p>}
         {changed && <p role="alert">{t("Итоги изменились. Проверьте выбор и соберите черновик заново.")}</p>}
-        <div className="review-actions">
-          <span role="status">{copy === "done" ? t("Задача скопирована") : copy === "error" ? t("Не удалось скопировать. Попробуйте ещё раз.") : ""}</span>
-          <Button variant="quiet" disabled={copy === "busy"} onClick={() => setPreview(false)}>{t("К выбору пунктов")}</Button>
-          <Button variant="primary" loading={copy === "busy"} disabled={busy || tooLong || changed || !draft.body.trim() || !draft.title.trim()} onClick={copyDraft}>{t("Скопировать задачу")}</Button>
+        <div className="review-actions review-transfer">
+          <Button variant="quiet" disabled={!!transferring} onClick={() => setPreview(false)}>{t("К выбору пунктов")}</Button>
+          <Button loading={transferring === "markdown"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("markdown")}>{t("Сохранить Markdown")}</Button>
+          <Button variant="primary" loading={transferring === "task"} disabled={unavailable || plainText.length > textLimit} onClick={() => void transfer("task")}>{t("Скопировать задачу")}</Button>
+          <p role="status">{notice && t(notice)}</p>
         </div>
       </> : <>
         <div className="review-intro">
@@ -159,8 +202,7 @@ export function MeetingReview({ completion, open, results, lines, note, project,
           </div>;
         })}</div>}
         {note.trim() && <div className="review-note">
-          {notesOnly ? <strong>{t("Заметки")}</strong> :
-            <Checkbox checked={!!selectedNote} onChange={event => setIncludedNote(event.target.checked ? note.trim() : "")}>{t("Включить заметки в задачу")}</Checkbox>}
+          <Checkbox checked={!!selectedNote} onChange={event => setIncludedNote(event.target.checked ? note.trim() : "")}>{t("Включить заметки в задачу")}</Checkbox>
           <p>{note}</p>
         </div>}
         {changed && <p role="status">{t("Новый выбор заменит текст черновика.")}</p>}

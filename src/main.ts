@@ -1,6 +1,6 @@
 import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, session, shell, clipboard, nativeTheme } from "electron";
 import path from "node:path";
-import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
+import { mkdir, open, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { Journal } from "./journal";
@@ -840,6 +840,29 @@ app.whenReady().then(async () => {
     if (!meeting || typeof text !== "string" || text.length > 100000 || sessionId !== meeting.id || changingMeeting) throw new Error("Заметка относится к другой встрече");
     meeting.note = text;
     await journal.append("note.edited", { text, actor: "user" }).catch(e => { fatalDisk(e); throw e; });
+  });
+  ipcMain.handle("task:save-markdown", async (event, text: unknown) => {
+    trusted(event);
+    if (typeof text !== "string" || text.length > 100000 || !text.trim() || text.includes("\0")) throw new Error("Некорректный текст задачи");
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      defaultPath: "LazyCall-task.md", filters: [{ name: "Markdown", extensions: ["md"] }]
+    });
+    if (canceled) return false;
+    if (!filePath || !path.isAbsolute(filePath) || path.extname(filePath).toLowerCase() !== ".md" || path.basename(filePath).includes(":")) {
+      throw new Error("Выберите файл Markdown с расширением .md");
+    }
+    // Replace the chosen entry only after a complete write. Never follow an existing file link.
+    const temporary = path.join(path.dirname(filePath), `.lazycall-${randomUUID()}.tmp`);
+    const handle = await open(temporary, "wx", 0o600);
+    try {
+      try { await handle.writeFile(text, "utf8"); await handle.datasync(); }
+      finally { await handle.close(); }
+      await rename(temporary, filePath);
+    } catch (error) {
+      await unlink(temporary).catch(() => {});
+      throw error;
+    }
+    return true;
   });
   ipcMain.handle("meeting:export", async event => {
     trusted(event);

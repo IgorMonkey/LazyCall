@@ -59,11 +59,21 @@ to checking a source next to a follow-up.
   [disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) for each answer.
   Keep follow-up questions separate from notes. Like [Teams meeting assistance](https://support.microsoft.com/en-us/teams/platform/frequently-asked-questions-about-copilot-in-microsoft-teams),
   support questions during a call. Keep drafts and recording state when switching views.
-- Keep transcript text on one reading edge. The speaker label, tint and tail
+- Keep layout choice in the workspace and in Appearance, as in the
+  [Teams layout options](https://support.microsoft.com/en-us/teams/teams-channels/explore-the-new-chat-and-channels-experience-in-microsoft-teams).
+  Apply [Windows settings guidance](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings)
+  by previewing the layout immediately. Only Save commits the preview in the dialog.
+  Cancel, Escape and Close restore the previous layout, following the
+  [user control heuristic](https://www.nngroup.com/articles/user-control-and-freedom/) (2020).
+  Keep notes and questions intact. Load the model list only when the connected assistant tab opens.
+- In both layouts, keep transcript text on one reading edge. The speaker label, tint and tail
   direction distinguish voices even when text spans several lines. This applies
   [visual similarity](https://www.nngroup.com/articles/gestalt-similarity/) to
   the labels and preserves [conversation density](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
-  During a call the bubble opens the result actions. Keep the hover animation
+  Show [contextual actions](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/menus-and-context-menus)
+  above the speaker bubble in a named group. Keep the line readable and avoid reflow.
+  Use [spacing and proximity](https://fluent2.microsoft.design/layout) to group settings.
+  Keep field boundaries and keyboard focus visible. Escape returns focus to the bubble. Moving focus outside the group closes it. Keep the hover animation
   brief and [respect reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
   Use spacing between items and reserve the vertical accent for assistant replies.
 - Follow the [Slack Enter preference](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).

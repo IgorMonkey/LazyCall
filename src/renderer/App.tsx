@@ -45,11 +45,13 @@ function initialTimeline() {
 }
 
 export function App() {
-  const [timeline, setTimeline] = useState(initialTimeline);
+  const [savedTimeline, setSavedTimeline] = useState(initialTimeline);
+  const [previewTimeline, setPreviewTimeline] = useState<boolean>();
+  const timeline = previewTimeline ?? savedTimeline;
   useEffect(() => {
-    try { localStorage.setItem(layoutKey, timeline ? "timeline" : "split"); }
+    try { localStorage.setItem(layoutKey, savedTimeline ? "timeline" : "split"); }
     catch { /* The view can still be changed for this session. */ }
-  }, [timeline]);
+  }, [savedTimeline]);
   const headerActions = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleHints = (event: KeyboardEvent) => {
@@ -382,14 +384,16 @@ export function App() {
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].source === "remote") return lines[i];
   }, [lines]);
   const readingPosition = useRef<{ id: string; top: number } | null>(null);
-  const switchLayout = () => {
+  const changeLayout = (next: boolean, preview = false) => {
+    setPreviewTimeline(preview ? next : undefined);
+    if (!preview) setSavedTimeline(next);
+    if (timeline === next) return;
     const area = transcript.current;
     if (area && awayFromBottom) {
       const top = area.getBoundingClientRect().top;
       const visible = Array.from(area.querySelectorAll<HTMLElement>("[data-line-id]")).find(row => row.getBoundingClientRect().bottom > top);
       if (visible) readingPosition.current = { id: visible.dataset.lineId!, top: visible.getBoundingClientRect().top - top };
     }
-    setTimeline(!timeline);
   };
   useLayoutEffect(() => {
     const position = readingPosition.current, area = transcript.current;
@@ -449,7 +453,7 @@ export function App() {
       <div className="header-actions" ref={headerActions} onPointerOver={event => event.currentTarget.removeAttribute("data-hints-dismissed")}>
         <Projects workspace={workspace} disabled={disabled || assistantMessages.some(message => message.state === "streaming")} onSelected={selectProject} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
         <Meetings disabled={disabled} onOpen={openHistory} projectId={workspace.project?.id} />
-        <Settings busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
+        <Settings timeline={timeline} savedTimeline={savedTimeline} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
         <HeaderMore exportDisabled={!hasSession || phase === "stopping"} onExport={exportMeeting} onCompact={() => void window.callme.showCompact().catch(error => report(String(error)))} onHelp={() => setOnboardingRequest(value => value + 1)} />
       </div>
     </header>
@@ -500,19 +504,19 @@ export function App() {
 
     {results.transcriptStale && phase === "done" && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={() => setResultsOpen(old => old + 1)}>{t("Проверить итоги")}</Button></div>}
     {phase === "done" && <MeetingReview completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
-      project={workspace.project?.name} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
+      project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
     <main className={timeline ? "workspace timeline" : "workspace"} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
         <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
           {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
-          <Button size="compact" className="layout-switch" variant="quiet" icon={timeline ? "panels" : "timeline"} onClick={switchLayout}>
+          <Button size="compact" className="layout-switch" variant="quiet" icon={timeline ? "panels" : "timeline"} onClick={() => changeLayout(!timeline)}>
             {timeline ? t("Две панели") : t("Лента")}
           </Button>
         </div>
         <div className="conversation-history">
-        {timeline && <Button className="skip-feed" size="compact" onClick={event => event.currentTarget.closest("main")?.querySelector<HTMLElement>(".timeline-entry textarea:enabled, .timeline-entry .assistant-empty button:enabled, .timeline-modes button:last-child")?.focus()}>{t("Перейти к вводу")}</Button>}
+        <Button className="skip-feed" size="compact" onClick={event => event.currentTarget.closest("main")?.querySelector<HTMLElement>(".quick-notes textarea:enabled, .timeline-entry textarea:enabled, .timeline-entry .assistant-empty button:enabled, .timeline-modes button:last-child")?.focus()}>{t("Перейти к вводу")}</Button>
         <div className="transcript" ref={transcript} onScroll={readingRecap ? undefined : onTranscriptScroll}>
           <div ref={transcriptBody}>
           {preparing && workspace.project ? <ProjectRecap key={workspace.project.id} projectId={workspace.project.id} goal={workspace.context.goal} time={time} /> :

@@ -136,6 +136,7 @@ export interface DesktopApi {
   health(message: string, severity?: "info" | "error"): void;
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;
+  saveTaskMarkdown(text: string): Promise<boolean>;
   continueInCodex(): Promise<void>;
   onTranscript(fn: (line: TranscriptLine) => void): () => void;
   onStatus(fn: (state: WhisperStatus) => void): () => void;

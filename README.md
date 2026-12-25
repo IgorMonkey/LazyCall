@@ -84,7 +84,8 @@ yarn test
 New profiles open the timeline. If you have already dismissed the tutorial,
 choose **Timeline** next to **Screen & files**. **Split view** restores both
 panes. Switching preserves the recording, question and notes. LazyCall remembers
-the layout locally.
+the layout locally. In **Settings → Appearance**, preview either layout and
+choose **Save** to keep it. Cancel or Escape restores your previous layout.
 
 Before a call, select a project to see confirmed decisions, tasks and open questions
 from recent meetings. Click a timestamp to read the source without leaving the
@@ -94,7 +95,7 @@ In **Question**, Enter sends what you typed. During a call, Enter in an empty
 field asks for a reply to the latest participant line. Shift+Enter adds a line.
 If Enter-to-send is off, use Ctrl+Enter. **Suggest an answer** places the reply
 under the participant’s question.
-Click a speaker bubble during a call or pause to draft a decision, task or open
+In either layout, click a speaker bubble during a call or pause to draft a decision, task or open
 question. Click a marked bubble to review the item.
 Use **Note** to write without sending a question. Notes can be included as
 context when you ask the assistant. **Question** restores your unfinished question.
@@ -103,11 +104,15 @@ context when you ask the assistant. **Question** restores your unfinished questi
 
 After **Finish**, click a timestamp to check the source inline. Confirm a draft
 only if it matches the conversation. Select the items to include, choose
-**Prepare task**, edit the title and description, then **Copy task**.
-Only the text you review is copied. Nothing is sent to another app automatically.
+**Prepare task** and edit the title and description. The suggested title uses the
+project, the first line of the meeting goal and the date when available.
+**Copy title**, **Copy task** and **Save Markdown** work without signing in.
+The file contains the title as a heading and the reviewed description.
+Check both before sharing. A chat app can choose its own name.
+The separate **More → Export** action can include the entire meeting.
 
 Without an assistant you can use **Edit results** or write a task manually.
-If you only have notes, choose **Create from notes**. In **Meetings**, use
+If you only have notes, opt in to include them, then choose **Create from notes**. In **Meetings**, use
 **Review** to reopen saved results or click the title for the transcript.
 Selecting the current project again keeps your draft. Opening another meeting,
 switching projects or starting a new meeting clears it. For an existing Codex
@@ -141,8 +146,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=9afa30254975">
-  <img src="docs/screenshots/readme-results-en-light.png?v=4b2a937d75ef" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=e8792cfc6f40">
+  <img src="docs/screenshots/readme-results-en-light.png?v=299dda4782fe" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

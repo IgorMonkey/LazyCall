@@ -20,15 +20,15 @@ These seven captures follow a fictional team through a repeat meeting about orde
 
 ### Split view
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=39e78b152fc9"><img src="screenshots/readme-split-en-light.png?v=ccb931b9079c" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=b6829e7c136b"><img src="screenshots/readme-split-en-light.png?v=8fde648bc368" alt="The same conversation in two panes" width="960"></picture>
 
 ### Project context
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-en-dark.png?v=4e240c85b07d"><img src="screenshots/readme-context-en-light.png?v=9e832363b522" alt="Synthetic English project folder and repository overview" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-en-dark.png?v=700734609149"><img src="screenshots/readme-context-en-light.png?v=7e2c4cfd35ed" alt="Synthetic English project folder and repository overview" width="960"></picture>
 
 ### Meeting outcomes
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=9afa30254975"><img src="screenshots/readme-results-en-light.png?v=4b2a937d75ef" alt="Synthetic English decision, task, and open question" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-en-dark.png?v=e8792cfc6f40"><img src="screenshots/readme-results-en-light.png?v=299dda4782fe" alt="Synthetic English decision, task, and open question" width="960"></picture>
 
 ### Compact window
 
@@ -36,7 +36,7 @@ These seven captures follow a fictional team through a repeat meeting about orde
 
 ### Onboarding
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=aa93148cfffd"><img src="screenshots/readme-onboarding-en-light.png?v=04577bbe34f6" alt="English onboarding, step three" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-en-dark.png?v=0767e9e59bbd"><img src="screenshots/readme-onboarding-en-light.png?v=f2dd186eea97" alt="English onboarding, step three" width="560"></picture>
 
 <details>
 <summary>Fixture coverage and regeneration</summary>

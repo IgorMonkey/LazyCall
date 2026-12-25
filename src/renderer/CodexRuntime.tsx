@@ -21,7 +21,7 @@ export function CodexRuntime({ busy }: { busy: boolean }) {
     catch { setError(en ? "Could not connect Codex. Finish the recording and check the selected executable." : "Не удалось подключить Codex. Завершите запись и проверьте выбранный файл."); }
     finally { setWorking(false); }
   };
-  return <div className="settings-runtime" style={{ display: "grid", gap: 12, padding: 16, border: "1px solid var(--line)", borderRadius: 10 }}>
+  return <div className="settings-runtime" style={{ display: "grid", gap: 12, padding: 16, borderRadius: 10 }}>
     <strong>{!runtime ? (en ? "Looking for Codex…" : "Проверяем Codex…") : runtime.source === "missing" ? (en ? "Codex CLI is not installed" : "Codex CLI не найден") : `${en ? "Codex found" : "Codex найден"}: ${runtime.version}`}</strong>
     <p className="settings-help">{runtime?.executable ? (en ? "LazyCall uses this CLI with its own profile. Sign in below to enable suggestions." : "LazyCall использует этот CLI с отдельным профилем. Войдите ниже, чтобы включить подсказки.") : (en ? "Transcription works without Codex. For AI suggestions, install the CLI and select Find again." : "Расшифровка работает без Codex. Для AI-подсказок установите CLI, затем нажмите «Найти снова».")}</p>
     {runtime?.executable && <p className="settings-help settings-path" title={runtime.executable}>{runtime.executable}</p>}

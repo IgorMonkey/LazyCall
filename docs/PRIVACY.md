@@ -11,7 +11,7 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 | Selected screen | Frames from the selected window are stored locally during a meeting. They can be sent to the assistant when screen context is enabled. |
 | Project overview and AI question | Needed excerpts of the transcript, notes, documents, and files read from the selected repository are sent to the configured online provider. |
 | Web search | Enabled for an individual request and governed by the provider's policy. |
-| Task copy in source builds | Only the reviewed title and description are copied. The existing-chat action opens the review without writing to the clipboard. |
+| Reviewed task in source builds | Copy the title alone or the reviewed title and description. Save Markdown writes that same task to the file you choose. The suggested title can include the project name and the first line of the meeting goal. Notes require explicit selection. Opening the preview leaves the clipboard unchanged. |
 | Full export and new Codex chat | These separate actions create local files that can include the transcript, notes and results. A new Codex chat also receives selected project materials in a separate folder. Review those files before sending. |
 | MCP integration | Enabled separately; gives a client bounded read-only access to saved meetings and projects. |
 | Installation and updates | Program files are downloaded from release and supplier sources; meeting text is not required for this. |

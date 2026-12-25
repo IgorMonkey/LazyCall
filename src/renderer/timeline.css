@@ -9,22 +9,23 @@
 .workspace.timeline > .conversation { grid-row: 1 / 3; }
 .timeline .transcript { scrollbar-gutter: stable both-edges; padding: 4px 44px 12px; }
 .timeline .transcript > div { max-width: var(--reading-width); margin-inline: auto; }
-.timeline .utterance { grid-template-columns: 52px minmax(0, 1fr); gap: 16px; padding-block: 8px; }
-.timeline .utterance-time { font-variant-numeric: tabular-nums; padding-top: 4px; }
-.timeline .utterance-meta { margin-bottom: 6px; }
-.timeline .assistant-message {
-  margin: 4px 0 8px 68px; padding: 10px 16px 12px;
+.timeline .utterance { grid-template-columns: 52px minmax(0, 1fr); gap: 16px; }
+.workspace .utterance { padding-block: 8px; }
+.workspace .utterance-time { font-variant-numeric: tabular-nums; padding-top: 4px; }
+.workspace .utterance-meta { margin-bottom: 6px; }
+.timeline .assistant-message { margin-left: 68px; }
+.workspace .assistant-message {
+  margin-block: 4px 8px; padding: 10px 16px 12px;
   border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0;
   background: var(--surface-raised);
 }
-.timeline .message-user { padding-block: 4px; border: 0; background: transparent; padding-left: 0; }
-.timeline .assistant-message + .assistant-message { border-top: 0; }
-.timeline .assistant-message-label { align-items: center; justify-content: flex-start; color: var(--secondary); margin: 0; }
-.timeline .assistant-message-label .button { margin-left: auto; min-height: 28px; font-size: 13px; }
-.timeline .assistant-message-text { margin-top: 4px; }
-.timeline .assistant-message-actions { margin: 4px 0 -6px -8px; }
+.workspace .message-user { padding-block: 4px; border: 0; background: transparent; padding-left: 0; }
+.workspace .assistant-message-label { align-items: center; justify-content: flex-start; color: var(--secondary); margin: 0; }
+.workspace .assistant-message-label .button { margin-left: auto; min-height: 28px; font-size: 13px; }
+.workspace .assistant-message-text { margin-top: 4px; }
+.workspace .assistant-message-actions { margin: 4px 0 -6px -8px; }
 .timeline .reply-status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-.timeline .reply-original { font-size: 13px; color: var(--secondary); overflow-wrap: anywhere; }
+.workspace .reply-original { font-size: 13px; color: var(--secondary); overflow-wrap: anywhere; }
 .timeline .empty-transcript { padding-top: 24px; }
 .timeline-composer {
   grid-row: 3;
@@ -57,8 +58,8 @@
 .timeline-composer .assistant-empty { max-width: none; padding: 10px 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .timeline-composer .assistant-empty p { margin: 0; }
 .timeline-composer .assistant-privacy { flex-basis: 100%; }
-.timeline .skip-feed { position: absolute; z-index: 1; inset: 4px auto auto 12px; }
-.timeline .skip-feed:not(:focus-visible) { clip-path: inset(50%); pointer-events: none; }
+.workspace .skip-feed { position: absolute; z-index: 1; inset: 4px auto auto 12px; }
+.workspace .skip-feed:not(:focus-visible) { clip-path: inset(50%); pointer-events: none; }
 @media (max-width: 1080px) {
   .workspace:not(.timeline) .conversation .pane-header .button { --control-padding: 8px; --control-gap: 6px; }
 }

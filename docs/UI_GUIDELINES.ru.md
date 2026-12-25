@@ -60,10 +60,19 @@
   Как в [Teams](https://support.microsoft.com/en-us/teams/platform/frequently-asked-questions-about-copilot-in-microsoft-teams),
   можно задать свой вопрос по ходу встречи. Заметки вводятся отдельно.
   Переключение вида сохраняет запись и оба черновика.
-- Выравниваем реплики по левому краю. В облачке видны подпись, цвет и направление
+- Как в [Teams](https://support.microsoft.com/en-us/teams/teams-channels/explore-the-new-chat-and-channels-experience-in-microsoft-teams),
+  выбор вида доступен рядом с содержимым и в настройках. По [рекомендациям Windows](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings)
+  показываем изменения сразу. В диалоге выбор закрепляет «Сохранить». «Отмена»,
+  Escape и закрытие возвращают прежний вид без потери заметок и вопроса.
+  Это применение [принципа контроля пользователя](https://www.nngroup.com/articles/user-control-and-freedom/) (2020).
+  Список моделей запрашиваем при открытии вкладки подключённого помощника.
+- В обоих видах выравниваем реплики по левому краю. В облачке видны подпись, цвет и направление
   хвостика. [Сходство маркеров](https://www.nngroup.com/articles/gestalt-similarity/)
   помогает узнать говорящего, а короткие подписи сохраняют [плотность диалога](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
-  На встрече облачко раскрывает действия с репликой. Анимация при наведении
+  Показываем [действия с репликой](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/menus-and-context-menus)
+  над облачком, чтобы оставить выбранный текст на месте. В настройках группируем
+  элементы [отступами](https://fluent2.microsoft.design/layout). Сохраняем видимые границы полей и фокус клавиатуры. Escape
+  возвращает фокус на облачко. Уход фокуса за пределы группы закрывает её. Анимация при наведении
   короткая и [отключается при уменьшении движения](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
   Пункты отделяем отступами. Вертикальный акцент оставляем для подсказок.
 - Следуем [настройке Enter в Slack](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).

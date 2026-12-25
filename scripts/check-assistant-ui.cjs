@@ -110,6 +110,7 @@ const { execFileSync } = require('node:child_process');
             note: 'Проверить права доступа', messages: [{ id: 'old-answer', role: 'assistant', text: 'Уточните формат номера.', state: 'done', kind: 'answer', createdAt: Date.now() }], results: { sessionId: id, revision: 1, items: [] } };
         },
         openLink: async url => window.uiFixture.links.push(url),
+        saveTaskMarkdown: async text => { window.uiFixture.markdown = text; return true; },
         copyText: async text => window.uiFixture.copied.push(text),
         windows: async () => [{ id: 'window:fixture', name: window.uiFixture.windowName || (fixtureLocale === 'en' ? 'Request search review — Zoom' : fixtureLocale === 'ru' ? 'Проверка поиска заявок — Zoom' : 'Обсуждение проекта — Zoom'), thumbnail: canvas.toDataURL() }],
         prepareMicrophone: async () => 'fixture-only', finishMicrophone: async () => {},
@@ -919,13 +920,13 @@ const { execFileSync } = require('node:child_process');
       await button('Развернуть').click();
       await reply.getByText('Проверю сегодня.').waitFor();
       assert.equal(await reply.evaluate(el => el.previousElementSibling.textContent.includes('Кто проверит права?') && el.nextElementSibling.textContent.includes('Я проверю права.')), true);
+      await button('Две панели').click();
       await page.locator('[data-line-id="later"]').getByRole('button', { name: 'Вы — В итоги', exact: true }).click();
       await button('Задача').click();
       await button('Вы — Черновик задачи').waitFor();
       const marked = await page.evaluate(() => window.callme.meetingResults());
       assert.equal(marked.sessionId, 'new');
       assert.deepEqual(marked.items.map(item => [item.status, item.type, item.evidenceIds]), [['draft', 'task', ['later']]]);
-      await button('Две панели').click();
       await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'auto-1', source: 'remote', startMs: 1000, endMs: 1800, text: 'Проверяем автоматические итоги.' }));
       await stop();
       await page.waitForFunction(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length === 1);
@@ -984,6 +985,9 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Задача скопирована').waitFor();
       const [copied] = await page.evaluate(() => window.uiFixture.copied);
       assert(copied.includes('Сверить сроки') && !copied.includes('Реплика пришла') && !copied.includes('Уточнили сроки.'));
+      await page.getByRole('button', { name: 'Сохранить Markdown' }).click();
+      await page.getByText('Файл Markdown сохранён').waitFor();
+      assert.equal(await page.evaluate(() => window.uiFixture.markdown), '# ' + copied, 'file and clipboard must share the same reviewed selection');
       await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.evaluate(() => {
         for (let index = 0; index < 30; index++) window.uiFixture.emit('assistant', { id: 'follow-assistant-' + index, role: 'assistant', text: 'Строка помощника '.repeat(18) + index, state: 'done', kind: 'answer', createdAt: Date.now() + index });
@@ -1121,6 +1125,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Идёт встреча', { exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Заметки', exact: true }).fill('Заметка для передачи в Codex');
       await page.getByRole('button', { name: 'Завершить', exact: true }).click();
+      await page.getByRole('checkbox', { name: 'Включить заметки в задачу' }).check();
       await page.getByRole('button', { name: 'Создать из заметок', exact: true }).click();
       await page.locator('#task-title').fill('Контракт API');
       await page.locator('#task-description').fill('Проверить ответ 404');
@@ -1181,9 +1186,13 @@ const { execFileSync } = require('node:child_process');
       await themeSelect.click();
       await page.screenshot({ path: 'test-results/theme-light-dropdown-1264.png' });
       await page.getByRole('option', { name: 'Тёмная', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Лента', exact: true }).click();
+      await page.locator('.timeline').waitFor();
       await page.screenshot({ path: 'test-results/theme-dark-settings-1264.png' });
       await page.getByRole('button', { name: 'Отмена', exact: true }).click();
       assert.notEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'cancel restores the persisted theme');
+      await page.locator('.quick-notes textarea').waitFor();
+      assert.equal(await page.evaluate(() => localStorage.getItem('lazycall.meeting-layout')), 'split', 'cancel must not persist the preview');
       await page.getByRole('button', { name: 'Настройки', exact: true }).click();
       await page.getByRole('tab', { name: 'Вид', exact: true }).click();
       await page.getByRole('combobox', { name: 'Тема', exact: true }).click();
