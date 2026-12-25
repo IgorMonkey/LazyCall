@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=b2bfee782378">
-  <img src="docs/screenshots/readme-main-en-light.png?v=eec00c938bd0" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=90484bd9794d">
+  <img src="docs/screenshots/readme-main-en-light.png?v=e3c3f0e399c9" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and where does the code stand?**
@@ -86,10 +86,17 @@ choose **Timeline** next to **Screen & files**. **Split view** restores both
 panes. Switching preserves the recording, question and notes. LazyCall remembers
 the layout locally.
 
-**Suggest an answer** places the reply under the participant’s question.
+Before a call, select a project to see confirmed decisions, tasks and open questions
+from recent meetings. Click a timestamp to read the source without leaving the
+current meeting. A confirmed task records what was agreed. Its completion is unknown.
+
+In **Question**, Enter sends what you typed. During a call, Enter in an empty
+field asks for a reply to the latest participant line. Shift+Enter adds a line.
+If Enter-to-send is off, use Ctrl+Enter. **Suggest an answer** places the reply
+under the participant’s question.
 Choose **Add to results** on a line to draft a decision, task or open question.
 Use **Note** to write without sending a question. Notes can be included as
-context when you ask the assistant. **Ask** restores your unfinished question.
+context when you ask the assistant. **Question** restores your unfinished question.
 
 ### Meeting review in source builds
 
@@ -106,7 +113,7 @@ switching projects or starting a new meeting clears it. For an existing Codex
 chat, **Review task** returns to this same selection and draft. Opening a new
 Codex chat still creates a separate bundle with the full meeting materials.
 
-[See a sample review](docs/screenshots/meeting-review-en.png?v=892d9416e47c) with fictional data.
+[See a sample review](docs/screenshots/meeting-review-en.png?v=5a9732cae8d3) with fictional data.
 The 0.4.0 installer still uses the earlier results dialog.
 
 ## Status and limitations

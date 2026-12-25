@@ -59,6 +59,12 @@ to checking a source next to a follow-up.
   [disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) for each answer.
   Keep follow-up questions separate from notes. Like [Teams meeting assistance](https://support.microsoft.com/en-us/teams/platform/frequently-asked-questions-about-copilot-in-microsoft-teams),
   support questions during a call. Keep drafts and recording state when switching views.
+- Follow the [Slack Enter preference](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).
+  Keep question and note modes together. Place the shortcut next to the available action.
+  After recording, group the saved state and duration with the review heading.
+- Like [meeting preparation in Outlook](https://support.microsoft.com/en-us/outlook/prepare-for-your-meeting-with-copilot?preview=true),
+  surface previous context before a repeat call. LazyCall shows items the user confirmed
+  and lets them inspect the original quote in place.
 - In split view the panes share grid rows for their headings, histories, field labels,
   text areas and actions. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.

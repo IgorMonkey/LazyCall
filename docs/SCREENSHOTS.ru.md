@@ -8,11 +8,15 @@
 
 ## Выбранный синтетический пример на русском
 
-Шесть кадров показывают один вымышленный разговор о поиске заявок. При смене темы просмотра они автоматически выбирают парный светлый или тёмный вариант.
+Семь кадров показывают повторную встречу вымышленной команды по поиску заявок. При смене темы просмотра они автоматически выбирают парный светлый или тёмный вариант.
+
+### Возврат к проекту
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=730aa6107f94"><img src="screenshots/readme-recap-ru-light.png?v=aa091eb65a82" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
 
 ### Лента встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=34440e3de5d3"><img src="screenshots/readme-main-ru-light.png?v=28203be1a9db" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=ccd1f93f43c8"><img src="screenshots/readme-main-ru-light.png?v=d78a9511a544" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
 ### Две панели
 
@@ -20,7 +24,7 @@
 
 ### Контекст проекта
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=722ae22f5f90"><img src="screenshots/readme-context-ru-light.png?v=5d5e0faa6d81" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=a30ac100b73f"><img src="screenshots/readme-context-ru-light.png?v=57c2df9c0f19" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
 
 ### Итоги встречи
 

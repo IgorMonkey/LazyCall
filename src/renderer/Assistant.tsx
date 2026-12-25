@@ -46,35 +46,54 @@ export function Assistant({ status, messages, timeline, notes, noteLabel, phase,
     catch (e) { onError(e instanceof Error ? e.message : String(e)); }
     finally { setConnecting(false); }
   };
-  const promptField = <TextArea id="assistant-question" aria-label={phase === "done" ? t("Вопрос по записи") : t("askQuestion")} placeholder={phase === "done" ? t("Например: что уточнить по итогам?") : t("Например: что уточнить про сроки?")} value={prompt} maxLength={12000} rows={timeline ? 1 : 2} disabled={!ready || busy} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
-    if (event.key === "Enter" && !event.shiftKey && !event.repeat && !event.nativeEvent.isComposing && (enterToSend || event.ctrlKey || event.metaKey)) { event.preventDefault(); void ask(webSearch ? "research" : "answer"); }
+  const inCall = phase === "live" || phase === "paused";
+  const wantsSuggestion = timeline && !prompt.trim() && inCall;
+  const canSuggest = !!replyTarget && inCall;
+  const shortcut = enterToSend ? "Enter" : "Ctrl+Enter";
+  const suggestReply = () => {
+    if (canSuggest) void ask("answer", locale === "en" ? "Suggest a reply to the selected participant message." : "Предложи ответ на выбранную реплику собеседника.", replyTarget.id);
+  };
+  const submitQuestion = () => {
+    if (wantsSuggestion) suggestReply();
+    else void ask(webSearch ? "research" : "answer");
+  };
+  const promptField = <TextArea id="assistant-question" aria-label={phase === "done" ? t("Вопрос по записи") : t("askQuestion")} placeholder={phase === "done" ? t("Например: что уточнить по итогам?") : t("Например: что уточнить про сроки?")} value={prompt} maxLength={12000} rows={timeline ? 1 : 2} disabled={!ready} readOnly={busy} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || (!enterToSend && !event.ctrlKey && !event.metaKey)) return;
+    event.preventDefault();
+    if (!event.repeat) submitQuestion();
   }} />;
   const search = <Checkbox checked={webSearch} disabled={busy} onChange={event => setWebSearch(event.target.checked)}>{t("searchWeb")}</Checkbox>;
   const cancel = <Button size="compact" icon="stop" disabled={!cancelId} onClick={() => cancelId && void window.callme.agentCancel(cancelId).catch(e => onError(String(e)))}>{t("stop")}</Button>;
-  const send = <Button type="submit" variant="primary" size="compact" disabled={!ready || !prompt.trim()} title={enterToSend ? "Enter" : "Ctrl+Enter"}>{phase === "done" ? t("Спросить по записи") : t("send")}</Button>;
-  const suggest = <Button variant={prompt.trim() ? "secondary" : "primary"} size="compact" disabled={!replyTarget || busy} onClick={() => replyTarget && void ask("answer", "Предложи ответ на выбранную реплику собеседника.", replyTarget.id)} title={replyTarget ? t("Короткий ответ на последнюю реплику собеседника") : t("Дождитесь реплики собеседника")}>{t("suggestAnswer")}</Button>;
+  const send = <Button type={timeline ? "button" : "submit"} onClick={timeline ? submitQuestion : undefined} variant="primary" size="compact" disabled={!ready || !prompt.trim()} title={shortcut}>{phase === "done" ? t("Спросить по записи") : t("send")}</Button>;
+  const suggest = <Button variant={prompt.trim() ? "secondary" : "primary"} size="compact" disabled={!canSuggest || busy} onClick={suggestReply} title={replyTarget ? t("Короткий ответ на последнюю реплику собеседника") : t("Дождитесь реплики собеседника")}>{t("suggestAnswer")}</Button>;
   const login = <>
     <p>{status.state === "connecting" ? t("Подключаем помощника…") : t("Войдите через ChatGPT, чтобы получать подсказки.")}</p>
     {status.state !== "connecting" && <Button size="compact" loading={connecting} onClick={() => void connect()}>{t("signInChatGPT")}</Button>}
     {status.state === "error" && <p className="assistant-failure" role="alert">{status.label}</p>}
     <p className="assistant-privacy">{t("Для подсказок отправляем в Codex текст встречи, заметки, выбранные файлы и кадр экрана. Расшифровка работает без входа.")}</p>
   </>;
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    void ask(webSearch ? "research" : "answer");
+  const entry = useRef<HTMLDivElement>(null);
+  const switchMode = (noteMode: boolean) => {
+    setWritingNote(noteMode);
+    requestAnimationFrame(() => entry.current?.querySelector<HTMLTextAreaElement>("textarea:enabled")?.focus());
   };
   if (timeline) return <section className="timeline-composer" aria-label={t("assistant")}>
-    <div className="timeline-modes">
-      <Button variant="quiet" size="compact" aria-pressed={!writingNote} onClick={() => setWritingNote(false)}>{t("Спросить")}</Button>
-      <Button variant="quiet" size="compact" aria-pressed={writingNote} onClick={() => setWritingNote(true)}>{t("Заметка")}</Button>
-      {writingNote ? noteLabel : ready && prompt.trim() ? search : null}
-      {busy && writingNote && cancel}
+    <div className="timeline-entry" ref={entry}>
+      {writingNote ? notes : !ready && !busy ? <div className="assistant-empty">{login}</div> : promptField}
+      <div className="timeline-tools">
+        <div className="timeline-modes">
+          <Button variant="quiet" size="compact" aria-pressed={!writingNote} onClick={() => switchMode(false)}>{t("Вопрос")}</Button>
+          <Button variant="quiet" size="compact" aria-pressed={writingNote} onClick={() => switchMode(true)}>{t("Заметка")}</Button>
+        </div>
+        {writingNote ? noteLabel : ready && prompt.trim() ? search : null}
+        <div className="timeline-action">
+          {busy ? cancel : !writingNote && ready && <>
+            {(wantsSuggestion ? canSuggest : !!prompt.trim()) && <kbd aria-hidden="true">{shortcut}</kbd>}
+            {wantsSuggestion ? suggest : send}
+          </>}
+        </div>
+      </div>
     </div>
-    {writingNote ? notes : !ready && !busy ? <div className="assistant-empty">{login}</div> :
-      <form className="timeline-entry" onSubmit={submit}>
-        {promptField}
-        {busy ? cancel : !prompt.trim() && phase !== "done" ? suggest : send}
-      </form>}
   </section>;
   return <section className="assistant-pane" aria-label={t("assistant")}>
     <div className="pane-header"><h2>{t("assistant")}</h2>{phase !== "done" && <Button size="compact" variant="quiet" onClick={onOpenResults} title={t("Решения, задачи и открытые вопросы")}>{t("meetingResults")}</Button>}</div>
@@ -89,7 +108,7 @@ export function Assistant({ status, messages, timeline, notes, noteLabel, phase,
     </div>
     {awayFromBottom && messages.length > 0 && <FollowLatest label={t("К последнему ответу")} onClick={followLatest} />}
     </div>
-    <form className="assistant-composer" onSubmit={submit}>
+    <form className="assistant-composer" onSubmit={event => { event.preventDefault(); submitQuestion(); }}>
       <label className="composer-label" htmlFor="assistant-question">{phase === "done" ? t("Вопрос по записи") : t("askQuestion")}</label>
       {promptField}
       <div className="composer-actions">{search}{busy ? cancel : send}</div>

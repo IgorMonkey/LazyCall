@@ -8,11 +8,15 @@ The [layout guidelines](UI_GUIDELINES.md) describe the shared pane grid, dialog 
 
 ## Selected synthetic English demo
 
-These six captures describe one fictional order-search discussion. They switch between the paired light and dark captures with the reader’s theme preference.
+These seven captures follow a fictional team through a repeat meeting about order search. They switch between the paired light and dark captures with the reader’s theme preference.
+
+### Returning to a project
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-en-dark.png?v=c551e40d5eae"><img src="screenshots/readme-recap-en-light.png?v=b13ac00b6d44" alt="Previous project results with the source quote expanded" width="960"></picture>
 
 ### Meeting timeline
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=b2bfee782378"><img src="screenshots/readme-main-en-light.png?v=eec00c938bd0" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=90484bd9794d"><img src="screenshots/readme-main-en-light.png?v=e3c3f0e399c9" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
 
 ### Split view
 
@@ -20,7 +24,7 @@ These six captures describe one fictional order-search discussion. They switch b
 
 ### Project context
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-en-dark.png?v=9586db83607f"><img src="screenshots/readme-context-en-light.png?v=1ede1a1105bf" alt="Synthetic English project folder and repository overview" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-en-dark.png?v=4e240c85b07d"><img src="screenshots/readme-context-en-light.png?v=9e832363b522" alt="Synthetic English project folder and repository overview" width="960"></picture>
 
 ### Meeting outcomes
 

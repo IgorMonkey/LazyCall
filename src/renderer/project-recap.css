@@ -1,0 +1,18 @@
+.project-recap { padding-block: 12px 18px; color: var(--secondary); overflow-wrap: anywhere; }
+.project-recap h3 { margin: 0 0 8px; color: var(--ink); font-size: 20px; line-height: 1.35; }
+.project-recap p { margin: 0; line-height: 1.5; }
+.project-recap [role=status] p { margin-bottom: 12px; }
+.recap-goal { margin-bottom: 22px; font-size: 13px; }
+.recap-goal p { color: var(--ink); font-size: 16px; white-space: pre-wrap; }
+.recap-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 10px 12px; padding-block: 14px; font-size: 13px; line-height: 20px;
+}
+.recap-copy { display: grid; gap: 4px; }
+.recap-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.recap-meta b { color: var(--ink); }
+.recap-copy strong { font-size: 16px; line-height: 23px; color: var(--ink); font-weight: var(--weight-regular); }
+.recap-row .review-quotes { margin: 0; font-size: 15px; color: var(--ink); }
+.recap-placeholder { gap: 10px; padding-block: 18px; }
+.recap-placeholder > * { grid-column: 1; background: var(--surface-muted); width: 35%; height: 12px; border-radius: 4px; }
+.recap-placeholder strong { width: 80%; height: 17px; }

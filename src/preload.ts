@@ -18,6 +18,7 @@ const api: DesktopApi = {
   onUpdateStatus: fn => subscribe("update:status", fn),
   showCompact: () => ipcRenderer.invoke("compact:show"),
   projectKnowledge: () => ipcRenderer.invoke("project:knowledge"),
+  projectRecap: projectId => ipcRenderer.invoke("project:recap", projectId),
   connectRepository: () => ipcRenderer.invoke("repository:connect"),
   disconnectRepository: () => ipcRenderer.invoke("repository:disconnect"),
   refreshContextFolder: () => ipcRenderer.invoke("context:folder-refresh"),

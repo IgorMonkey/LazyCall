@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AssistantMessage, MeetingResults, ResultItem, TranscriptLine } from "../shared";
 import { setResultStatus } from "./Results";
+import { ResultEvidence, resultDetails } from "./ResultEvidence";
 import { MessageText } from "./MessageText";
 import { useI18n } from "./i18n";
 import { Button, Checkbox, Field, Input, TextArea } from "./ui";
 import "./meeting-review.css";
 
 interface ReviewProps {
+  completion: React.ReactNode;
   open: boolean;
   results: MeetingResults;
   lines: TranscriptLine[];
@@ -25,35 +27,8 @@ interface ReviewProps {
 
 const groups = ["decision", "task", "question"] as const;
 const selectable = (item: ResultItem) => item.status === "confirmed" && !item.evidenceStale;
-const details = (item: ResultItem) => [item.assignee, item.dueDate].filter(Boolean).join(", ");
 
-function Evidence({ item, byId, time, children }: {
-  children: React.ReactNode;
-  item: ResultItem;
-  byId: Map<string, TranscriptLine>;
-  time: ReviewProps["time"];
-}) {
-  const { t } = useI18n();
-  const [expanded, setExpanded] = useState(false);
-  const quotes = item.evidenceIds.flatMap(id => byId.get(id) ?? []);
-  return <>
-    <div className="review-row-actions">
-      {quotes.length ? <Button size="compact" variant="text" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        {time(quotes[0].startMs)}{quotes.length > 1 && " +" + (quotes.length - 1)}
-      </Button> : item.evidenceIds.length ? <span>{t("Реплика недоступна")}</span> : null}
-      {children}
-    </div>
-    {expanded && <div className="review-quotes">{quotes.map(line =>
-      <div key={line.id}>
-        <span>{time(line.startMs)} {line.source === "self" ? t("Вы") : t("Собеседники")}</span>
-        <p>{line.text}</p>
-        {line.originalText && <p>{t("Исходное распознавание")} — {line.originalText}</p>}
-      </div>
-    )}</div>}
-  </>;
-}
-
-export function MeetingReview({ open, results, lines, note, project, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
+export function MeetingReview({ completion, open, results, lines, note, project, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
   const { locale, t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const [retrying, setRetrying] = useState(false);
@@ -112,7 +87,7 @@ export function MeetingReview({ open, results, lines, note, project, startedAt, 
       const suffix = Number.isFinite(date.getTime()) ? " (" + date.toLocaleDateString(locale, { day: "numeric", month: "long" }) + ")" : "";
       const subject = chosen.find(item => item.type === "task")?.text || t("Итоги встречи");
       const title = [project, subject.replace(/\s+/g, " ").trim().replace(/[.!]$/, "")].filter(Boolean).join(" — ") + suffix;
-      const body = chosen.map(item => labels[item.type] + " — " + item.text + (details(item) ? "\n" + details(item) : ""));
+      const body = chosen.map(item => labels[item.type] + " — " + item.text + (resultDetails(item) ? "\n" + resultDetails(item) : ""));
       if (selectedNote) body.push(t("Заметки") + "\n" + selectedNote);
       setDraft({ source, title, body: body.join("\n\n") });
     }
@@ -132,7 +107,10 @@ export function MeetingReview({ open, results, lines, note, project, startedAt, 
 
   return <main className="meeting-review" aria-labelledby="review-heading">
     <div className="review-sheet">
-      <h2 id="review-heading" ref={heading} tabIndex={-1}>{preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
+      <header className="review-header">
+        {completion}
+        <h2 id="review-heading" ref={heading} tabIndex={-1}>{preview ? t("Черновик задачи") : t("Что берём в работу?")}</h2>
+      </header>
       {preview && draft ? <>
         <p>{t("Проверьте текст перед копированием. Черновик доступен, пока открыта встреча.")}</p>
         <Field id="task-title" label={t("Название задачи")}>
@@ -171,12 +149,12 @@ export function MeetingReview({ open, results, lines, note, project, startedAt, 
             }}>
               <span>{labels[item.type]}{!allowed && <em>{item.evidenceStale ? t("Проверьте исправленную реплику") : t("Черновик")}</em>}</span>
               <strong>{item.text}</strong>
-              {details(item) && <span>{details(item)}</span>}
+              {resultDetails(item) && <span>{resultDetails(item)}</span>}
             </Checkbox>
-            <Evidence item={item} byId={byId} time={time}>
+            <ResultEvidence quotes={item.evidenceIds.flatMap(id => byId.get(id) ?? [])} missing={!!item.evidenceIds.length} time={time}>
               {!allowed && <Button size="compact" loading={saving === item.id} disabled={busy || !!saving}
                 onClick={() => void confirm(item.id)}>{t("Подтвердить")}</Button>}
-            </Evidence>
+            </ResultEvidence>
             {saveError === item.id && <p role="alert">{t("Не удалось сохранить итоги.")}</p>}
           </div>;
         })}</div>}

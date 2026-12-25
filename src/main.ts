@@ -218,19 +218,20 @@ function writeResults(sessionId: string, update: () => MeetingResults): Promise<
   resultWrites = task.catch(() => {}).finally(() => { resultWriteCount--; });
   return task;
 }
-async function priorAgreements(projectId: string | undefined, currentId: string): Promise<string> {
+async function priorAgreements(projectId: string | undefined): Promise<string> {
   if (!projectId) return "Проект не выбран. История других встреч не подключена.";
-  const history = (await meetings.list()).filter(item => item.projectId === projectId && item.id !== currentId).slice(0, 10);
+  const history = await meetings.projectHistory(projectId, results, "assistant").catch(() => null);
+  if (!history) {
+    // An unreadable journal might contain a later rejection. Do not send partial history.
+    health("Не удалось прочитать историю проекта. Помощник ответит без прошлых итогов.", "info");
+    return "История проекта недоступна.";
+  }
   const parts: string[] = [];
   let remaining = 16000;
-  for (const entry of history) {
-    const snapshot = await meetings.load(entry.id);
-    const confirmed = snapshot.results.items.filter(item => item.status === "confirmed" && item.type !== "question" && !item.evidenceStale);
-    for (const item of confirmed) {
-      const line = `${entry.startedAt} | встреча ${entry.id} | ${item.type === "decision" ? "Решение" : "Задача"}: ${item.text}${item.assignee ? "; ответственный: " + item.assignee : ""}${item.dueDate ? "; срок: " + item.dueDate : ""}\n`;
-      if (line.length > remaining) return parts.join("") + "\n[История ограничена по объёму]";
-      parts.push(line); remaining -= line.length;
-    }
+  for (const item of history.items) {
+    const line = `${item.startedAt} | встреча ${item.sessionId} | ${item.type === "decision" ? "Решение" : "Задача"}: ${item.text}${item.assignee ? "; ответственный: " + item.assignee : ""}${item.dueDate ? "; срок: " + item.dueDate : ""}\n`;
+    if (line.length > remaining) return parts.join("") + "\n[История ограничена по объёму]";
+    parts.push(line); remaining -= line.length;
   }
   return parts.join("") || "Подтверждённых решений и задач прошлых встреч проекта нет.";
 }
@@ -281,7 +282,7 @@ async function askAssistantImpl(request: AssistantRequest) {
   const transcript = recent.map(line => `[${Math.floor(line.startMs / 1000)}s, ${line.id}, ${line.source === "self" ? "Пользователь" : "Собеседники"}] ${line.text}`).join("\n");
   const truncated = transcript.length > 90000;
   const files = await context.text(question + "\n" + block.map(line => line.text).join("\n"));
-  const history = await priorAgreements(activeProject?.id, snapshot.id);
+  const history = await priorAgreements(activeProject?.id);
   const knowledge = await projectKnowledge();
   const repositoryRoot = knowledge.folder?.available ? await knowledgeStore().folderPath() : null;
   const project = (activeProject ? `${activeProject.name}\nОписание: ${activeProject.description}` : "Без проекта") + (knowledge.brief ? `\nСправка по материалам (${knowledge.brief.stale ? "требует обновления" : "предварительная, факты о коде проверяй по актуальным файлам"}):\n${knowledge.brief.text}` : "");
@@ -518,6 +519,13 @@ app.whenReady().then(async () => {
     trusted(event); return { project: activeProject, context: await context.load() };
   });
   ipcMain.handle("project:knowledge", async event => { trusted(event); return projectKnowledge(); });
+  ipcMain.handle("project:recap", async (event, id: unknown) => {
+    trusted(event);
+    if (typeof id !== "string" || id !== activeProject?.id) throw new Error("Выберите проект заново");
+    const recap = await meetings.projectHistory(id, results, "recap");
+    if (id !== activeProject?.id) throw new Error("Проект изменился");
+    return recap;
+  });
   ipcMain.handle("repository:connect", async event => {
     trusted(event);
     if (changingMeeting || stopping || preparingRequest || assistantTasks.size || contextBusy) throw new Error("Дождитесь завершения текущего действия");

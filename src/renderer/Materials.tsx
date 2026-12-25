@@ -5,8 +5,8 @@ import { ProjectContext as ProjectContextPanel } from "./ProjectContext";
 import { useI18n } from "./i18n";
 import "./materials.css";
 
-export function Materials({ source, preview, frameAt, phase, epoch, project, onSnapshot, onChooseWindow }: {
-  source?: WindowSource; preview: string; frameAt: number | null; phase: string; epoch: number; project: Project | null; onSnapshot: () => void; onChooseWindow?: () => void;
+export function Materials({ source, preview, frameAt, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+  source?: WindowSource; preview: string; frameAt: number | null; phase: string; epoch: number; project: Project | null; onGoalSaved: (goal: string) => void; onSnapshot: () => void; onChooseWindow?: () => void;
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,7 +26,11 @@ export function Materials({ source, preview, frameAt, phase, epoch, project, onS
   const saveGoal = async () => {
     if (!dirty) return true;
     setSaving(true); setError("");
-    try { setContext(await window.callme.setGoal(context.goal)); setDirty(false); return true; }
+    try {
+      const saved = await window.callme.setGoal(context.goal);
+      setContext(saved); onGoalSaved(saved.goal); setDirty(false);
+      return true;
+    }
     catch { setError("Не удалось сохранить цель встречи."); return false; }
     finally { setSaving(false); }
   };
@@ -37,9 +41,9 @@ export function Materials({ source, preview, frameAt, phase, epoch, project, onS
     onChooseWindow?.();
   };
   const files = async (removeId?: string) => {
+    if (!await saveGoal()) return;
     setSaving(true); setError("");
     try {
-      if (dirty) { await window.callme.setGoal(context.goal); setDirty(false); }
       setContext(removeId ? await window.callme.removeContextFile(removeId) : await window.callme.addContextFiles());
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setSaving(false); }
