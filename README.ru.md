@@ -8,8 +8,8 @@
 [**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=b817f8b0fd25">
-  <img src="docs/screenshots/readme-main-ru-light.png?v=2ea34441bdfe" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=f2fd746cccca">
+  <img src="docs/screenshots/readme-main-ru-light.png?v=eef7e084c128" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
 </picture>
 
 **О чём договорились и кто сделает следующий шаг?**
@@ -164,8 +164,8 @@ yarn test
 <summary>Итоги встречи</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=e3875084d15c">
-  <img src="docs/screenshots/readme-results-ru-light.png?v=5f89c6531647" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-ru-dark.png?v=a774705abc2f">
+  <img src="docs/screenshots/readme-results-ru-light.png?v=8654e76ef263" alt="Синтетический пример итогов: решение, задача и открытый вопрос" width="960">
 </picture>
 </details>
 

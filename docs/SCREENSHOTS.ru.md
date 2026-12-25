@@ -6,7 +6,7 @@
 
 ## Возврат к проекту
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=3d6d2ab11ff5"><img src="screenshots/readme-recap-ru-light.png?v=26246c51cb9f" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-recap-ru-dark.png?v=64272f490b1c"><img src="screenshots/readme-recap-ru-light.png?v=6b06d6f589f1" alt="Прошлые договорённости по поиску заявок с раскрытой репликой" width="960"></picture>
 
 ## Сравнение режимов помощника
 
@@ -16,27 +16,27 @@
 
 Подсказка появляется под репликой, к которой относится. У вопросов и заметок одно поле ввода.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=b817f8b0fd25"><img src="screenshots/readme-main-ru-light.png?v=2ea34441bdfe" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=f2fd746cccca"><img src="screenshots/readme-main-ru-light.png?v=eef7e084c128" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
 
 ### Сбоку
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=0e8797a81634"><img src="screenshots/readme-pinned-ru-light.png?v=e09aa04ff3ee" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=9eb2a72596c0"><img src="screenshots/readme-pinned-ru-light.png?v=fae8b0399115" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
 ### Классический
 
 У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=a411ae0f7cfc"><img src="screenshots/readme-split-ru-light.png?v=17ad855cbeee" alt="Тот же разговор в двух панелях" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=b19f610d6527"><img src="screenshots/readme-split-ru-light.png?v=6f379d36e7dc" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ## Контекст проекта
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=c8248e97e5e0"><img src="screenshots/readme-context-ru-light.png?v=2afe5f4a38da" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-context-ru-dark.png?v=bf1e88348214"><img src="screenshots/readme-context-ru-light.png?v=ea9099a15ee4" alt="Синтетические русские папка проекта и обзор репозитория" width="960"></picture>
 
 ## Итоги встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=e3875084d15c"><img src="screenshots/readme-results-ru-light.png?v=5f89c6531647" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-results-ru-dark.png?v=a774705abc2f"><img src="screenshots/readme-results-ru-light.png?v=8654e76ef263" alt="Синтетические русские решение, задача и открытый вопрос" width="960"></picture>
 
 ### Выбор договорённостей после встречи
 
@@ -52,7 +52,7 @@
 
 ## Знакомство с приложением
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=bae36cd081cb"><img src="screenshots/readme-onboarding-ru-light.png?v=67c100ee9941" alt="Русский онбординг, третий шаг" width="560"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-onboarding-ru-dark.png?v=a5c70d30af5c"><img src="screenshots/readme-onboarding-ru-light.png?v=5d09ebcd4c27" alt="Русский онбординг, третий шаг" width="560"></picture>
 
 <details>
 <summary>Покрытие фикстурами и пересборка</summary>

@@ -8,8 +8,8 @@
 [**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=4edb37f04071">
-  <img src="docs/screenshots/readme-main-en-light.png?v=bb5ef89a5263" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=e455d23aa739">
+  <img src="docs/screenshots/readme-main-en-light.png?v=8f307bd48249" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
 </picture>
 
 **What did we agree on, and who takes the next step?**
@@ -163,8 +163,8 @@ This is an early open-source project still being tested on real calls. A suggest
 <summary>Meeting outcomes</summary>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=1d03542f6e11">
-  <img src="docs/screenshots/readme-results-en-light.png?v=f34e53ad3516" alt="Synthetic English demo: decisions, task, and open question" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=6f22e1e2b551">
+  <img src="docs/screenshots/readme-results-en-light.png?v=c636b4870b72" alt="Synthetic English demo: decisions, task, and open question" width="960">
 </picture>
 </details>
 

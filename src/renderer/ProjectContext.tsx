@@ -118,7 +118,7 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
     } catch (cause) { setError(projectError(cause, "Не удалось открыть вход.")); }
     finally { setBusy(false); }
   };
-  if (loading) return <section className="project-context-panel" role="status"><p className="materials-help">{t("Проверяем материалы…")}</p></section>;
+  if (loading) return <section className="project-context-panel materials-loading" role="status"><p className="materials-help">{t("Проверяем материалы…")}</p><span aria-hidden="true" /></section>;
   if (pendingFolder) return <section className="project-context-panel folder-confirm" aria-label={t("Подключить эту папку?")}>
     <h3>{t("Подключить эту папку?")}</h3>
     <strong>{pendingFolder.path}</strong>
@@ -131,9 +131,14 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
     </div>
   </section>;
   return <section className="project-context-panel" aria-label={t("Контекст проекта")}>
-    <div className="materials-section-heading"><h3>{t("Папка проекта")}</h3><div><Button size="compact" variant={knowledge.folder ? "quiet" : "secondary"} disabled={busy || editing} aria-label={knowledge.folder ? t("Сменить папку") : t("Подключить папку")} onClick={() => void connect()}>{knowledge.folder ? t("Сменить") : t("Подключить папку")}</Button>{knowledge.folder && <IconButton icon="close" size="small" disabled={busy || editing} aria-label={t("Отключить папку")} title={t("Отключить папку")} onClick={() => void disconnect()} />}</div></div>
-    {knowledge.folder ? <>
-      <div className="project-folder"><strong>{knowledge.folder.name}</strong><span title={knowledge.folder.path}>{knowledge.folder.path}</span></div>
+    <div className="materials-section-heading">
+      <h3 className="project-folder">{folder ? <><strong>{folder.name}</strong><span title={folder.path}>{folder.path}</span></> : t("Папка проекта")}</h3>
+      <div>
+        <Button size="compact" variant="quiet" icon="folder" disabled={busy || editing} onClick={() => void connect()}>{folder ? t("Сменить папку") : t("Подключить папку")}</Button>
+        {folder && <IconButton icon="close" size="small" disabled={busy || editing} aria-label={t("Отключить папку")} title={t("Отключить папку")} onClick={() => void disconnect()} />}
+      </div>
+    </div>
+    {folder ? <div className="folder-access">
       <p className="materials-help" role="status">{folder?.paused ? t("Помощник пропустит папку и обзор на этой встрече. Доступ через MCP остаётся прежним.")
         : folder?.needsConfirmation ? t("Подтвердите папку заново. По этому пути могла появиться другая копия проекта.")
         : !folder?.available ? t("Папка недоступна. Подключите её заново или выберите другую.")
@@ -141,13 +146,13 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
         : t("Помощник читает файлы по запросу. Код не изменяется.")}</p>
       <div className="folder-actions">
         {!folder?.paused && (!folder?.available || folder.copiesStale || brief?.stale) && <Button size="compact" variant="quiet" icon="refresh" disabled={busy || editing} onClick={() => setRetry(value => value + 1)}>{t("Проверить снова")}</Button>}
-        <Button size="compact" variant="text" disabled={busy || editing} onClick={() => void toggleFolder()}>{folder?.paused ? t("Использовать папку") : t("Без кода на этой встрече")}</Button>
+        <Button size="compact" variant="quiet" disabled={busy || editing} onClick={() => void toggleFolder()}>{folder.paused ? t("Использовать папку") : t("Без кода на этой встрече")}</Button>
       </div>
-    </> : <><p className="materials-help">{t("Выберите корень репозитория. Отмечать файлы вручную не нужно.")}</p><p className="materials-help project-context-onboarding">{t("Покажи проект. Давай выясним, что вы там с нейронкой написали.")}</p></>}
+    </div> : <p className="materials-help">{t("Выберите корень репозитория. Отмечать файлы вручную не нужно.")}</p>}
     {brief && !editing && !folder?.paused && <div className="project-brief">
       <div className="project-brief-heading"><strong>{t("Обзор")}</strong><div>
         <Button size="compact" variant="quiet" disabled={busy} onClick={() => { setText(brief.text); setEditing(true); }}>{t("Изменить")}</Button>
-        {canAnalyze && <Button size="compact" variant="quiet" disabled={busy} onClick={() => void analyze()}>{t("Обновить")}</Button>}
+        {canAnalyze && <IconButton icon="refresh" size="small" aria-label={t("Обновить")} title={t("Обновить")} disabled={busy} onClick={() => void analyze()} />}
       </div></div>
       {brief.stale && <p className="materials-help" role="status">{t("Обзор устарел. Помощник не использует его в новых ответах.")}</p>}
       <MessageText text={brief.text} />
