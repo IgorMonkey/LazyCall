@@ -8,8 +8,8 @@
 [**Скачать для Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=ccd1f93f43c8">
-  <img src="docs/screenshots/readme-main-ru-light.png?v=d78a9511a544" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-ru-dark.png?v=8c2feac11a7e">
+  <img src="docs/screenshots/readme-main-ru-light.png?v=ac2e5257b172" alt="Синтетический пример: расшифровка и ответ о проверке прав" width="960">
 </picture>
 
 **О чём договорились и как это сейчас работает в коде?**

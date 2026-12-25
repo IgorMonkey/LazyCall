@@ -16,7 +16,7 @@ These seven captures follow a fictional team through a repeat meeting about orde
 
 ### Meeting timeline
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=90484bd9794d"><img src="screenshots/readme-main-en-light.png?v=e3c3f0e399c9" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=a49bc0add65d"><img src="screenshots/readme-main-en-light.png?v=4ed5c8fd9886" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
 
 ### Split view
 

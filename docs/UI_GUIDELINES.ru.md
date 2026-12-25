@@ -60,6 +60,10 @@
   Как в [Teams](https://support.microsoft.com/en-us/teams/platform/frequently-asked-questions-about-copilot-in-microsoft-teams),
   можно задать свой вопрос по ходу встречи. Заметки вводятся отдельно.
   Переключение вида сохраняет запись и оба черновика.
+- Выравниваем реплики по левому краю. В облачке видны подпись, цвет и направление
+  хвостика. [Сходство маркеров](https://www.nngroup.com/articles/gestalt-similarity/)
+  помогает узнать говорящего, а короткие подписи сохраняют [плотность диалога](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
+  Пункты отделяем отступами. Вертикальный акцент оставляем для подсказок.
 - Следуем [настройке Enter в Slack](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).
   Вопрос и заметка используют одну область ввода. Подсказка клавиши находится у доступного действия.
   После остановки записи показываем статус и длительность рядом с заголовком разбора.
