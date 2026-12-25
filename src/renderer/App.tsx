@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_APP_SETTINGS, type AgentStatus, type AppSettings, type AssistantMessage, type HealthEvent, type MeetingResults, type MeetingSnapshot, type TranscriptLine, type WhisperStatus, type WindowSource, type WorkspaceSnapshot } from "../shared";
 import { Capture } from "./capture";
 import { Settings } from "./Settings";
-import { Button, Field, Icon, IconButton, Select, TextArea } from "./ui";
+import { Button, FollowLatest, Field, Icon, IconButton, Select, TextArea } from "./ui";
 import { Assistant } from "./Assistant";
 import { Materials } from "./Materials";
 import { MeetingReview } from "./MeetingReview";
@@ -75,6 +75,8 @@ export function App() {
   const [completionSaved, setCompletionSaved] = useState(false);
   const noteEpoch = useRef(0);
   const noteSaved = useRef("");
+  // Only inactive, unsaved drafts live here. Session notes belong to the journal.
+  const parkedNotes = useRef(new Map<string | null, string>());
   const sessionId = useRef("");
   const capture = useRef<Capture | null>(null);
   const anchor = useRef(0);
@@ -275,12 +277,17 @@ export function App() {
     }
     finally { setPauseChanging(false); }
   };
+  const switchWithNote = async <T,>(transition: () => Promise<T>) => {
+    if (hasSession && note !== noteSaved.current) await window.callme.note(note, sessionId.current);
+    const next = await transition();
+    if (!hasSession && note) parkedNotes.current.set(workspace.project?.id ?? null, note);
+    return next;
+  };
   const loadMeeting = async (id: string) => {
     if (disabled) return;
     noteEpoch.current++; autoSummaryAttempted.current = false; setAutoSummaryPending(false); setLoadingMeeting(true); setEditingLine(null);
     try {
-      if (hasSession && note !== noteSaved.current) await window.callme.note(note, sessionId.current);
-      const snapshot: MeetingSnapshot = await window.callme.openMeeting(id);
+      const snapshot: MeetingSnapshot = await switchWithNote(() => window.callme.openMeeting(id));
       sessionId.current = snapshot.meeting.id;
       noteSaved.current = snapshot.note;
       // Reset the local review before displaying data from another journal.
@@ -305,10 +312,12 @@ export function App() {
     setEditingLine(null);
     noteEpoch.current++;
     autoSummaryAttempted.current = false; setAutoSummaryPending(false);
-    if (hasSession && note !== noteSaved.current) await window.callme.note(note, sessionId.current);
-    const next = await window.callme.selectProject(id);
+    const next = await switchWithNote(() => window.callme.selectProject(id));
+    const key = next.project?.id ?? null;
+    const draft = parkedNotes.current.get(key) ?? "";
+    parkedNotes.current.delete(key);
     noteSaved.current = ""; sessionId.current = "";
-    setWorkspace(next); setLines([]); linesRef.current = []; setNote(""); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
+    setWorkspace(next); setLines([]); linesRef.current = []; setNote(draft); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
     setHasSession(false); setMeetingTitle(""); setPreview(""); setFrameAt(null); setElapsed(0); setPhase("idle"); followLatest(); setSessionEpoch(old => old + 1);
   };
   const generateResults = async () => {
@@ -435,7 +444,7 @@ export function App() {
           </article>)}
           </div>
         </div>
-        {awayFromBottom && lines.length > 0 && <div className="conversation-footer"><Button variant="text" icon="down" onClick={followLatest}>{t("К последней реплике")}</Button></div>}
+        {awayFromBottom && lines.length > 0 && <FollowLatest label={t("К последней реплике")} onClick={followLatest} />}
         </div>
         <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div><TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck /><div className="quick-notes-actions"><span className={"secondary-label note-state " + noteState}>{noteLabel}</span></div></section>
       </section>

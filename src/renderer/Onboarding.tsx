@@ -85,10 +85,10 @@ export function Onboarding({ requestOpen = 0, showTrigger = true }: { requestOpe
   const current = copy.steps[step];
 
   return <>
-    {showTrigger && <button ref={trigger} type="button" className="button button-quiet button-compact onboarding-trigger" onClick={show}>{copy.trigger}</button>}
+    {showTrigger && <Button ref={trigger} variant="quiet" size="compact" className="onboarding-trigger" onClick={show}>{copy.trigger}</Button>}
     <dialog ref={dialog} className="onboarding-dialog" aria-labelledby="onboarding-title" aria-describedby="onboarding-description" data-testid="onboarding-dialog" onCancel={event => { event.preventDefault(); dismiss(); }}>
       <div className="onboarding-shell">
-        <div className="onboarding-topline"><span>{copy.progress(step + 1)}</span><button type="button" className="onboarding-skip" data-testid="onboarding-skip" onClick={dismiss}>{copy.skip}</button></div>
+        <div className="onboarding-topline"><span>{copy.progress(step + 1)}</span><Button variant="quiet" size="compact" data-testid="onboarding-skip" onClick={dismiss}>{copy.skip}</Button></div>
         <div className="onboarding-progress" aria-hidden="true">{copy.steps.map((_, index) => <i key={index} className={index === step ? "is-active" : index < step ? "is-complete" : ""} />)}</div>
         <div className="onboarding-stage" aria-live="polite">
           {leavingStep !== null && <Slide key={`leaving-${leavingStep}`} copy={copy.steps[leavingStep]} step={leavingStep} direction={direction} leaving />}

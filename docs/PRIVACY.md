@@ -6,6 +6,7 @@ LazyCall stores meetings and processes speech on the computer. That does not mea
 
 | Activity | Where data goes |
 | --- | --- |
+| Pre-call note drafts | Before a meeting session exists, switching projects or opening history keeps each draft in window memory. **No project** has a separate draft. Closing or reloading the window discards these unsaved drafts. Once a note belongs to a session, it follows the normal meeting storage rules. |
 | Recording and transcription | Microphone and system audio are processed locally by Whisper; final utterances are stored locally. |
 | Selected screen | Frames from the selected window are stored locally during a meeting. They can be sent to the assistant when screen context is enabled. |
 | Project overview and AI question | Needed excerpts of the transcript, notes, documents, and files read from the selected repository are sent to the configured online provider. |
