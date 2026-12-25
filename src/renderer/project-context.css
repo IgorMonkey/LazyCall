@@ -23,4 +23,3 @@
 @keyframes project-analysis-spin { to { transform: rotate(360deg); } }
 .project-context-error { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--secondary); background: var(--surface-muted, var(--surface)); font-size: 13px; line-height: 20px; }
 @media (max-width: 520px) { .project-analysis { grid-template-columns: 1fr; justify-items: start; } }
-@media (prefers-reduced-motion: reduce) { .project-analysis-indicator { animation: none; } }
