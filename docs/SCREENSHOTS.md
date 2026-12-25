@@ -22,7 +22,7 @@ Read each suggestion below the question it answers. Use the same input for quest
 
 The latest reply appears beside the transcript. Select its quote to return to the original line. Questions and notes still share one input.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=364c49ddc067"><img src="screenshots/readme-pinned-en-light.png?v=1740df1441c9" alt="Assistant reply next to its source message" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=afed6cda9a63"><img src="screenshots/readme-pinned-en-light.png?v=6cf478f9b5c8" alt="Assistant reply next to its source message" width="960"></picture>
 
 ### Classic
 

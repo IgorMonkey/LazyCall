@@ -7,132 +7,80 @@
 
 **How do you explain AI-written code on a call?**
 
-LazyCall transcribes your call locally. Connect an assistant and a project folder to check an answer against the code while you talk. After the call, review the decisions alongside the original conversation and turn them into a task for your team or coding assistant.
+LazyCall transcribes meetings locally and links decisions to the original conversation. Get a suggested reply or check an answer against your code during the call. Afterwards, turn the agreement into a task for your team or coding assistant.
 
-[**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Watch the demo**](https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4) (38s, MP4) | [Русский](README.ru.md)
+[**Download for Windows**](https://github.com/IgorMonkey/LazyCall/releases/latest) | [**Open video separately**](https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4) | [Русский](README.ru.md)
 
-<a href="https://cdn.jsdelivr.net/gh/IgorMonkey/LazyCall@v0.6.0/docs/demo/meeting-en.mp4"><img src="docs/demo/meeting-preview.png" width="960" alt="Play demo. The assistant checks whether people can see another team’s requests."></a>
+https://github.com/user-attachments/assets/f8f728d3-8f5e-40da-a8c9-6c5ca31a158b
 
-In the demo, someone asks if they can see another team’s requests. The assistant finds the access check in the code. You turn the decision into a test task and review the draft in Codex before sending it.
+Can a manager see another team’s requests? In this 38-second demo, the team checks the code and drafts a test for that access rule. All meeting data is fictional.
 
 [Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Experimental early release for Windows x64.** Expect bugs, delays, and suggestions that miss the point. Try it, report reproducible problems, and send PRs — contributions are welcome.
-
 ## Download `0.6.0`
 
-Download assets from the [GitHub release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.6.0):
-
-- [`LazyCall-Web-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Web-Setup-0.6.0.exe) — about 820 KiB; downloads about 919 MiB during installation.
+- [`LazyCall-Web-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Web-Setup-0.6.0.exe) — about 820 KiB. Downloads about 919 MiB during installation.
 - [`LazyCall-Setup-0.6.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/LazyCall-Setup-0.6.0.exe) — about 1.04 GiB. Includes the speech model and runtime.
 - [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.6.0/SHA256SUMS.txt) — verify the file you download.
 
-Upgrading from 0.5.0 downloads the full installer. [Later updates](docs/UPDATE_DOWNLOADS.md) can reuse cached blocks. [Recording settings](docs/SPEECH_MODELS.md) offer an optional Base model.
+These early builds are unsigned. Windows may show a SmartScreen warning. Speech recognition requires Microsoft Visual C++ x64. A clean install without that runtime is still unverified. [Installation help](docs/TROUBLESHOOTING.md)
 
-The installers are unsigned early-release builds. Windows may show a warning. Local installer checks covered install, corrupted-download retry, and uninstall. The published 0.3.6 → 0.3.7 update was verified through the in-app GitHub updater on one Windows installation, preserving synthetic projects, meeting data, and settings. Review the checksums and use this release only for testing.
+The first upgrade from 0.5.0 downloads the entire installer. [Later updates](docs/UPDATE_DOWNLOADS.md) can reuse unchanged blocks.
 
-## What it does
+## Before the call
 
-- Transcribes microphone and system audio locally with Whisper on CPU or NVIDIA CUDA.
-- With a connected assistant, drafts replies to a participant’s question and answers follow-ups.
-- Lets you add a meeting goal, documents or a repository folder.
-- Keeps editable transcripts, notes, history, and evidence-linked outcomes.
-- Searches saved meetings by title or project name within the selected project or across all projects.
-- Includes a compact always-on-top window, shortcuts, and light and dark themes.
-
-Recording and transcription do not need a project folder or an AI provider. AI replies can be wrong; check technical claims and decisions before using them. Response time depends on the model, the computer, and whether code needs to be read.
-
-## A first call
-
-1. Select your microphone and the meeting window. System audio can include other applications using the same output device.
-2. Optionally add a goal or requirements under **Screen & files**. For a code review, you can also connect a folder for limited read-only access. If you want reply drafts, connect the [assistant](#ai-providers) in **Settings → Assistant**.
-3. Click **Start meeting** and take notes. With an assistant connected, choose **Suggest an answer** or type a question. Check the answer against the conversation and your files.
-4. After **Finish**, review the meeting. In **Edit results**, choose **Add item manually** to capture an agreement without an assistant, or check any suggested items against the transcript.
-5. To share the meeting, choose **More → Export** and review the Markdown before passing it on. To share just a task, see [meeting review](#meeting-review).
-
-The **More** menu contains **Mini window**, **Export**, and **How it works**. `Ctrl+Alt+Space` shows or hides the compact window. `Ctrl+Alt+Enter` asks for a reply during recording. `Enter` sends a question and `Shift+Enter` inserts a line; this can be changed in Settings. Another application can reserve a system shortcut, and LazyCall shows that status.
-
-## AI providers
-
-**Codex.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
-
-**Text API.** Select an OpenAI-compatible service in **Settings → Assistant**. Enter the base URL including the service path, such as `http://127.0.0.1:8080/v1`, and the exact model ID. LazyCall adds `/chat/completions`. Remote services require HTTPS and a separate API key. Check the destination and API charges before saving. Only the streaming protocol has been tested with a synthetic local server. See [compatibility and key storage](docs/PROVIDER_CONTRACT.md) before trying a service.
-
-The API receives manual requests and text from the current transcript. It has no access to notes, previous chats, files, screen frames or web search. LazyCall never switches providers automatically. You can [copy a reviewed task](#meeting-review) to any chat or tracker regardless of the model. Opening a draft directly is available for Codex.
-
-## Data and privacy
-
-Transcription runs on the computer. LazyCall keeps meetings, notes, selected-window frames and settings in `%APPDATA%\CallMe` so existing data remains available. Uninstalling preserves this folder. Codex requests can include meeting excerpts, materials, code and, when enabled, a frame from the selected window. Read the [privacy notes and data flows](docs/PRIVACY.md) before using it with sensitive work.
-
-**Settings → Data** shows the space used by journals and frames. To delete a saved meeting, switch away from it, open **Meetings** and choose **Delete**. Check the title, project and date before choosing **Delete permanently**. Its local journal and frames are removed. Exports, backups and previously sent data remain.
-
-**Settings → Data** also offers a [weekly report](docs/WEEKLY_REPORT.md). It is off by default. You can preview the JSON locally. Nothing is sent. Turning it off and saving clears the report.
-
-Record calls only with the consent required for the participants and jurisdiction. Never put real recordings, transcript excerpts, screenshots, tokens, or private-source excerpts in a public issue.
+1. Select the microphone and meeting window. **Check audio** tests both channels for ten seconds without saving a recording. System audio can include other apps on the same output device.
+2. Add a goal or documents under **Screen & files**. For a repeat call, select the project to see earlier decisions. You can start without a project or account.
+3. For suggested replies, connect an [assistant](#ai-providers). To check code with Codex, choose a project folder for read-only access. Click **Start meeting**.
 
 ## Meeting timeline
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-main-en-dark.png?v=5bb12dacfa08">
-  <img src="docs/screenshots/readme-main-en-light.png?v=8e3506c5888d" alt="Synthetic English demo: transcript and an access-check reply draft" width="960">
-</picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-pinned-en-dark.png?v=afed6cda9a63"><img src="docs/screenshots/readme-pinned-en-light.png?v=6cf478f9b5c8" alt="Assistant reply next to its source message" width="960"></picture>
 
-New profiles open the timeline. Use **Assistant layout** in the meeting header to
-choose where replies appear. LazyCall remembers your choice on this computer.
-Switching keeps the recording, unfinished question and notes. You can also preview
-the layouts in **Settings → Appearance**. **Save** keeps your choice. **Cancel**
-or Escape restores the previous layout.
+The screenshot shows **On the side**. The latest reply stays beside the conversation. Click its quote to jump back to the question. Choose **In timeline** for inline answers or **Classic** for separate panes. Switching layouts preserves the recording and your drafts.
 
-- **In timeline** places suggested answers below the original questions. Choose
-  **Show on the side** on an answer to move it beside the transcript.
-- **On the side** shows the latest reply beside the transcript. New replies
-  update the card automatically and earlier replies stay in the timeline.
-  Changing the layout sends no request. Click a quote to find the original line.
-- **Classic** keeps the transcript and assistant history in two panes with
-  separate fields for notes and questions. The other layouts share one field.
-
-You can start without a project. Try **Example without recording** or set a goal.
-After selecting a meeting window, **Check audio** tests the microphone and system
-output separately for ten seconds. It keeps no recording.
-
-For a repeat call, select the project. Check timestamps for the original quotes.
-Mark tasks complete or close questions separately from confirming an agreement.
-You can reopen them later. If a folder moved or its files changed, check the
-materials or continue without code.
-
-In **Question**, Enter sends what you typed. During a call, Enter in an empty
-field asks for a reply to the latest participant line. Shift+Enter adds a line.
-If Enter-to-send is off, use Ctrl+Enter. In the shared field, choose **Note** to
-write without sending a question. **Question** restores your unfinished question.
-Notes may be included as context when you ask Codex.
-
-In any layout, click a speaker bubble during a call or pause to draft a decision,
-task or open question. Click a marked bubble to review the item.
+- **Suggest an answer** uses the latest participant message. Type a follow-up and press `Enter` to ask your own question.
+- Click a speaker bubble to mark a decision, task or open question while it is fresh.
+- `Ctrl+Alt+Space` toggles the compact window. `Ctrl+Alt+Enter` requests a reply while recording.
 
 ## Meeting review
 
-After **Finish**, click a timestamp to check the source inline. Confirm a draft
-only if it matches the conversation. Select the items to include, choose
-**Prepare task** and edit the title and description. The suggested title uses the
-project, the first line of the meeting goal and the date when available.
-**Copy title**, **Copy task** and **Save Markdown** work without signing in.
-The file contains the title as a heading and the reviewed description.
-For matching titles on the same day, the suggestion adds the time.
-**Open in Codex** offers a draft in a separate folder containing only `task.md`.
-LazyCall shows the task and the exact prompt prepared for Codex. Use **Back to task**
-to keep editing in LazyCall. Review the draft in Codex before sending it.
-A chat app can choose its own name.
-The separate **More → Export** action can include the entire meeting.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-review-en-dark.png?v=027d3160de19"><img src="docs/screenshots/readme-review-en-light.png?v=a1de5b36550c" alt="Choosing agreements after the meeting" width="960"></picture>
 
-Without an assistant you can use **Edit results** or write a task manually.
-If you only have notes, opt in to include them, then choose **Create from notes**. In **Meetings**, use
-**Review** to reopen saved results or click the title for the transcript.
-Selecting the current project again keeps your draft. Opening another meeting,
-switching projects or starting a new meeting clears it. For an existing Codex
-chat, **Review task** returns to this same selection and draft. Choose
-**Full meeting materials** only when you want to share the broader context.
+1. Click **Finish**, then a timestamp to read the original quote. Correct or confirm each item. You can also add items manually without an assistant.
+2. Select the agreements you want and choose **Prepare task**. Check the title, description, owner and deadline.
+3. Copy the task to your tracker, save Markdown or open a draft in Codex. Codex gets a separate folder containing `task.md`. Review the prompt before sending.
 
-[See a sample review](docs/screenshots/meeting-review-en.png?v=d97454885527) with fictional data.
+Reopen saved results in **Meetings → Review**. To export the entire meeting, use **More → Export**. Save your task draft before switching projects or meetings.
+
+## Transcription and recovery
+
+Whisper runs locally on CPU or NVIDIA CUDA. **Settings → Recording** offers an optional [Base model](docs/SPEECH_MODELS.md) (60 MB). It was faster on our test CPU but made more errors in Russian. The bundled model stays available offline.
+
+If audio drops out, [check the recording sources](docs/CAPTURE_RECOVERY.md). After a crash, reopen the saved part of the call. You can inspect the support report before copying it.
+
+## AI providers
+
+**Codex** can check answers against files in the folder you choose. Connect an installed Codex CLI under **Settings → Assistant**. LazyCall uses a separate profile, so you may need to sign in again.
+
+**Text API** receives your manual request and the current transcript. It cannot access files, notes, screen frames, previous chats or web search. Remote endpoints require HTTPS and an API key. Check the destination and pricing before connecting.
+
+LazyCall never switches providers automatically. We tested the streaming protocol with a local test server. [API setup and key storage](docs/PROVIDER_CONTRACT.md)
+
+## Data and privacy
+
+Meetings, notes, window captures and settings stay in `%APPDATA%\CallMe` after uninstalling. A Codex request can include excerpts, materials, code and an optional window capture. [What leaves your device](docs/PRIVACY.md)
+
+To delete a meeting, leave it and choose **Meetings → Delete**. Check the title and date before confirming. Exports, backups and previously sent data remain.
+
+**Settings → Data** shows local storage use. The [weekly report](docs/WEEKLY_REPORT.md) stays on your device and is off by default.
+
+Record calls only with the consent required for the participants and jurisdiction. Never put real recordings, transcript excerpts, screenshots, tokens, or private-source excerpts in a public issue.
+
+## Limitations
+
+LazyCall supports Windows x64 with English and Russian interfaces. Remote speakers are grouped together. Replies can arrive late or contain mistakes. Check them against the conversation and the source code.
+
 ## Build from source
 
 Development requires **Windows x64**, **Node.js 24 LTS**, Corepack, and Yarn **4.13.0**.
@@ -146,35 +94,6 @@ yarn test
 ```
 
 `yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
-
-## Status and limitations
-
-This is an early open-source project still being tested on real calls. A suggestion can arrive late, misunderstand the question, or give a wrong answer. The interface and behaviour will change as testing continues. Before an important call, check audio capture and the assistant with a short test recording.
-
-- Windows x64 is the supported target; macOS and Linux have not been verified.
-- Remote participants are not yet identified by name, and there is no intermediate transcription.
-- Cloud reply drafts require an available provider and use that provider's limits.
-- A first lookup in an unfamiliar repository can be slower than a later one.
-- The interface supports English and Russian, with light, dark, and system themes.
-- The installers are unsigned early-release builds. Installation on a clean Windows machine without Microsoft VC Runtime is not yet verified.
-
-<details>
-<summary>Compact window</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-compact-en-dark.png?v=62123ce52b8c">
-  <img src="docs/screenshots/readme-compact-en-light.png?v=e77c9fe343e6" alt="Synthetic English demo in the LazyCall compact window" width="404">
-</picture>
-</details>
-
-<details>
-<summary>Meeting outcomes</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-results-en-dark.png?v=cb980a3a1389">
-  <img src="docs/screenshots/readme-results-en-light.png?v=55d4b21486fb" alt="Synthetic English demo: decisions, task, and open question" width="960">
-</picture>
-</details>
 
 ## Contributing
 

@@ -695,12 +695,13 @@ const { execFileSync } = require('node:child_process');
         await page.mouse.move(0, 0);
         const main = `readme-main-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${main}`, animations: 'disabled' }); screenshots.push(main);
-        await page.setViewportSize({ width: 1264, height: 841 });
+        await page.setViewportSize({ width: 1176, height: 718 });
         await page.locator('.pin-reply').click();
         await clearFocus('pinned reply');
         await page.locator('.pinned-quote').hover();
         const pinned = `readme-pinned-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${pinned}`, animations: 'disabled' }); screenshots.push(pinned);
+        await page.setViewportSize({ width: 1264, height: 841 });
         await page.evaluate(() => window.uiFixture.emit('sttStatus', {
           state:'ready', backend:'CPU', pending:2, oldestQueuedAt:Date.now() - 11500
         }));
