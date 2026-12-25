@@ -79,6 +79,21 @@ yarn test
 
 `yarn setup` downloads pinned development runtimes and a speech model. App packaging, the online installer, and validation are described in [the build guide](docs/BUILD.md).
 
+### Meeting review in source builds
+
+After **Finish**, click a timestamp to check the source inline. Confirm a draft
+only if it matches the conversation. Select the items to include, choose
+**Prepare task**, edit the title and description, then **Copy task**.
+Only the text you review is copied. Nothing is sent to another app automatically.
+
+Without an assistant you can use **Edit results** or write a task manually.
+If you only have notes, choose **Create from notes**. In **Meetings**, use
+**Review** to reopen saved results or click the title for the transcript.
+Selections and edits to the task draft last only while that meeting stays open.
+
+[See a sample review](docs/screenshots/meeting-review-en.png) with fictional data.
+The 0.4.0 installer still uses the earlier results dialog.
+
 ## Status and limitations
 
 This is an early open-source project still being tested on real calls. A suggestion can arrive late, misunderstand the question, or give a wrong answer. The interface and behaviour will change as testing continues. Before an important call, check audio capture and the assistant with a short test recording.

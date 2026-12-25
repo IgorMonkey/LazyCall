@@ -103,6 +103,7 @@ const assert = require("node:assert/strict");
     await saved.waitFor({ timeout: 25000 });
     assert.equal(await page.getByRole("combobox", { name: "Микрофон", exact: true }).count(), 0, "Saved view must hide microphone selection");
     assert.equal(await page.getByRole("combobox", { name: "Окно созвона", exact: true }).count(), 0, "Saved view must hide window selection");
+    await saved.getByRole("button", { name: "К записи", exact: true }).click();
     await saved.getByRole("button", { name: "Итоги встречи", exact: true }).waitFor();
     await saved.getByRole("button", { name: "Продолжить в Codex", exact: true }).waitFor();
     await saved.getByRole("button", { name: "Новая встреча", exact: true }).waitFor();

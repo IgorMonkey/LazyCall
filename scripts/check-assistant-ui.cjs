@@ -851,6 +851,29 @@ const { execFileSync } = require('node:child_process');
       await stop();
       await page.waitForFunction(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length === 2);
       assert.equal(await page.evaluate(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length), 2, 'drained final line must enter automatic summary');
+      const review = page.getByRole('main', { name: 'Что берём в работу?' });
+      await review.getByText('Составляем итоги…', { exact: true }).waitFor();
+      await page.evaluate(() => {
+        window.uiFixture.emit('assistant', { id: 'request-2', role: 'assistant', kind: 'summary', state: 'done', text: 'Уточнили сроки.', createdAt: Date.now() });
+        window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: [
+          { id: 'task', type: 'task', text: 'Сверить сроки', status: 'draft', author: 'assistant', assignee: '', dueDate: '', evidenceIds: ['drain-1'] }
+        ] });
+      });
+      await review.getByRole('button', { name: '00:01' }).click();
+      await review.getByText('Реплика пришла во время остановки.').waitFor();
+      const include = review.getByRole('checkbox', { name: /Сверить сроки/ });
+      assert(await include.isDisabled(), 'Unconfirmed drafts cannot enter the task');
+      await review.getByRole('button', { name: 'Подтвердить' }).click();
+      await page.waitForFunction(() => document.activeElement?.type === 'checkbox');
+      assert(!await include.isChecked(), 'Confirming must not select a fact for sharing');
+      await include.press('Space');
+      await review.getByRole('button', { name: 'Подготовить задачу' }).click();
+      assert.equal(await page.evaluate(() => window.uiFixture.copied.length), 0);
+      await page.getByRole('button', { name: 'Скопировать задачу' }).click();
+      await page.getByText('Задача скопирована').waitFor();
+      const [copied] = await page.evaluate(() => window.uiFixture.copied);
+      assert(copied.includes('Сверить сроки') && !copied.includes('Реплика пришла') && !copied.includes('Уточнили сроки.'));
+      await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.evaluate(() => {
         for (let index = 0; index < 30; index++) window.uiFixture.emit('assistant', { id: 'follow-assistant-' + index, role: 'assistant', text: 'Строка помощника '.repeat(18) + index, state: 'done', kind: 'answer', createdAt: Date.now() + index });
       });
@@ -863,7 +886,7 @@ const { execFileSync } = require('node:child_process');
       assert(Math.abs((await assistantArea.evaluate(area => area.scrollTop)) - pausedTop) <= 2, 'assistant updates must not pull a paused reader');
       await page.getByRole('button', { name: 'К последнему ответу', exact: true }).click();
       await page.waitForFunction(() => { const area = document.querySelector('.assistant-messages'); return area.scrollHeight - area.scrollTop - area.clientHeight < 25; });
-      const result = { status: 'passed', checks: ['auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'assistant stream follows, pauses, and resumes'] };
+      const result = { status: 'passed', checks: ['auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'inline evidence and opt-in task copy', 'assistant stream follows, pauses, and resumes'] };
       await fs.mkdir('test-results', { recursive: true }); await fs.writeFile('test-results/workflow-ui.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--project-context')) {
@@ -949,7 +972,7 @@ const { execFileSync } = require('node:child_process');
       await edit.click();
       await page.getByRole('heading', { name: 'Исправить реплику', exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Текст реплики', exact: true }).fill('Исправленный номер заявки.');
-      await page.getByRole('button', { name: 'Отмена', exact: true }).last().click();
+      await page.locator('.transcript-edit-dialog').getByRole('button', { name: 'Отменить', exact: true }).click();
       assert.equal(await page.evaluate(() => window.uiFixture.transcriptEdits.length), 0, 'cancel must not write transcript');
       await edit.click();
       await page.getByRole('textbox', { name: 'Текст реплики', exact: true }).fill('Исправленный номер заявки.');
@@ -985,6 +1008,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Идёт встреча', { exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Заметки', exact: true }).fill('Заметка для передачи в Codex');
       await page.getByRole('button', { name: 'Завершить', exact: true }).click();
+      await page.getByRole('button', { name: 'К записи', exact: true }).click();
       await page.getByRole('button', { name: 'Продолжить в Codex', exact: true }).click();
       await page.getByRole('button', { name: 'Подключить LazyCall', exact: true }).click();
       await page.getByRole('button', { name: 'Отключить доступ', exact: true }).click();
@@ -1306,6 +1330,7 @@ const { execFileSync } = require('node:child_process');
         { id: 'final-question', type: 'question', text: 'Кто отвечает за проверку доступа?', evidenceIds: ['final-3'], status: 'draft', author: 'assistant', assignee: '', dueDate: '' }
       ] });
     });
+    await page.getByRole('button', { name: 'К записи', exact: true }).click();
     await page.getByText('Согласуем критерии поиска и сроки проверки.', { exact: true }).waitFor();
     await page.waitForFunction(() => window.uiFixture.requests.some(request => request.mode === 'summary'));
     await page.evaluate(() => window.uiFixture.emit('assistant', { id: 'request-2', role: 'assistant', text: 'Обсудили критерии поиска и проверку доступа.', state: 'done', kind: 'summary', createdAt: Date.now() }));

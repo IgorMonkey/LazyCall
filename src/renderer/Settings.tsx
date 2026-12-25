@@ -89,7 +89,7 @@ export function Settings({ busy, status, agent, onSaved }: { busy: boolean; stat
     event.preventDefault(); setTab(order[next]); document.getElementById("settings-tab-" + order[next])?.focus();
   };
   return <>
-    <Button className="header-settings-trigger" variant="quiet" icon="settings" onClick={() => void open()} aria-label={t("settings")} title={t("settings")} aria-haspopup="dialog"><span className="header-action-label">{t("settings")}</span></Button>
+    <Button className="header-settings-trigger" variant="quiet" icon="settings" onClick={() => void open()} aria-label={t("settings")} aria-haspopup="dialog"><span className="header-action-label">{t("settings")}</span></Button>
     <dialog ref={dialog} className="settings-dialog" aria-labelledby="settings-title" onCancel={event => { if (saving) event.preventDefault(); else restoreTheme(); }}>
       <form className="settings-form" onSubmit={event => { event.preventDefault(); void save(); }}>
         <div className="settings-heading"><h2 id="settings-title">{t("settings")}</h2><IconButton icon="close" disabled={saving} onClick={() => { restoreTheme(); dialog.current?.close(); }} aria-label={t("close")} /></div>
