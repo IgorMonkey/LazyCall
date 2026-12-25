@@ -6,7 +6,7 @@ This is intent, not a list of available features or release dates.
 
 ## [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49)
 
-- Prepare a call with or without a repository. On a return visit, show previous decisions, open questions and files that need another look.
+- Source builds show confirmed items and quotes from previous project meetings. Next, check moved folders and changed files before a repeat call.
 - The timeline and split view are available in source builds. Compare them on long calls before the release.
 - Review outcomes after recording and prepare an editable task. Let people choose where to take it, even without an assistant.
 

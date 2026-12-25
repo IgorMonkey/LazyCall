@@ -59,6 +59,19 @@ to checking a source next to a follow-up.
   [disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) for each answer.
   Keep follow-up questions separate from notes. Like [Teams meeting assistance](https://support.microsoft.com/en-us/teams/platform/frequently-asked-questions-about-copilot-in-microsoft-teams),
   support questions during a call. Keep drafts and recording state when switching views.
+- Keep transcript text on one reading edge. The speaker label, tint and tail
+  direction distinguish voices even when text spans several lines. This applies
+  [visual similarity](https://www.nngroup.com/articles/gestalt-similarity/) to
+  the labels and preserves [conversation density](https://support.microsoft.com/en-us/teams/chat/change-the-spacing-of-your-chat-messages-in-microsoft-teams).
+  During a call the bubble opens the result actions. Keep the hover animation
+  brief and [respect reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
+  Use spacing between items and reserve the vertical accent for assistant replies.
+- Follow the [Slack Enter preference](https://slack.com/help/articles/115005523006-Set-your-Enter-key-preference-Set-your-Enter-key-preference).
+  Keep question and note modes together. Place the shortcut next to the available action.
+  After recording, group the saved state and duration with the review heading.
+- Like [meeting preparation in Outlook](https://support.microsoft.com/en-us/outlook/prepare-for-your-meeting-with-copilot?preview=true),
+  surface previous context before a repeat call. LazyCall shows items the user confirmed
+  and lets them inspect the original quote in place.
 - In split view the panes share grid rows for their headings, histories, field labels,
   text areas and actions. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.

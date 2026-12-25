@@ -20,6 +20,13 @@ export interface ProjectInput { name: string; description: string }
 export interface WorkspaceSnapshot { project: Project | null; context: ProjectContext }
 export interface ResultItem { id: string; type: "decision" | "task" | "question"; text: string; evidenceIds: string[]; status: "draft" | "confirmed" | "rejected"; author: "user" | "assistant"; assignee: string; dueDate: string; evidenceStale?: boolean }
 export interface MeetingResults { sessionId: string; revision: number; items: ResultItem[]; transcriptStale?: boolean }
+export interface ProjectRecapItem extends Pick<ResultItem, "id" | "type" | "text" | "assignee" | "dueDate"> {
+  sessionId: string;
+  title: string;
+  startedAt: string;
+  evidence: Pick<TranscriptLine, "id" | "text" | "startMs">[];
+}
+export interface ProjectRecap { projectId: string; items: ProjectRecapItem[] }
 export interface MeetingSummary { id: string; startedAt: string; endedAt?: string; title: string; interrupted: boolean; projectId?: string; projectName?: string }
 export interface MeetingSnapshot { meeting: MeetingSummary; lines: TranscriptLine[]; note: string; messages: AssistantMessage[]; goal: string; results: MeetingResults }
 export interface WindowSource { id: string; name: string; thumbnail: string }
@@ -71,6 +78,7 @@ export interface DesktopApi {
   onUpdateStatus(fn: (status: UpdateStatus) => void): () => void;
   showCompact(): Promise<void>;
   projectKnowledge(): Promise<ProjectKnowledge>;
+  projectRecap(projectId: string): Promise<ProjectRecap>;
   connectRepository(): Promise<ProjectKnowledge | null>;
   disconnectRepository(): Promise<ProjectKnowledge>;
   refreshContextFolder(): Promise<ContextFolderPreview>;

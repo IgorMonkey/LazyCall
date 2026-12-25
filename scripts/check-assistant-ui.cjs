@@ -75,6 +75,7 @@ const { execFileSync } = require('node:child_process');
         saveProjectBrief: async text => (knowledge = { ...knowledge, brief: { text, generatedAt: new Date().toISOString(), fingerprint: 'fixture', stale: false, files: [] } }),
         agentModels: async () => [{ id: 'fixture-model', name: 'Fixture model', description: 'Модель для проверки интерфейса', isDefault: true, reasoningEfforts: ['low', 'high'], defaultReasoningEffort: 'low' }],
         listProjects: async () => structuredClone(projects),
+        projectRecap: async projectId => ({ projectId, items: window.uiFixture.recap || [] }),
         workspace: async () => ({ project: selectedProject ? structuredClone(projects.find(project => project.id === selectedProject)) : null, context: structuredClone(context) }),
         createProject: async input => { const project = { id: 'project-' + (++count), ...input, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; projects.push(project); return structuredClone(project); },
         updateProject: async (id, input) => { const index = projects.findIndex(project => project.id === id); projects[index] = { ...projects[index], ...input, updatedAt: new Date().toISOString() }; return structuredClone(projects[index]); },
@@ -319,6 +320,7 @@ const { execFileSync } = require('node:child_process');
             ['remote', 'How exactly do we check access before replying?']
           ],
           answer: 'Before a search, `src/access.ts` checks the manager role and allowed project IDs. Then `src/order-search.ts` returns only permitted fields; without access it returns no customer data.\n\nYou can say: “We check access before the search, so another team’s request cannot appear in either the result or a suggestion. By Friday we will confirm the API contract and the migration owner.”',
+          recapTask: 'Confirm the order-search API contract.',
           result: [
             ['decision', 'Access is checked before the search; a denied request returns no customer data.'],
             ['task', 'Alex: confirm the order-search API contract by Friday.'],
@@ -335,6 +337,7 @@ const { execFileSync } = require('node:child_process');
             ['remote', 'Как именно проверяются права перед ответом?']
           ],
           answer: 'Перед поиском `src/access.ts` сверяет роль менеджера и список доступных проектов. Затем `src/order-search.ts` отдаёт только разрешённые поля; при отсутствии доступа возвращается пустой результат без данных клиента.\n\nНа созвоне можно ответить: «Мы проверяем доступ до поиска, поэтому чужая заявка не попадёт ни в результат, ни в подсказку. До пятницы подтвердим контракт API и владельца миграции.»',
+          recapTask: 'Согласовать контракт API для поиска заявок.',
           result: [
             ['decision', 'Доступ проверяется до поиска; отказ не возвращает данные клиента.'],
             ['task', 'Алексей: подтвердить контракт order-search API до пятницы.'],
@@ -365,6 +368,14 @@ const { execFileSync } = require('node:child_process');
       for (const locale of ['en', 'ru']) for (const theme of ['light', 'dark']) {
         const fixture = copy[locale];
         await page.goto(fixtureUrl + '?fixtureLocale=' + locale); await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(({ result, transcript, assignee, dueDate, recapTask }) => {
+          window.uiFixture.recap = result.map(([type, text], i) => ({
+            id: 'item-' + i, sessionId: 'earlier', startedAt: '2026-10-19T13:00:00Z', title: '',
+            type, text: type === 'task' ? recapTask : text,
+            assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '',
+            evidence: [{ id: 'quote-' + i, startMs: [522000, 736000, 1023000][i], text: i === 0 ? transcript[1][1] : text }]
+          }));
+        }, fixture);
         await selectScenarioProjectAndWindow(fixture);
         if (locale === 'en') {
           await page.getByRole('button', { name: 'Настройки', exact: true }).click();
@@ -374,6 +385,13 @@ const { execFileSync } = require('node:child_process');
         }
         await page.getByRole('button', { name: locale === 'en' ? 'Start meeting' : 'Начать встречу', exact: true }).waitFor();
         await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+        await page.locator('.layout-switch').click();
+        await page.locator('.timeline .project-recap').getByRole('button', { name: '08:42' }).click();
+        await page.getByText(fixture.transcript[1][1], { exact: true }).waitFor();
+        await clearFocus('recap');
+        const recap = 'readme-recap-' + locale + '-' + theme + '.png';
+        await page.screenshot({ path: 'test-results/' + recap, animations: 'disabled' }); screenshots.push(recap);
+        await page.locator('.layout-switch').click();
         await page.getByRole('button', { name: locale === 'en' ? 'Start meeting' : 'Начать встречу', exact: true }).click();
         await page.getByText(locale === 'en' ? 'Meeting in progress' : 'Идёт встреча', { exact: true }).waitFor();
         await page.clock.fastForward(52_000);
@@ -886,12 +904,13 @@ const { execFileSync } = require('node:child_process');
       assert.equal(await question.inputValue(), 'Кто проверит права?');
       assert.equal(await page.evaluate(() => window.uiFixture.requests.length), 0);
       await button('Лента').click();
-      await button('Спросить').click();
+      await button('Вопрос').click();
       await question.fill('');
       await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'target', source: 'remote', startMs: 100, endMs: 450, text: 'Кто проверит права?' }));
-      await button('Подсказать ответ').click();
+      await question.press('Enter');
       const reply = page.locator('.transcript .assistant-message');
       await reply.getByText('Проверяем контекст…').waitFor();
+      assert.equal(await page.evaluate(() => window.uiFixture.requests.at(-1)?.replyToLineId), 'target');
       await button('Свернуть').click();
       await page.evaluate(() => {
         window.uiFixture.emit('transcript', { id: 'later', source: 'self', startMs: 500, endMs: 900, text: 'Я проверю права.' });
@@ -900,9 +919,9 @@ const { execFileSync } = require('node:child_process');
       await button('Развернуть').click();
       await reply.getByText('Проверю сегодня.').waitFor();
       assert.equal(await reply.evaluate(el => el.previousElementSibling.textContent.includes('Кто проверит права?') && el.nextElementSibling.textContent.includes('Я проверю права.')), true);
-      await page.locator('[data-line-id="later"]').getByRole('button', { name: 'В итоги' }).click();
+      await page.locator('[data-line-id="later"]').getByRole('button', { name: 'Вы — В итоги', exact: true }).click();
       await button('Задача').click();
-      await button('Черновик задачи').waitFor();
+      await button('Вы — Черновик задачи').waitFor();
       const marked = await page.evaluate(() => window.callme.meetingResults());
       assert.equal(marked.sessionId, 'new');
       assert.deepEqual(marked.items.map(item => [item.status, item.type, item.evidenceIds]), [['draft', 'task', ['later']]]);

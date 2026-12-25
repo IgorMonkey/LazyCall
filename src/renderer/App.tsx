@@ -7,6 +7,7 @@ import { Assistant } from "./Assistant";
 import { Materials } from "./Materials";
 import { MeetingReview } from "./MeetingReview";
 import { Meetings } from "./Meetings";
+import { ProjectRecap } from "./ProjectRecap";
 import { Projects } from "./Projects";
 import { Results } from "./Results";
 import { useTranscriptFollow } from "./useTranscriptFollow";
@@ -82,7 +83,6 @@ export function App() {
   const [hasSession, setHasSession] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [noteState, setNoteState] = useState<"draft" | "saving" | "saved" | "error">("draft");
-  const { viewport: transcript, body: transcriptBody, awayFromBottom, followLatest, jumpTo: jumpToEvidence, onScroll: onTranscriptScroll } = useTranscriptFollow(lines);
   const [preferences, setPreferences] = useState<AppSettings>({ ...DEFAULT_APP_SETTINGS, theme: cachedTheme() });
   useTheme(preferences.theme);
   const [agent, setAgent] = useState<AgentStatus>({ state: "disconnected", label: "Помощник не подключён" });
@@ -91,6 +91,12 @@ export function App() {
   const [loadingMeeting, setLoadingMeeting] = useState(false);
   const [meetingTitle, setMeetingTitle] = useState("");
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot>({ project: null, context: { goal: "", files: [] } });
+  const preparing = phase === "idle" && !lines.length;
+  const readingRecap = preparing && (!timeline || !assistantMessages.length);
+  const { viewport: transcript, body: transcriptBody, awayFromBottom, followLatest, jumpTo: jumpToEvidence, onScroll: onTranscriptScroll } = useTranscriptFollow(lines, !readingRecap);
+  useLayoutEffect(() => {
+    if (readingRecap && transcript.current) transcript.current.scrollTop = 0;
+  }, [readingRecap, workspace.project?.id, sessionEpoch, transcript]);
   const [results, setResults] = useState<MeetingResults>({ sessionId: "", revision: 0, items: [] });
   const [reviewOpen, setReviewOpen] = useState(false);
   const [interrupted, setInterrupted] = useState(false);
@@ -404,7 +410,7 @@ export function App() {
     status.state === "missing" ? t("Модель не установлена") : t("Распознавание недоступно");
   const noteLabel = noteState === "saving" ? t("Сохраняем…") : noteState === "saved" ? t("Сохранено") :
     noteState === "error" ? t("Не сохранено") : note ? t("Черновик") : "";
-  const noteField = <TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck />;
+  const noteField = <TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={timeline ? 1 : 2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck />;
   const noteStatus = <span className={"secondary-label note-state " + noteState}>{noteLabel}</span>;
   const exportMeeting = () => void window.callme.export().then(ok => {
     if (ok) report("Расшифровка и заметки сохранены в файл.", "info");
@@ -416,6 +422,22 @@ export function App() {
     }
   };
   const startFresh = () => void selectProject(workspace.project?.id || null).catch(error => report(String(error)));
+
+  const completion = phase === "done" && <section className={"post-recording" + (reviewOpen ? " reviewing" : "")} aria-label={t("Завершённая запись")}>
+    <div className="completion-status">
+      <Icon name={interrupted || !completionSaved ? "warning" : "check"} />
+      <strong>{interrupted ? t("Запись прервана") : completionSaved ? t("Встреча сохранена") : t("Запись завершена с ошибкой")}</strong>
+      <span>{t("Длительность {time}", { time: time(elapsed) })}</span>
+    </div>
+    <div className="done-actions">
+      <Button icon={reviewOpen ? "history" : undefined} variant={reviewOpen ? "quiet" : "primary"} onClick={() => setReviewOpen(!reviewOpen)}>{reviewOpen ? t("К записи") : t("Разобрать встречу")}</Button>
+      {!reviewOpen && <>
+        <Button onClick={() => setResultsOpen(old => old + 1)}>{autoSummaryPending || summary?.state === "streaming" ? t("Составляем итоги…") : t("Итоги встречи")}</Button>
+        <CodexHandoff onReview={() => setReviewOpen(true)} disabled={postActionBusy} beforeTransfer={prepareCodexTransfer} onNotice={message => report(message, "info")} />
+      </>}
+      <Button variant={reviewOpen ? "secondary" : "quiet"} icon="plus" disabled={postActionBusy} title={postActionBusy ? t("Дождитесь ответа или остановите его") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
+    </div>
+  </section>;
 
   return <div className="app" data-testid="stt-status" data-state={status.state}>
     <header className={"app-header" + (headerStatus ? " has-meeting-heading" : "")}>
@@ -433,17 +455,7 @@ export function App() {
     </header>
     <Onboarding requestOpen={onboardingRequest} showTrigger={false} />
 
-    {phase === "done" ? <section className={"post-recording" + (reviewOpen ? " reviewing" : "")} aria-label={t("Завершённая запись")}>
-      <div><strong>{interrupted ? t("Запись прервана") : completionSaved ? t("Встреча сохранена") : t("Запись завершена с ошибкой")}</strong><span>{time(elapsed)}</span></div>
-      <div className="done-actions">
-        <Button variant={reviewOpen ? "quiet" : "primary"} onClick={() => setReviewOpen(!reviewOpen)}>{reviewOpen ? t("К записи") : t("Разобрать встречу")}</Button>
-        {!reviewOpen && <>
-          <Button onClick={() => setResultsOpen(old => old + 1)}>{autoSummaryPending || summary?.state === "streaming" ? t("Составляем итоги…") : t("Итоги встречи")}</Button>
-          <CodexHandoff onReview={() => setReviewOpen(true)} disabled={postActionBusy} beforeTransfer={prepareCodexTransfer} onNotice={message => report(message, "info")} />
-        </>}
-        <Button variant="quiet" disabled={postActionBusy} title={postActionBusy ? t("Дождитесь ответа или остановите его") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
-      </div>
-    </section> : <><section className="setup" aria-label={t("Источники встречи")}>
+    {phase === "done" ? !reviewOpen && completion : <><section className="setup" aria-label={t("Источники встречи")}>
       <Field id="microphone" label={t("Микрофон")} icon="mic">
         <Select id="microphone" aria-label={t("Микрофон")} disabled={disabled} value={micId} onOpen={() => void discoverMicrophones()} title={t("При открытии списка кратко включаем микрофон. Звук не сохраняется.")} onChange={e => setMicId(e.target.value)}>
           <option value="">{t("По умолчанию")}</option>
@@ -487,23 +499,24 @@ export function App() {
     </div>}
 
     {results.transcriptStale && phase === "done" && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={() => setResultsOpen(old => old + 1)}>{t("Проверить итоги")}</Button></div>}
-    {phase === "done" && <MeetingReview key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
+    {phase === "done" && <MeetingReview completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
       project={workspace.project?.name} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
     <main className={timeline ? "workspace timeline" : "workspace"} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
-        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
+        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
           {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
           <Button size="compact" className="layout-switch" variant="quiet" icon={timeline ? "panels" : "timeline"} onClick={switchLayout}>
             {timeline ? t("Две панели") : t("Лента")}
           </Button>
         </div>
         <div className="conversation-history">
-        {timeline && <Button className="skip-feed" size="compact" onClick={event => event.currentTarget.closest("main")?.querySelector<HTMLElement>(".timeline-modes button[aria-pressed=true]")?.focus()}>{t("Перейти к вводу")}</Button>}
-        <div className="transcript" ref={transcript} onScroll={onTranscriptScroll}>
+        {timeline && <Button className="skip-feed" size="compact" onClick={event => event.currentTarget.closest("main")?.querySelector<HTMLElement>(".timeline-entry textarea:enabled, .timeline-entry .assistant-empty button:enabled, .timeline-modes button:last-child")?.focus()}>{t("Перейти к вводу")}</Button>}
+        <div className="transcript" ref={transcript} onScroll={readingRecap ? undefined : onTranscriptScroll}>
           <div ref={transcriptBody}>
-          {lines.length === 0 && (!timeline || !assistantMessages.length) && <div className="empty-transcript">
+          {preparing && workspace.project ? <ProjectRecap key={workspace.project.id} projectId={workspace.project.id} goal={workspace.context.goal} time={time} /> :
+          lines.length === 0 && (!timeline || !assistantMessages.length) && <div className="empty-transcript">
             <p>{phase === "live" ? t("Слушаем…") :
               phase === "stopping" ? t("Обрабатываем последние фразы…") :
               phase === "done" ? t("Речь не распознана.") : t("Реплики появятся во время встречи.")}</p>
@@ -514,7 +527,7 @@ export function App() {
             results={results} onSave={saveResults} onOpenResults={openResults} onAddNote={addNote} onError={report} />
           </div>
         </div>
-        {awayFromBottom && (lines.length > 0 || timeline) && <FollowLatest label={timeline ? t("К концу ленты") : t("К последней реплике")} onClick={followLatest} />}
+        {!readingRecap && awayFromBottom && (lines.length > 0 || timeline) && <FollowLatest label={timeline ? t("К концу ленты") : t("К последней реплике")} onClick={followLatest} />}
         </div>
         {!timeline && <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div>
           {noteField}<div className="quick-notes-actions">{noteStatus}</div>

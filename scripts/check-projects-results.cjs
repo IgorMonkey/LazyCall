@@ -164,6 +164,15 @@ const rejected = async task => {
     assert(!promptB.includes('FIXTURE_FILE_A_DESCRIPTION') && !promptB.includes('FIXTURE_A_CONFIRMED_DECISION'));
 
     await page.evaluate(id => window.callme.selectProject(id), created.a.id);
+    assert(await rejected(() => page.evaluate(id => window.callme.projectRecap(id), created.b.id)), 'recap must reject a different project even if its ID is known');
+    const recap = await page.evaluate(id => window.callme.projectRecap(id), created.a.id);
+    assert.equal(recap.projectId, created.a.id);
+    assert.deepEqual(recap.items.map(value => value.id).sort(), [prepItem.id, generated.id, manualTask.id, question.id].sort(), 'only confirmed project items, including questions and a single copy of carried preparation items');
+    assert(recap.items.every(value => value.sessionId === sessionA && value.title === 'FIXTURE_GOAL_A'));
+    assert.deepEqual(recap.items.find(value => value.id === prepItem.id).evidence, []);
+    const source = recap.items.find(value => value.id === question.id).evidence;
+    assert.deepEqual(source, [{ id: lineA, startMs: 0, text: 'FIXTURE_TRANSCRIPT_CONFIRMED: номер заявки проверяем до пятницы.' }]);
+    assert.equal((await page.evaluate(() => window.callme.meetingResults())).sessionId, '', 'inspecting evidence must not open the historical meeting');
     assert(await rejected(() => page.evaluate(({ sessionId, line }) => window.callme.saveMeetingResults({ sessionId, revision: 0, items: [{ id: crypto.randomUUID(), type: 'decision', text: 'STALE_SESSION_MUST_REJECT', evidenceIds: [line], status: 'draft', author: 'user', assignee: '', dueDate: '' }] }), { sessionId: sessionB, line: lineB })), 'results from another meeting must reject');
     await page.evaluate(() => window.callme.agentAsk({ text: 'FIXTURE_A_FOLLOW_UP', mode: 'answer', webSearch: false }));
     await wait(async () => (await page.evaluate(() => window.callme.agentMessages())).at(-1)?.state === 'done', 'A follow-up');
@@ -184,7 +193,18 @@ const rejected = async task => {
     assert(restoredA.results.items.some(value => value.id === prepItem.id && value.evidenceIds.length === 0 && value.status === 'confirmed'));
     assert(restoredA.lines.some(line => line.id === lineA && line.text.includes('FIXTURE_TRANSCRIPT_CONFIRMED')));
     assert(restoredA.results.items.some(value => value.text === 'FIXTURE_A_CONFIRMED_TASK' && value.status === 'confirmed'));
-    const report = { status: 'passed', fixture: 'Synthetic owned stdio provider and Whisper enqueue hook; no auth/network/model/media', data, checks: ['project create/update/list/select/restart', 'project file isolation through native dialog stub', 'offline manual preparation result and live carryover', 'session project binding and active-capture project lock', 'actual main Whisper transcript callback', 'summary JSON with live evidence ID and regeneration preservation', 'manual edit/status, optimistic revision conflict, and simultaneous-write serialization', 'bad evidence and stale-session rejection', 'project-only confirmed history in prompt', 'history restore and Markdown export with sources'] };
+    await page.evaluate(({ sessionId, lineId, expectedText }) => window.callme.editTranscript({ sessionId, lineId, expectedText, text: 'Corrected source' }), { sessionId: sessionA, lineId: lineA, expectedText: source[0].text });
+    await page.evaluate(id => window.callme.selectProject(id), created.a.id);
+    const corrected = await page.evaluate(id => window.callme.projectRecap(id), created.a.id);
+    assert.deepEqual(corrected.items.map(value => value.id), [prepItem.id], 'stale evidence hides only the affected confirmations');
+    // An unreadable journal may contain later rejections. Never use partial history.
+    await mkdir(path.join(data, 'sessions', randomUUID()));
+    assert(await rejected(() => page.evaluate(id => window.callme.projectRecap(id), created.a.id)));
+    await page.evaluate(() => window.callme.agentAsk({ text: 'FIXTURE_NO_HISTORY', mode: 'answer', webSearch: false }));
+    await wait(async () => (await page.evaluate(() => window.callme.agentMessages())).at(-1)?.state === 'done', 'question without history');
+    const withoutHistory = (await turns()).at(-1);
+    assert(withoutHistory.includes('FIXTURE_NO_HISTORY') && !withoutHistory.includes(prepItem.text));
+    const report = { status: 'passed', fixture: 'Synthetic owned stdio provider and Whisper enqueue hook; no auth/network/model/media', data, checks: ['project create/update/list/select/restart', 'project file isolation through native dialog stub', 'offline manual preparation result and live carryover', 'session project binding and active-capture project lock', 'actual main Whisper transcript callback', 'summary JSON with live evidence ID and regeneration preservation', 'manual edit/status, optimistic revision conflict, and simultaneous-write serialization', 'bad evidence and stale-session rejection', 'project-only recap, stale evidence, and unavailable history fallback', 'project-only confirmed history in prompt', 'history restore and Markdown export with sources'] };
     await writeFile('test-results/projects-results-report.json', JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report));
   } finally {

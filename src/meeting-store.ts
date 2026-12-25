@@ -2,7 +2,7 @@ import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { validateResults } from "./results";
 import { correctTranscript, invalidateTranscriptResults } from "./transcript";
-import type { AssistantMessage, MeetingResults, MeetingSnapshot, MeetingSummary, TranscriptLine } from "./shared";
+import type { AssistantMessage, MeetingResults, MeetingSnapshot, MeetingSummary, ProjectRecap, ProjectRecapItem, TranscriptLine } from "./shared";
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export interface JournalEvent { schemaVersion: number; seq: number; recordedAtUtc: string; type: string; payload: unknown }
@@ -78,12 +78,55 @@ function projectPayload(value: unknown): { id: string | null; name?: string } {
 
 export class MeetingStore {
   constructor(private readonly root: string) {}
-  async list(): Promise<MeetingSummary[]> {
+  private async *snapshots(excludeId?: string) {
     let entries;
     try { entries = await readdir(this.root, { withFileTypes: true }); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return []; throw error; }
-    const meetings = await Promise.all(entries.filter(entry => entry.isDirectory() && UUID_PATTERN.test(entry.name)).map(async entry => (await this.load(entry.name)).meeting));
+    catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return; throw error; }
+    const sessions = entries.filter(entry => entry.isDirectory() && UUID_PATTERN.test(entry.name) && entry.name !== excludeId);
+    // Bound the number of open and decoded journals even for a long history.
+    const batchSize = 4;
+    for (let i = 0; i < sessions.length; i += batchSize) {
+      yield* await Promise.all(sessions.slice(i, i + batchSize).map(entry => this.load(entry.name)));
+    }
+  }
+  async list(): Promise<MeetingSummary[]> {
+    const meetings: MeetingSummary[] = [];
+    for await (const snapshot of this.snapshots()) meetings.push(snapshot.meeting);
     return meetings.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  }
+  async projectHistory(projectId: string, current: MeetingResults, view: "recap" | "assistant"): Promise<ProjectRecap> {
+    if (!UUID_PATTERN.test(projectId)) throw new Error("Некорректный проект");
+    const recent: MeetingSnapshot[] = [];
+    for await (const snapshot of this.snapshots(current.sessionId)) {
+      if (snapshot.meeting.projectId !== projectId) continue;
+      recent.push(snapshot);
+      recent.sort((a, b) => b.meeting.startedAt.localeCompare(a.meeting.startedAt));
+      if (recent.length > 10) recent.pop();
+    }
+    // Manual items carry their IDs from preparation into the live journal.
+    // A later rejection or correction must also hide the older confirmation.
+    const seen = new Set(current.items.map(item => item.id));
+    const items: ProjectRecapItem[] = [];
+    const counts = { decision: 0, task: 0, question: 0 };
+    for (const { meeting, goal, lines, results } of recent) {
+      const byId = view === "recap" ? new Map(lines.map(line => [line.id, line])) : null;
+      // The meeting list falls back to private notes when no goal is set.
+      const title = goal.trim().split(/\r?\n/, 1)[0].slice(0, 100);
+      for (const item of results.items) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        if (item.status !== "confirmed" || item.evidenceStale) continue;
+        if (view === "assistant" ? item.type === "question" : counts[item.type] >= 5) continue;
+        counts[item.type]++;
+        const evidence = byId ? item.evidenceIds.map(id => {
+          const { text, startMs } = byId.get(id)!; // Validated against this journal on load.
+          return { id, text, startMs };
+        }) : [];
+        const { id, type, text, assignee, dueDate } = item;
+        items.push({ id, type, text, assignee, dueDate, sessionId: meeting.id, startedAt: meeting.startedAt, title, evidence });
+      }
+    }
+    return { projectId, items };
   }
   async load(id: string): Promise<MeetingSnapshot> {
     const { events } = await readJournal(await sessionPath(this.root, id));
