@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AgentStatus, AssistantMessage, AssistantRequest, TranscriptLine } from "../shared";
-import { Button, Checkbox, TextArea } from "./ui";
+import { Button, FollowLatest, Checkbox, TextArea } from "./ui";
 import { MessageText } from "./MessageText";
 import { useTranscriptFollow } from "./useTranscriptFollow";
 import { assistantActivity } from "./assistant-activity";
@@ -78,7 +78,7 @@ export function Assistant({ status, messages, hasSession, hasTranscript, phase, 
         {message.role === "assistant" && message.state === "done" && message.text && <div className="assistant-message-actions"><Button size="compact" variant="quiet" onClick={() => void copy(message)}>{copied === message.id ? t("copied") : t("copy")}</Button><Button size="compact" variant="quiet" onClick={() => onAddNote(message.text)}>{t("addToNotes")}</Button></div>}
       </article>)}</div>
     </div>
-    {awayFromBottom && messages.length > 0 && <div className="assistant-follow"><Button variant="text" size="compact" icon="down" onClick={followLatest}>{t("К последнему ответу")}</Button></div>}
+    {awayFromBottom && messages.length > 0 && <FollowLatest label={t("К последнему ответу")} onClick={followLatest} />}
     </div>
     <form className="assistant-composer" onSubmit={event => { event.preventDefault(); void ask(webSearch ? "research" : "answer"); }}>
       <label className="composer-label" htmlFor="assistant-question">{phase === "done" ? t("Вопрос по записи") : t("askQuestion")}</label><TextArea id="assistant-question" placeholder={phase === "done" ? t("Например: что уточнить по итогам?") : t("Например: что уточнить про сроки?")} value={prompt} maxLength={12000} rows={2} disabled={!ready || busy} onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
