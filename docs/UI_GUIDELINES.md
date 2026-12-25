@@ -16,6 +16,20 @@ use the same layout, typography and control sizes; translated content can wrap.
 - Preserve visible keyboard focus, meaningful labels and native text selection.
   Use synthetic content when producing public screenshots.
 
+## Interaction
+
+- Keep focus on the trigger when a dialog closes. Pointer dismissal should leave
+  no ring on buttons. Keyboard navigation must immediately show focus, including
+  in menus and compact mode. Keep native forced-colour support.
+- Use `FollowLatest` with a translated label. Keep the reading area stable
+  when the button appears. Leave space beside the text or use the compact header.
+- Use the shared motion tokens for control feedback (100 ms), surfaces (160 ms)
+  and onboarding steps (200 ms). Avoid moving buttons and replaying transitions
+  on incoming text, errors or list updates. Respect reduced motion.
+
+See [WCAG focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
+and [Windows motion timing](https://learn.microsoft.com/en-us/windows/apps/design/motion/timing-and-easing).
+
 These are project decisions informed by [Fluent layout guidance](https://fluent2.microsoft.design/layout),
 [Fluent dialog behavior](https://fluent2.microsoft.design/components/web/react/core/dialog/usage),
 and NN/g on [proximity](https://www.nngroup.com/articles/gestalt-proximity/)

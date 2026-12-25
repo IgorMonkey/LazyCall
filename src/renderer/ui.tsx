@@ -50,6 +50,10 @@ export function IconButton({ icon, size = "normal", loading = false, disabled, c
     {loading ? <span className="spinner" aria-hidden="true" /> : <Icon name={icon} />}
   </button>;
 }
+export function FollowLatest({ label, onClick }: { label: string; onClick: () => void }) {
+  return <IconButton className="follow-latest" icon="down" aria-label={label} title={label} onClick={onClick} />;
+}
+
 type SelectOption = { value: string; label: string; disabled: boolean };
 
 function optionText(nodes: ReactNode): string {
