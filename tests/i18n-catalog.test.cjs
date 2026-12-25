@@ -14,16 +14,15 @@ function compileModule(source, filename, require) {
   return module.exports;
 }
 
-async function loadCatalog() {
-  const file = path.join(root, "src", "renderer", "i18n-catalog.ts");
-  return compileModule(await readFile(file, "utf8"), file, () => { throw new Error("catalog must stay dependency-free"); }).semanticCatalog;
+async function loadCatalog(name) {
+  const file = path.join(root, "src", "renderer", name + ".ts");
+  return compileModule(await readFile(file, "utf8"), file, () => { throw new Error("catalog must stay dependency-free"); });
 }
 
 async function loadRuntimeCatalog() {
   const imports = new Map();
-  for (const name of ["i18n-catalog", "i18n-handoff", "folder-catalog"]) {
-    const file = path.join(root, "src", "renderer", name + ".ts");
-    imports.set("./" + name, compileModule(await readFile(file, "utf8"), file, () => { throw new Error("catalog must stay dependency-free"); }));
+  for (const name of ["i18n-catalog", "i18n-handoff", "folder-catalog", "storage-catalog", "i18n-weekly", "i18n-api"]) {
+    imports.set("./" + name, await loadCatalog(name));
   }
   const runtimeFile = path.join(root, "src", "renderer", "i18n.tsx");
   return compileModule(await readFile(runtimeFile, "utf8"), runtimeFile, (request) => {
@@ -35,10 +34,12 @@ async function loadRuntimeCatalog() {
 }
 
 test("semantic localization keys are complete for both languages and every renderer use", async () => {
-  const catalog = await loadCatalog();
-  assert.deepEqual(Object.keys(catalog.ru).sort(), Object.keys(catalog.en).sort());
-  for (const [locale, values] of Object.entries(catalog)) {
-    for (const [key, value] of Object.entries(values)) assert.ok(value.trim(), `${locale}.${key} must not be empty`);
+  const catalogs = [(await loadCatalog("i18n-catalog")).semanticCatalog, (await loadCatalog("storage-catalog")).storageCatalog];
+  for (const catalog of catalogs) {
+    assert.deepEqual(Object.keys(catalog.ru).sort(), Object.keys(catalog.en).sort());
+    for (const [locale, values] of Object.entries(catalog)) {
+      for (const [key, value] of Object.entries(values)) assert.ok(value.trim(), `${locale}.${key} must not be empty`);
+    }
   }
   const directory = path.join(root, "src", "renderer");
   const files = await readdir(directory);
@@ -47,7 +48,7 @@ test("semantic localization keys are complete for both languages and every rende
     const source = await readFile(path.join(directory, file), "utf8");
     for (const match of source.matchAll(/\bt\("([A-Za-z][A-Za-z0-9]*)"/g)) semanticUses.add(match[1]);
   }
-  for (const key of semanticUses) assert.ok(Object.hasOwn(catalog.ru, key), `missing semantic locale key: ${key}`);
+  for (const key of semanticUses) assert.ok(catalogs.some(catalog => Object.hasOwn(catalog.ru, key)), `missing semantic locale key: ${key}`);
 });
 
 test("every renderer literal translated through t has an English runtime entry", async () => {

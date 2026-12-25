@@ -15,11 +15,11 @@ The **Prepare release review artifacts** workflow requires an exact 40-character
 
 ## Publish a draft
 
-Create a draft GitHub Release. A plain version such as `0.4.0` is a regular release; use the prerelease flag only for a deliberately suffixed version. Upload these canonical filenames for `0.4.0`:
+Create a draft GitHub Release. A plain version such as `0.5.0` is a regular release; use the prerelease flag only for a deliberately suffixed version. Upload these canonical filenames for `0.5.0`:
 
-- `LazyCall-Web-Setup-0.4.0.exe` — small bootstrap.
-- `LazyCall-Setup-0.4.0.exe` — full installer.
-- `lazycall-0.4.0-x64.nsis.7z` — bootstrap payload.
+- `LazyCall-Web-Setup-0.5.0.exe` — small bootstrap.
+- `LazyCall-Setup-0.5.0.exe` — full installer.
+- `lazycall-0.5.0-x64.nsis.7z` — bootstrap payload.
 - `latest.yml` — update metadata for the full installer.
 - `SHA256SUMS.txt` — hashes using those exact asset names.
 

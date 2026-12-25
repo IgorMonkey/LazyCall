@@ -57,13 +57,19 @@ The **More** menu contains **Mini window**, **Export**, and **How it works**. `C
 
 ## AI providers
 
-**Codex is the only implemented provider.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
+**The 0.4.0 download uses Codex.** LazyCall finds a native installed Codex CLI and lets you connect it through the interface. If it is not found, you can open the official setup guide or choose `codex.exe`. Its profile is isolated, so signing in may be required separately from other Codex clients.
 
-In source builds you can [share a reviewed task](https://github.com/IgorMonkey/LazyCall/issues/46) with any chat or tracker by copying it, regardless of which assistant you used. Opening a draft directly is available for Codex. The [provider proposal](https://github.com/IgorMonkey/LazyCall/issues/4) and [configurable API](https://github.com/IgorMonkey/LazyCall/issues/44) are part of the [0.5.0 plan](https://github.com/IgorMonkey/LazyCall/issues/49). See the [roadmap](docs/ROADMAP.md) for other planned connections.
+**Source builds** also offer a text API in **Settings → Assistant**. Enter the base URL including the service path, such as `http://127.0.0.1:8080/v1`, and the exact model ID. LazyCall adds `/chat/completions`. Remote services require HTTPS and a separate API key. Check the destination and API charges before saving. Only the streaming protocol has been tested with a synthetic local server. See [compatibility and key storage](docs/PROVIDER_CONTRACT.md) before trying a service.
+
+The API receives manual requests and text from the current transcript. It has no access to notes, previous chats, files, screen frames or web search. LazyCall never switches providers automatically. You can [copy a reviewed task](#meeting-review-in-source-builds) to any chat or tracker regardless of the model. Opening a draft directly is available for Codex.
 
 ## Data and privacy
 
-Transcription runs on the computer. Meetings, notes, selected-window frames, and settings stay in the legacy compatibility folder `%APPDATA%\CallMe`; its name is retained so existing data remains available. When an online assistant is used, LazyCall sends the needed excerpts of the meeting, materials, and code; with screen context enabled, it also sends a frame from the selected window. This is not fully offline AI. Read the [privacy notes and data flows](docs/PRIVACY.md) before using it with sensitive work.
+Transcription runs on the computer. LazyCall keeps meetings, notes, selected-window frames and settings in `%APPDATA%\CallMe` so existing data remains available. Uninstalling preserves this folder. Codex requests can include meeting excerpts, materials, code and, when enabled, a frame from the selected window. Read the [privacy notes and data flows](docs/PRIVACY.md) before using it with sensitive work.
+
+In **source builds**, **Settings → Data** shows the space used by journals and frames. To delete a saved meeting, switch away from it, open **Meetings** and choose **Delete**. Check the title, project and date before choosing **Delete permanently**. Its local journal and frames are removed. Exports, backups and previously sent data remain.
+
+In an app packaged from source, **Settings → Data** also offers a [weekly report](docs/WEEKLY_REPORT.md). It is off by default. You can preview the JSON locally. Nothing is sent. Turning it off and saving clears the report.
 
 Record calls only with the consent required for the participants and jurisdiction. Never put real recordings, transcript excerpts, screenshots, tokens, or private-source excerpts in a public issue.
 
@@ -110,7 +116,7 @@ In **Question**, Enter sends what you typed. During a call, Enter in an empty
 field asks for a reply to the latest participant line. Shift+Enter adds a line.
 If Enter-to-send is off, use Ctrl+Enter. In the shared field, choose **Note** to
 write without sending a question. **Question** restores your unfinished question.
-Notes may be included as context when you ask the assistant.
+Notes may be included as context when you ask Codex.
 
 In any layout, click a speaker bubble during a call or pause to draft a decision,
 task or open question. Click a marked bubble to review the item.

@@ -1,3 +1,45 @@
+# Long-call regression checks
+
+[Русский](VALIDATION_PLAN.ru.md) · [Original experiment plan in Russian](#план-первых-проверок)
+
+Use the development setup in [CONTRIBUTING](../CONTRIBUTING.md). Run
+`yarn build` and `yarn test` on Windows. The offline checks run in CI.
+
+| Regression | Reproducible check |
+| --- | --- |
+| Reopening an edited call revives stale evidence or a cancelled reply | [Bilingual Atlas journal](../tests/long-call-recovery.test.cjs) covers a repeated topic after 20 unrelated chunks, a later question and a retry. |
+| One project supplies another project's facts or an old file survives an edit | [Repository memory](../tests/repository-memory.test.cjs) and [project history](../tests/projects-results.test.cjs). For an actual request run `node scripts/check-repository-flow.cjs`. |
+| Commentary becomes an answer or a stalled request overwrites a retry | [Codex](../tests/codex-provider.test.cjs) and [API](../tests/api-provider.test.cjs) exercise interruption, both deadlines and concurrent requests with controlled events. |
+| An incoming question changes the target of an active reply | Run `node scripts/check-assistant-desktop.cjs` after the build. Inspect the sent question and saved anchor assertions. The Atlas example has no matching document. |
+
+The desktop check writes `test-results/assistant-desktop-report.json`.
+Report the commit, OS, Electron version and `syntheticUiTiming` only. From
+the send action on the first scripted turn, Playwright observes a visible
+streaming card (`progressMs`), its first answer content (`firstContentMs`)
+and the completed card (`completedMs`). These observations include UI
+and automation delays. The child process has scripted timing. Neither
+these numbers nor the simulated deadline tests measure model latency.
+
+To extend the Atlas scenario, add a fictional utterance before the correction
+or after the selected question. Check the exact fact that must survive and
+the misleading alternative that must stay out when the journal reopens.
+Keep the original question ID fixed. Reuse an existing scenario for another language.
+
+Live review requires explicit opt-in and synthetic material. Record commit,
+OS, runtime and model versions, language, prompt size, network conditions,
+warm-up and sample count. Record each of the three times separately.
+Score each reply 0 or 1 for each of the following criteria and quote the
+supporting fictional line in the report.
+
+- Answers the selected question in its language despite a later question.
+- Uses the current project's corrected facts and acknowledges missing evidence.
+- Gives a usable answer when possible and asks for clarification only when essential.
+
+For Atlas the on-call engineer rebuilds the index. Approval authority remains
+unknown. A scripted reply cannot establish actual model quality.
+
+---
+
 # План первых проверок
 
 Дата: 25 октября 2026. Это исходный план экспериментов, не отчёт о пройденных тестах. Приложение уже реализуется; актуальный состав и ограничения приведены в README, воспроизводимые результаты — в `test-results`. Незачёркнутые пункты ниже нельзя автоматически считать ни выполненными, ни отсутствующими в реализации.

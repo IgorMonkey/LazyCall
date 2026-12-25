@@ -22,6 +22,7 @@ test('preferences persist across loads and reject unsupported values without ove
   await assert.rejects(storeSettings(directory, { ...defaults, model: 'fixture-model', reasoningEffort: 'unsupported' }));
   await assert.rejects(storeSettings(directory, { ...defaults, theme: 'sepia' }));
   await assert.rejects(storeSettings(directory, { ...defaults, locale: 'fr' }));
+  await assert.rejects(storeSettings(directory, { ...defaults, weeklyReport: 'yes' }));
   assert.deepEqual(JSON.parse(await readFile(path.join(directory, 'settings.json'), 'utf8')), saved, 'Invalid preferences must not replace the durable valid file');
   await writeFile(path.join(directory, 'settings.json'), JSON.stringify({ language: 'ru', compute: 'auto', enterToSend: false }));
   assert.deepEqual(await loadSettings(directory), { ...defaults, enterToSend: false }, 'An explicit legacy opt-out must be preserved');

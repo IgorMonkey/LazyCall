@@ -51,6 +51,10 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
   };
   const close = () => { if (saving || dirty) { setError("Сохраните или отмените изменения перед закрытием."); return; } dialog.current?.close(); };
   const connect = async () => {
+    if (agent.api) {
+      if (!dirty && !saving) { close(); window.dispatchEvent(new CustomEvent("callme:open-settings", { detail: { tab: "assistant" } })); }
+      return;
+    }
     setConnecting(true); setError("");
     try { const status = await window.callme.agentConnect(); if (status.state === "login") await window.callme.agentLogin(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось подключить помощника."); }
@@ -70,13 +74,13 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
   </div>;
   return <>
     <dialog ref={dialog} className="results-dialog" aria-labelledby="results-title" onCancel={event => { if (saving || dirty) { event.preventDefault(); setError("Сохраните или отмените изменения перед закрытием."); } }}>
-      <div className="settings-heading"><div><h2 id="results-title">{t("Итоги встречи")}</h2>{hasProject && <p className="results-help">{t("В следующих встречах помощник учтёт подтверждённые решения и невыполненные задачи.")}</p>}</div><IconButton icon="close" disabled={saving} onClick={close} aria-label={t("Закрыть итоги")} /></div>
+      <div className="settings-heading"><div><h2 id="results-title">{t("Итоги встречи")}</h2>{hasProject && !agent.api && <p className="results-help">{t("В следующих встречах помощник учтёт подтверждённые решения и невыполненные задачи.")}</p>}</div><IconButton icon="close" disabled={saving} onClick={close} aria-label={t("Закрыть итоги")} /></div>
       <div className="results-body" aria-busy={saving || connecting}>
         {value.transcriptStale && <p className="results-stale-notice" role="status">{t("Расшифровка исправлена: прежние итоги устарели. Обновите краткий итог и проверьте отмеченные пункты.")}</p>}
         {!hasTranscript && draft.items.length === 0 ? <section className="results-empty" aria-label={emptyTitle}><p><strong>{emptyTitle}</strong></p><p>{emptyDetail}</p><Button variant="primary" onClick={close}>{t("Вернуться к записи")}</Button>{manualControls}</section> : <>
           <div className="results-actions">
             {generating ? <><Button size="compact" icon="stop" onClick={() => void onCancel()}>{t("stop")}</Button><span className="secondary-label activity-label" role="status">{t("Составляем итоги…")}</span></> : showGenerate && generationAvailable ? <Button size="compact" variant={summaryText ? "quiet" : "primary"} onClick={() => void onGenerate().catch(e => setError(e instanceof Error ? e.message : String(e)))}>{refreshSummary ? t("Обновить итог") : interim ? t("Подвести промежуточный итог") : t("Составить итоги")}</Button> : null}
-            {!generating && showGenerate && agent.state !== "ready" && <Button size="compact" variant="primary" loading={connecting} onClick={() => void connect()}>{t("signInChatGPT")}</Button>}
+            {!generating && showGenerate && agent.state !== "ready" && <Button size="compact" variant="primary" disabled={agent.api && (dirty || saving)} loading={connecting} onClick={() => void connect()}>{t(agent.api ? "Настроить API" : "signInChatGPT")}</Button>}
             {!generating && showGenerate && agent.state === "ready" && busy && <span className="secondary-label" role="status">{t("Помощник занят. Подождите завершения текущей задачи.")}</span>}
             {!generating && dirty && <span className="secondary-label" role="status">{t("Сначала сохраните изменения.")}</span>}
           </div>

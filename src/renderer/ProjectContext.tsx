@@ -25,7 +25,8 @@ function analysisElapsed(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function ProjectContext({ project, epoch, phase, files, onBeforeChange, onContextChanged, onBusy }: {
+export function ProjectContext({ api, project, epoch, phase, files, onBeforeChange, onContextChanged, onBusy }: {
+  api?: boolean;
   project: Project | null; epoch: number; phase: string; files: ContextFile[]; goal: string;
   onBeforeChange: () => Promise<boolean>; onContextChanged: (context: ProjectContextValue) => void; onBusy: (busy: boolean) => void;
 }) {
@@ -44,7 +45,7 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
   const cancelled = useRef(false);
   const startedAt = useRef(0);
   const { folder, pendingFolder, brief } = knowledge;
-  const canAnalyze = (phase === "idle" || phase === "done") && !pendingFolder && (folder ? folder.available && !folder.paused && !folder.copiesStale : files.length > 0);
+  const canAnalyze = !api && (phase === "idle" || phase === "done") && !pendingFolder && (folder ? folder.available && !folder.paused && !folder.copiesStale : files.length > 0);
   const fingerprint = files.map(file => `${file.id}:${file.bytes}:${file.name}`).join("|");
   useEffect(() => { onBusy(busy || editing); }, [busy, editing, onBusy]);
   useEffect(() => window.callme.onAgentStatus(status => { if (status.state === "ready") setNeedsLogin(false); }), []);
@@ -83,7 +84,7 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
       setKnowledge(value);
       if (value.pendingFolder) return;
       onContextChanged(await window.callme.projectContext());
-      if (phase === "idle" || phase === "done") await analyze(true);
+      if (!api && (phase === "idle" || phase === "done")) await analyze(true);
     } catch (cause) {
       setKnowledge(previous => ({ ...previous, pendingFolder: undefined }));
       setError(projectError(cause, "Не удалось подключить папку."));
@@ -143,7 +144,7 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
         : folder?.needsConfirmation ? t("Подтвердите папку заново. По этому пути могла появиться другая копия проекта.")
         : !folder?.available ? t("Папка недоступна. Подключите её заново или выберите другую.")
         : folder.copiesStale ? t("Подключите папку заново, чтобы обновить файлы.")
-        : t("Помощник читает файлы по запросу. Код не изменяется.")}</p>
+        : api ? null : t("Помощник читает файлы по запросу. Код не изменяется.")}</p>
       <div className="folder-actions">
         {!folder?.paused && (!folder?.available || folder.copiesStale || brief?.stale) && <Button size="compact" variant="quiet" icon="refresh" disabled={busy || editing} onClick={() => setRetry(value => value + 1)}>{t("Проверить снова")}</Button>}
         <Button size="compact" variant="quiet" disabled={busy || editing} onClick={() => void toggleFolder()}>{folder.paused ? t("Использовать папку") : t("Без кода на этой встрече")}</Button>
@@ -164,7 +165,7 @@ export function ProjectContext({ project, epoch, phase, files, onBeforeChange, o
       <div className="project-analysis-progress" role="status"><span className="project-analysis-indicator" aria-hidden="true" /><strong>{analysisLabel(analysisProgress, t)}</strong><span>{t("Прочитано файлов: {count}", { count: analysisProgress.filesRead })}</span><span>{t("Время: {time}", { time: analysisElapsed(elapsed) })}</span></div>
       <Button size="compact" variant="quiet" onClick={() => { cancelled.current = true; void window.callme.cancelProjectAnalysis().catch(() => {}); }}>{t("Остановить разбор")}</Button>
     </div>}
-    {needsLogin && <div className="project-brief"><p className="materials-help">{t("Папка подключена. Войдите через ChatGPT для работы помощника.")}</p><Button size="compact" disabled={busy} onClick={() => void login()}>{t("signInChatGPT")}</Button></div>}
+    {!api && needsLogin && <div className="project-brief"><p className="materials-help">{t("Папка подключена. Войдите через ChatGPT для работы помощника.")}</p><Button size="compact" disabled={busy} onClick={() => void login()}>{t("signInChatGPT")}</Button></div>}
     {error && <div className="project-context-error" role="alert">{t(error)}
       {error === "Не удалось прочитать контекст." && <Button size="compact" variant="text" onClick={() => setRetry(value => value + 1)}>{t("Проверить снова")}</Button>}
     </div>}

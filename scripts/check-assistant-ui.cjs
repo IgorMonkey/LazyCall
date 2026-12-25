@@ -99,7 +99,7 @@ const { execFileSync } = require('node:child_process');
         meetingResults: async () => structuredClone(results),
         saveMeetingResults: async value => { results = { ...structuredClone(value), sessionId: value.sessionId || 'prepared-' + (++count), revision: value.revision + 1 }; if (!value.sessionId) current = results.sessionId; callbacks.results?.(structuredClone(results)); return structuredClone(results); },
         onMeetingResults: on('results'),
-        settings: async () => ({ values: preferences, dataDirectory: 'C:\\LazyCall\\sessions' }),
+        settings: async () => ({ weekly: {available:true, payload:preferences.weeklyReport ? {weekOf:"2026-10-19",launched:true,savedMeeting:true,secondMeeting:false,reviewed:true,taskExported:false} : null}, values: preferences, dataDirectory: 'C:\\LazyCall\\sessions' }),
         saveSettings: async values => (preferences = values), openDataFolder: async () => {},
         agentStatus: async () => window.uiFixture.agentState || status, agentConnect: async () => { callbacks.agentStatus?.(status); return status; },
         agentLogin: async () => {}, agentLogout: async () => callbacks.agentStatus?.({ state: 'disconnected', label: 'Помощник не подключён' }),
@@ -118,7 +118,12 @@ const { execFileSync } = require('node:child_process');
         removeContextFile: async id => { context.files = context.files.filter(file => file.id !== id); return structuredClone(context); },
         previewContextFolder: async () => ({ id: 'folder-1', name: 'Материалы поиска', maxFiles: 2, maxBytes: 3000, truncated: false, files: [{ id: 'folder-a', name: 'brief/требования.md', bytes: 1024, recommended: true, reason: 'Описание требований' }, { id: 'folder-b', name: 'api.txt', bytes: 1024, recommended: true, reason: 'Контракт API' }, { id: 'folder-c', name: 'large.txt', bytes: 2000 }] }),
         importContextFolder: async (id, ids) => { context.files = context.files.filter(file => !file.id.startsWith('folder-')); context.files.push(...ids.map(fileId => ({ id: fileId, name: fileId === 'folder-a' ? 'требования.md' : 'api.txt', relativePath: fileId === 'folder-a' ? 'brief/требования.md' : 'api.txt', bytes: 1024 }))); knowledge = { ...knowledge, folder: { name: 'Материалы поиска', path: 'C:\\fixture\\materials', available: true }, brief: null }; return structuredClone(context); },
-        listMeetings: async () => [{ id: 'saved', title: 'Поиск заявки', startedAt: '2026-10-25T09:30:00.000Z', interrupted: true, projectId: 'project-1', projectName: 'Поиск заявок' }],
+        meetingStorage: async () => ({ journalBytes: 1200, frameBytes: 45000, skipped: 0 }),
+        listMeetings: async () => window.uiFixture.savedMeetings ?? [{ id: 'saved', title: 'Поиск заявки', startedAt: '2026-10-25T09:30:00.000Z', interrupted: true, projectId: 'project-1', projectName: 'Поиск заявок' }],
+        deleteMeeting: async id => {
+          window.uiFixture.savedMeetings = (await window.callme.listMeetings()).filter(item => item.id !== id);
+          return 'deleted';
+        },
         openMeeting: async id => {
           await new Promise(resolve => setTimeout(resolve, 60)); current = id; context.goal = 'Упростить поиск';
           return { meeting: { id, title: 'Поиск заявки', startedAt: '2026-10-25T09:30:00.000Z', interrupted: true }, goal: context.goal,
@@ -126,6 +131,7 @@ const { execFileSync } = require('node:child_process');
             note: 'Проверить права доступа', messages: [{ id: 'old-answer', role: 'assistant', text: 'Уточните формат номера.', state: 'done', kind: 'answer', createdAt: Date.now() }], results: { sessionId: id, revision: 1, items: [] } };
         },
         openLink: async url => window.uiFixture.links.push(url),
+        reviewSelection: () => {},
         taskTitleCollision: async () => false,
         openTaskInCodex: async markdown => { window.uiFixture.taskHandoff = markdown; },
         saveTaskMarkdown: async text => { window.uiFixture.markdown = text; return true; },
@@ -160,6 +166,43 @@ const { execFileSync } = require('node:child_process');
     };
     await page.goto(fixtureUrl);
     await page.evaluate(() => document.fonts.ready);
+    if (process.argv.includes('--data-controls')) {
+      for (const locale of ['ru', 'en']) for (const theme of ['light', 'dark']) {
+        await page.setViewportSize({width: 1100, height: 810});
+        await page.goto(fixtureUrl + '?fixtureLocale=' + locale);
+        await page.locator('.preparation').waitFor();
+        await page.evaluate(async ({ locale, theme }) => {
+          const api = window.callme;
+          const values = { ...(await api.settings()).values, locale, theme, weeklyReport: true };
+          await api.saveSettings(values);
+          document.documentElement.dataset.theme = values.theme;
+          api.apiEndpoint = async endpoint => ({ endpoint, local: true, configured: false });
+        }, { locale, theme });
+        await page.locator('.header-settings-trigger').click();
+        await page.locator('#settings-tab-data').click();
+        const shot = async name => {
+          await page.evaluate(() => document.fonts.ready);
+          await page.mouse.move(2, 2);
+          await page.screenshot({path: 'test-results/gallery-' + name + '-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        };
+        await page.locator('.weekly-report').waitFor();
+        await shot('storage');
+        await page.locator('.weekly-report button[aria-expanded]').click();
+        await page.locator('.weekly-report').evaluate(element => element.scrollIntoView({block:'start'}));
+        await shot('weekly');
+        await page.locator('#settings-tab-assistant').click();
+        await page.locator('#provider').click();
+        await page.getByRole('option', {name:/OpenAI/}).click();
+        await page.locator('#api-base').fill('http://127.0.0.1:1234/v1');
+        await page.locator('#api-model').fill('local-chat');
+        await page.getByText(/chat\/completions/).waitFor();
+        await page.locator('#settings-panel-assistant h3').click();
+        await shot('api');
+        await page.keyboard.press('Escape');
+      }
+      assert.deepEqual(errors, []);
+      return;
+    }
     if (process.argv.includes('--meeting-search')) {
       await fs.mkdir('test-results/pr-update-review', { recursive: true });
       const cases = [
@@ -185,7 +228,6 @@ const { execFileSync } = require('node:child_process');
             { id: 'two', title: 'Планирование релиза', projectId: 'other', projectName: 'Mobile', startedAt: '2026-10-24T09:30:00Z' },
             { id: 'three', title: 'Personal notes', projectId: 'project-1', startedAt: '2026-10-23T09:30:00Z' }
           ];
-          window.callme.listMeetings = async () => window.uiFixture.savedMeetings;
         }, fixture.theme);
         const trigger = page.getByRole('button', { name: fixture.trigger, exact: true });
         await trigger.click();
@@ -234,6 +276,32 @@ const { execFileSync } = require('node:child_process');
         await trigger.click();
         assert.equal(await items.count(), 2, 'Reopening must recover from a failed history read');
         assert.equal(await dialog.getByRole('alert').count(), 0);
+        await page.evaluate(() => {
+          window.uiFixture.removals = [];
+          const remove = window.callme.deleteMeeting;
+          window.callme.deleteMeeting = async id => {
+            window.uiFixture.removals.push(id);
+            if (window.uiFixture.removals.length === 1) return 'partial';
+            return remove(id);
+          };
+        });
+        const remove = dialog.locator('.meeting-entry').filter({ hasText: 'Quarterly planning' }).getByRole('button', { name: fixture.locale === 'en' ? 'Delete' : 'Удалить', exact: true });
+        const confirm = page.locator('.meeting-removal').getByRole('button', { name: fixture.locale === 'en' ? 'Delete permanently' : 'Удалить навсегда' });
+        await remove.press('Enter');
+        await confirm.waitFor();
+        assert(await page.locator('.meeting-cancel').evaluate(node => document.activeElement === node));
+        await page.keyboard.press('Escape');
+        assert(await remove.evaluate(node => document.activeElement === node));
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.removals), []);
+        await remove.click();
+        await confirm.click();
+        await dialog.getByRole('alert').waitFor();
+        assert.equal(await items.count(), 2, 'An incomplete deletion must retain its remaining journal');
+        await remove.click();
+        await confirm.click();
+        await items.getByText('Personal notes', { exact: true }).waitFor();
+        assert.equal(await items.count(), 1);
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.removals), ['one', 'one']);
         await page.keyboard.press('Escape');
         await page.evaluate(() => { window.callme.listMeetings = async () => []; });
         await trigger.click();
@@ -241,7 +309,7 @@ const { execFileSync } = require('node:child_process');
         await page.keyboard.press('Escape');
       }
       assert.deepEqual(errors, []);
-      console.log(JSON.stringify({ status: 'passed', cases: cases.map(({ locale, theme, width }) => ({ locale, theme, width })), checks: ['title/project matching', 'project scope', 'clear and focus', 'query reset on reopen', 'Escape', 'loading/error/retry', 'empty vs no matches', 'dialog geometry'] }));
+      console.log(JSON.stringify({ status: 'passed', cases: cases.map(({ locale, theme, width }) => ({ locale, theme, width })), checks: ['title/project matching', 'project scope', 'clear and focus', 'query reset on reopen', 'Escape', 'loading/error/retry', 'empty vs no matches', 'dialog geometry', 'deletion cancel, partial failure and retry'] }));
       return;
     }
     if (process.argv.includes('--gallery-extra')) {

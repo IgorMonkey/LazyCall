@@ -130,6 +130,23 @@ or reduced transparency. Disable motion for reduced motion preferences.
 
 ## Interaction
 
+### Component owners and states
+
+| Family | Shared behavior | Screen responsibility |
+| --- | --- | --- |
+| Actions and links | `ui.tsx` Button, IconButton and Icon own sizes, label alignment, disabled and busy states. Use primary for the next step, secondary for alternatives, quiet for navigation, text for inline actions and stop for destructive confirmation. | Give icon actions a name and a tooltip. Explain the scope of deletion and restore focus on cancel. Keep external links explicit. |
+| Forms and navigation | Field, Input, TextArea, Checkbox, Select and Disclosure own labels and controls. Select handles typeahead, Escape, Tab and trigger focus. Disclosure exposes expansion. | Settings owns tabs and unsaved changes. Provider, model and task destination are independent. Long URLs wrap. The key field clears on address change. |
+| Dialogs, lists and feedback | Native modal focus, shared heading and footer classes, status or alert, Progress and the signal meter preserve keyboard behavior and announce changes. | Meetings owns selection, confirmation and retry. The main and compact windows own their empty, waiting and error text. Keep existing data visible during refresh. Onboarding owns step order. |
+| Visual feedback | Theme and interaction CSS own colors, type, spacing, control height, icon placement, radius, one focus indicator and reduced motion. Hover is transient. Pressed feedback ends on release. Selection and expansion remain visible without hover. | Layout previews, transcript bubbles, the pinned quote and storage placeholders reflect their actual content. Avoid adding another button or input style for a single screen. |
+
+For data controls, [Windows settings guidance](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings)
+informs grouping by task. [VS Code model configuration](https://code.visualstudio.com/docs/agent-customization/language-models)
+and [Continue's provider settings](https://docs.continue.dev/customize/model-providers/top-level/openai)
+inform the separate endpoint and model fields. The destination and billing warning stay visible before saving.
+The [NN/g confirmation guidance](https://www.nngroup.com/articles/confirmation-dialog/) remains useful for irreversible deletion.
+Reserve confirmation for actions with consequences. Inspect the JSON through a disclosure without consenting first.
+Check the Data, Assistant and Appearance tabs at 125% zoom with forced colors and reduced motion, including Escape and focus return.
+
 - Use the controls in [ui.tsx](../src/renderer/ui.tsx) in both windows. Keep
   spacing and placement in the screen, and visual states in shared styles.
   Use the primary button for the next step, secondary for a visible alternative,

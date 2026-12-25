@@ -2,11 +2,25 @@
 
 [Русский](PROVIDER_CONTRACT.ru.md) | [Roadmap](ROADMAP.md) | [Privacy](PRIVACY.md)
 
-Design proposal for [#4](https://github.com/IgorMonkey/LazyCall/issues/4).
-Codex app-server is the only implemented provider. The first proposed
-[API adapter](https://github.com/IgorMonkey/LazyCall/issues/44) targets a
-text-only local test server. A passing fixture establishes protocol behavior
-only. Verify each hosted service, local model or installed agent separately.
+## Compatibility
+
+| Destination | Verification and limits |
+| --- | --- |
+| Installed Codex app-server | Existing adapter with its own profile. Offline checks use a scripted child process. |
+| [API adapter](../src/api-provider.ts) | [Synthetic loopback server](../tests/api-provider.test.cjs) verifies text streaming, cancellation and errors. |
+| Hosted OpenAI, OpenRouter or other compatible services | No service verified. Authentication, pricing and model availability depend on the service. |
+| Local models, including Ollama | No real model verified. Only the compatible HTTP interface can be tried. |
+| Other installed agents or native Anthropic API | No adapter. |
+
+Enter the API base URL including the service path, for example
+`http://127.0.0.1:8080/v1`, and an exact model ID. LazyCall appends
+[`/chat/completions`](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
+Setup checks local configuration only. A manual request sends a single user
+message and requests [streamed output](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events).
+The server must return UTF-8 `text/event-stream`, one choice at index zero,
+text in `delta.content`, a `stop` finish reason and `[DONE]`. A length limit,
+tool call or early disconnect leaves the answer incomplete. There is no
+automatic model discovery or retry.
 
 ## Who decides what leaves the meeting
 
@@ -37,12 +51,12 @@ reason. If a saved choice or active request needs a missing feature, block
 dispatch and let the user change the model or explicitly revise the request.
 Preserve the draft. Never switch providers or silently omit requested context.
 
-| Capability | Current Codex path | First API target |
+| Capability | Codex | Compatible API |
 | --- | --- | --- |
-| Text and streaming | Answer snapshots and separate progress | Approved text only. Declare streaming or single response per endpoint. |
+| Text and streaming | Answer snapshots and separate progress | Manual text and current transcript context only. Streaming required. No automatic hints. |
 | Images and web search | Selected frames and per-request search when enabled | Both unavailable. No frame or path in the payload. |
 | Repository tools | Bounded read-only [RepositoryReader](../src/repository-reader.ts) for the linked root | No tools, folder analysis, file excerpts or copied documents. Reject tool requests. |
-| Models and reasoning | Discovered IDs and per-model reasoning efforts | Manual ID when discovery is unavailable. Omit reasoning options until verified. |
+| Models and reasoning | Discovered IDs and per-model reasoning efforts | Manual ID only. No reasoning controls. |
 
 Keep the model picker scoped to the endpoint. An unavailable saved model
 requires explicit reselection. Keep request IDs and model attribution local
@@ -72,7 +86,9 @@ to each turn even when two answers overlap.
 
 Show the actual destination and separate API billing before connecting.
 Require HTTPS for remote endpoints. Allow HTTP only for an explicitly selected
-loopback address. Reject embedded credentials, query strings, fragments and
+loopback address. Only `127.0.0.1`, `[::1]` and `localhost` allow keyless use.
+HTTP to `localhost` is pinned to IPv4 loopback. Trust the process listening
+on that port before sending data. Reject embedded credentials, query strings, fragments and
 redirects. Never use another application's credentials or the isolated
 Codex profile for API calls.
 
@@ -104,7 +120,7 @@ Keep title and body edits across switches, failures and retries.
 | `stateless` | Text completion has no chat to rename. |
 | `verified-new-thread` | Name only a newly created conversation whose ID the integration verified. Never rename an existing conversation implicitly. |
 
-## Offline acceptance for the next adapter
+## Offline acceptance
 
 Exercise the real adapter with synthetic text, a loopback server and a fake
 credential store. Extend [provider checks](../tests/codex-provider.test.cjs),

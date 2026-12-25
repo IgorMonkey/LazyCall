@@ -9,6 +9,7 @@ import { Button, Checkbox, Field, Input, TextArea } from "./ui";
 import "./meeting-review.css";
 
 interface ReviewProps {
+  weeklyReport?: boolean;
   completion: React.ReactNode;
   open: boolean;
   results: MeetingResults;
@@ -32,7 +33,7 @@ const selectable = (item: ResultItem) => item.status === "confirmed" && !item.ev
 const textLimit = 100_000;
 type Transfer = keyof typeof taskDestinations | "title";
 
-export function MeetingReview({ completion, open, results, lines, note, project, goal, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
+export function MeetingReview({ weeklyReport, completion, open, results, lines, note, project, goal, startedAt, summary, pending, connected, busy, onSave, onEdit, onRetry, time }: ReviewProps) {
   const { locale, t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const [retrying, setRetrying] = useState(false);
@@ -125,6 +126,7 @@ export function MeetingReview({ completion, open, results, lines, note, project,
   const transfer = async (target: Transfer) => {
     if (target === "title" ? titleUnavailable : unavailable) return;
     const text = target === "title" ? title : taskDestinations[target].format === "markdown" ? markdown : plainText;
+    const reviewedSession = weeklyReport && target !== "title" && (chosen.length || selectedNote) ? results.sessionId : undefined;
     if (text.length > textLimit) return;
     setTransferring(target);
     setNotice("");
@@ -133,10 +135,10 @@ export function MeetingReview({ completion, open, results, lines, note, project,
         await window.callme.openTaskInCodex(text, locale);
         setNotice("Проверьте черновик в Codex. Сообщение не отправлено.");
       } else if (target === "markdown") {
-        const saved = await window.callme.saveTaskMarkdown(text);
+        const saved = await window.callme.saveTaskMarkdown(text, reviewedSession);
         setNotice(saved ? "Файл Markdown сохранён" : "Сохранение отменено");
       } else {
-        await window.callme.copyText(text);
+        await window.callme.copyText(text, reviewedSession);
         setNotice(target === "title" ? "Название скопировано" : "Задача скопирована");
       }
     } catch {
@@ -191,6 +193,7 @@ export function MeetingReview({ completion, open, results, lines, note, project,
           return <div key={item.id} className="review-row">
             <Checkbox id={"review-" + item.id} disabled={!allowed} checked={allowed && selected.get(item.id) === key} onChange={event => {
               const next = new Map(selected);
+              if (weeklyReport && event.target.checked) window.callme.reviewSelection(results.sessionId);
               if (event.target.checked) next.set(item.id, key); else next.delete(item.id);
               setSelected(next);
             }}>
@@ -206,7 +209,10 @@ export function MeetingReview({ completion, open, results, lines, note, project,
           </div>;
         })}</div>}
         {note.trim() && <div className="review-note">
-          <Checkbox checked={!!selectedNote} onChange={event => setIncludedNote(event.target.checked ? note.trim() : "")}>{t("Включить заметки в задачу")}</Checkbox>
+          <Checkbox checked={!!selectedNote} onChange={event => {
+            if (weeklyReport && event.target.checked) window.callme.reviewSelection(results.sessionId);
+            setIncludedNote(event.target.checked ? note.trim() : "");
+          }}>{t("Включить заметки в задачу")}</Checkbox>
           <p>{note}</p>
         </div>}
         {changed && <p role="status">{t("Новый выбор заменит текст черновика.")}</p>}

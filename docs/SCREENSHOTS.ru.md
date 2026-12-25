@@ -22,13 +22,13 @@
 
 Последний ответ виден рядом с расшифровкой. Нажмите на цитату, чтобы вернуться к исходной реплике. Поле ввода остаётся общим.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=9eb2a72596c0"><img src="screenshots/readme-pinned-ru-light.png?v=fae8b0399115" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-ru-dark.png?v=9eb2a72596c0"><img src="screenshots/readme-pinned-ru-light.png?v=d2e60e56c087" alt="Ответ помощника рядом с исходной репликой" width="960"></picture>
 
 ### Классический
 
 У расшифровки и помощника отдельные области прокрутки. Слева можно вести заметки, справа — задавать вопросы.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=b19f610d6527"><img src="screenshots/readme-split-ru-light.png?v=6f379d36e7dc" alt="Тот же разговор в двух панелях" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=73c12216e1a6"><img src="screenshots/readme-split-ru-light.png?v=d6aebfdb0f60" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ## Контекст проекта
 
@@ -49,6 +49,20 @@
 ## Компактное окно
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-compact-ru-dark.png?v=2e3fd0837243"><img src="screenshots/readme-compact-ru-light.png?v=2f96e22fa052" alt="Синтетическая русская подсказка в компактном окне" width="404"></picture>
+
+## Помощник и локальные данные
+
+### Текстовый API на локальном сервере
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-api-ru-dark.png?v=8e88cb715ff2"><img src="screenshots/gallery-api-ru-light.png?v=282421c90fbb" alt="Текстовый API на локальном сервере" width="960"></picture>
+
+### Размер журналов и сохранённых кадров
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-storage-ru-dark.png?v=49e0f4f40ea2"><img src="screenshots/gallery-storage-ru-light.png?v=b99b6ded81c2" alt="Размер журналов и сохранённых кадров" width="960"></picture>
+
+### Пример добровольной недельной сводки. Данные никуда не отправляются.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/gallery-weekly-ru-dark.png?v=50d946ab5354"><img src="screenshots/gallery-weekly-ru-light.png?v=aa9cfed28ef3" alt="Пример добровольной недельной сводки. Данные никуда не отправляются." width="960"></picture>
 
 ## Знакомство с приложением
 

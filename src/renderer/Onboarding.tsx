@@ -14,7 +14,7 @@ const content: Record<"ru" | "en", Copy> = {
     progress: step => `Шаг ${step} из 3`,
     steps: [
       { eyebrow: "Первый созвон", title: "Выберите микрофон и окно созвона", body: "Нажмите «Начать встречу». LazyCall расшифрует речь с микрофона и системный звук на этом компьютере.", aside: "Для расшифровки и заметок не нужны аккаунт и папка проекта." },
-      { eyebrow: "Во время встречи", title: "Нужна подсказка?", body: "Войдите через ChatGPT и нажмите «Подсказать ответ». Codex получит фрагменты встречи и доступные материалы. Папку с кодом можно подключить через «Экран и файлы».", action: "Открыть настройки помощника" },
+      { eyebrow: "Во время встречи", title: "Нужна подсказка?", body: "Выберите Codex или совместимый API и нажмите «Подсказать ответ». Codex может читать подключённые материалы. API получает только вопрос и фрагменты расшифровки.", action: "Открыть настройки помощника" },
       { eyebrow: "После встречи", title: "Соберите задачу из договорённостей", body: "Нажмите на время, чтобы сверить решение с репликой. Отметьте нужные пункты и нажмите «Подготовить задачу». Проверьте текст и скопируйте его в чат или трекер." }
     ]
   },
@@ -23,7 +23,7 @@ const content: Record<"ru" | "en", Copy> = {
     progress: step => `Step ${step} of 3`,
     steps: [
       { eyebrow: "First call", title: "Choose a microphone and meeting window", body: "Click Start meeting. LazyCall transcribes microphone and system audio on this computer as you talk.", aside: "Transcription and notes work without an account or project folder." },
-      { eyebrow: "During the meeting", title: "Need a suggested reply?", body: "Sign in with ChatGPT and click Suggest an answer. Codex receives meeting excerpts and relevant materials. To include code, connect a folder under Screen & files.", action: "Open assistant settings" },
+      { eyebrow: "During the meeting", title: "Need a suggested reply?", body: "Choose Codex or a compatible API and click Suggest an answer. Codex can read connected materials. The API only receives the question and transcript excerpts.", action: "Open assistant settings" },
       { eyebrow: "After the meeting", title: "Turn decisions into a task", body: "Click a timestamp to check a decision against the transcript. Select the items you need and click Prepare task. Review the text and copy it into a chat or issue tracker." }
     ]
   }

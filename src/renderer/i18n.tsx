@@ -2,6 +2,9 @@ import { folderCatalog } from "./folder-catalog";
 import { handoffEnglish } from "./i18n-handoff";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppSettings } from "../shared";
+import { storageCatalog } from "./storage-catalog";
+import { weeklyEnglish } from "./i18n-weekly";
+import { apiEnglish } from "./i18n-api";
 import { semanticCatalog } from "./i18n-catalog";
 
 export type ResolvedLocale = "ru" | "en";
@@ -14,7 +17,7 @@ export function resolveLocale(value: LocalePreference = "system"): ResolvedLocal
 
 export const translationCatalog: Record<ResolvedLocale, Record<string, string>> = {
   ru: {
-    ...semanticCatalog.ru,
+    ...semanticCatalog.ru, ...storageCatalog.ru,
     "Start recording in the main window — suggestions will appear here.": "Начните запись в основном окне — здесь появятся подсказки.",
     "Recording is paused. Resume it to request a suggestion.": "Запись на паузе. Продолжите её, чтобы запросить подсказку.",
     "Recording is finished. Open LazyCall to view results and continue.": "Запись завершена. Откройте LazyCall, чтобы посмотреть итоги и продолжить работу.",
@@ -102,7 +105,7 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "Не найден микрофон. Подключите устройство и попробуйте ещё раз.": "No microphone found. Connect a device and try again.",
     "Не удалось проверить микрофоны. Проверьте подключение устройства и повторите попытку.": "Could not check microphones. Check the device connection and try again.",
     "Проверка микрофона заняла слишком много времени. Попробуйте ещё раз.": "Checking the microphone took too long. Please try again.",
-    ...semanticCatalog.en,
+    ...semanticCatalog.en, ...storageCatalog.en, ...weeklyEnglish, ...apiEnglish,
     "Показать сбоку": "Show on the side",
     "Вернуть в ленту": "Return to timeline",
     "Перейти к реплике": "Go to transcript line",

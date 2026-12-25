@@ -1,12 +1,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { mkdtemp, writeFile, mkdir, symlink, unlink, rmdir } = require("node:fs/promises");
+const { mkdtemp, writeFile, mkdir, symlink, rmdir } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 
 const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
 const { ProjectStore } = require(path.join(build, "project-store"));
 const { MeetingStore } = require(path.join(build, "meeting-store"));
+const { deleteMeeting } = require(path.join(build, "meeting-storage"));
 const { setRecapHandled } = require(path.join(build, "recap"));
 const { Journal } = require(path.join(build, "journal"));
 const { validateResults, parseGeneratedResults, mergeGeneratedResults, formatResultsMarkdown } = require(path.join(build, "results"));
@@ -146,8 +147,8 @@ test("recap completion survives reopening without changing confirmations or carr
   await setRecapHandled(root, projectId, current, { ...change, itemId: question.id, revision: 2, handled: false });
   assert.equal((await read())[1].handled, false);
 
-  await unlink(path.join(root, id, "events.jsonl"));
-  await rmdir(path.join(root, id));
+  assert.equal(await deleteMeeting(root, id, undefined), "deleted");
   assert.deepEqual(await read(), []);
+  assert.deepEqual(await read("assistant"), []);
   await rmdir(root);
 });

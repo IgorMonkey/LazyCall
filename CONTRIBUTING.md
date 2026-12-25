@@ -35,7 +35,9 @@ Never commit `runtime/`, `release/`, `test-results/`, authentication files, priv
 
 ## Provider adapters
 
-Codex is the only implemented provider. Claude Code, OpenAI and Anthropic APIs, OpenRouter and other OpenAI-compatible services, and Ollama are plans; see [the roadmap](docs/ROADMAP.md). New adapters need tests for streaming, cancellation, errors and timeouts, isolated credentials, project read access, and unsupported capabilities. Do not silently switch providers or reuse another application's tokens.
+Source builds include Codex and a configurable streaming text API. Read the [provider contract and compatibility matrix](docs/PROVIDER_CONTRACT.md) before adding an adapter. Test with synthetic data on a local server. Real services and models require explicit permission and separate verification.
+
+Cover streaming, cancellation, errors, timeouts, isolated credentials and key removal. Verify what context leaves the device and reject unsupported capabilities. Keep task handoff independent of provider choice. Do not silently switch providers or reuse another application's tokens.
 
 ## Finding work
 

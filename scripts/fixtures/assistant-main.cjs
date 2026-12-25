@@ -12,8 +12,13 @@ if (process.env.CALLME_FIXTURE_FRAME_TEST === '1') {
   const { Whisper } = require(path.join(__dirname, '../../dist-electron/whisper.js'));
   Whisper.prototype.start = async function () { this.status = { state: 'ready', label: 'Fixture only', backend: 'CPU' }; };
   Whisper.prototype.drain = async function () {};
+  const questions = new Map([
+    [1200000, 'For the Atlas search index,'],
+    [1203000, 'who can approve a rebuild?'],
+    [1206000, 'А когда начнётся следующая смена?']
+  ]);
   Whisper.prototype.enqueue = function (job) {
-    const text = job.startMs >= 900 ? 'FIXTURE_NEWER_REMOTE_LINE_MUST_NOT_REPLACE_TARGET.' : 'FIXTURE_TRANSCRIPT_CONFIRMED: номер заявки проверяем до пятницы.';
+    const text = questions.get(job.startMs) ?? (job.startMs >= 900 ? 'FIXTURE_NEWER_REMOTE_LINE_MUST_NOT_REPLACE_TARGET.' : 'FIXTURE_TRANSCRIPT_CONFIRMED: номер заявки проверяем до пятницы.');
     queueMicrotask(() => this.onText?.(job, text));
   };
   const promises = require('node:fs/promises');

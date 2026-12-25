@@ -6,7 +6,7 @@ This guide covers common first-run problems in LazyCall. The exact wording may v
 
 1. Open LazyCall and make a short test recording before an important meeting.
 2. Confirm the intended microphone and call window are selected.
-3. If you want AI reply drafts, check the Codex connection separately. Recording and local transcription can work without an AI provider.
+3. If you want reply drafts, check the selected assistant separately. Recording and local transcription work without a provider.
 4. Keep LazyCall and Windows up to date, and use the project's supported Windows x64 release.
 
 ### Optional audio check in source builds
@@ -65,7 +65,7 @@ If a component download fails, retry on a stable network. Do not publish install
 
 ## Codex CLI is not found
 
-Codex is the currently implemented AI provider. Other providers mentioned in the roadmap are not available features yet.
+The 0.4.0 download uses Codex. The separate text API in source builds does not need the Codex CLI.
 
 1. Install the official Codex CLI using its official instructions.
 2. In LazyCall's assistant settings, try connecting again.
@@ -83,7 +83,21 @@ LazyCall checks known executable locations; it does not recursively search every
 
 Do not post access tokens, authentication codes, browser cookies, credential files, or screenshots that expose account details in a public issue. Never send these to a contributor or maintainer.
 
-## The first reply is slow or no reply appears
+## The text API fails in a source build
+
+- **API configured** means local settings are ready. A manual request is the first check against the server and may incur charges. Use synthetic text.
+- In **Settings → Assistant**, check the base URL and exact model ID. LazyCall adds `/chat/completions`. Include the service path only once. Use HTTPS for a remote service. For a local server, check its port and whether it is running.
+- If access is denied, check the key for that exact address and the model permissions. A Codex login does not supply an API key. After a rate limit, wait before retrying.
+- If an answer stops early, check the [required streaming format](PROVIDER_CONTRACT.md). Unsupported output, a lost connection or a timeout leaves an incomplete answer. LazyCall will not retry a paid request or switch providers automatically.
+- To include project files or screen context, explicitly select Codex and review its permissions. The API accepts only the manual request and current transcript text.
+
+## Meeting storage or the weekly report looks wrong in a source build
+
+Refresh **Settings → Data** to recalculate journal and frame sizes. An incomplete total excludes folders LazyCall could not check. For a blocked deletion, finish recording, wait for pending work and switch away from that meeting. If deletion was partial, [check the meeting folder](PRIVACY.md) before retrying.
+
+The [weekly report](WEEKLY_REPORT.md) is unavailable during development or in a test profile. In a packaged app, save your choice and reopen **Settings → Data**. Earlier activity is excluded. The launch flag changes on the next start. If a file error appears, check free space and write access to the profile.
+
+## The first Codex reply is slow or no reply appears
 
 A first reply can take longer than later replies, especially when LazyCall needs to inspect an unfamiliar repository. Reply generation requires a working Codex connection and network access; local recording/transcription does not.
 
@@ -102,7 +116,7 @@ Please include only what is necessary to reproduce the issue:
 - LazyCall version and Windows version.
 - The steps you took and what you expected versus what happened.
 - The exact error/status text, copied as plain text where possible.
-- Whether the issue affects microphone, system audio, window capture, local transcription, or Codex replies.
+- Which feature is affected and, for replies, which assistant was selected.
 - For transcription performance, whether CPU-only mode changes the result.
 
 Use synthetic examples. Do **not** attach real recordings, transcript excerpts, private source code, API keys, access tokens, authentication codes, cookies, or full unredacted logs. Review screenshots carefully for names, meeting details, notifications, and personal paths.
@@ -110,7 +124,7 @@ Use synthetic examples. Do **not** attach real recordings, transcript excerpts, 
 ## Local versus online features
 
 - **Local:** microphone/system-audio capture and Whisper transcription run on your computer once the required components are installed.
-- **Requires Codex and network access:** AI reply drafts and follow-up assistant requests.
-- **Optional project context:** when you connect a project folder or enable screen context, relevant excerpts or a frame may be sent to the online assistant to produce a reply. Read the [privacy notes](PRIVACY.md) before using sensitive material.
+- Codex and remote APIs need network access. A local API server may forward requests elsewhere. Check its configuration.
+- With Codex, a connected folder or screen context can add code excerpts or a frame to a request. Read the [privacy notes](PRIVACY.md) before using sensitive material.
 
 For general setup and development requirements, see the [README](../README.md) and [build guide](BUILD.md).

@@ -82,10 +82,15 @@ async function clipboardGuard() {
     await page.locator('.utterance').waitFor();
     await page.evaluate(() => window.callme.stop());
     await page.getByRole('textbox', { name: 'Вопрос или уточнение', exact: true }).fill('FIXTURE_QUESTION_A: что уточнить?');
+    const started = performance.now();
+    const elapsed = () => Math.round(performance.now() - started);
     await page.getByRole('button', { name: 'Отправить', exact: true }).click();
     await page.locator('.message-streaming').waitFor();
+    const progressMs = elapsed();
     await page.locator('.message-streaming .assistant-message-text').filter({ hasText: 'FIXTURE_ONLY_CALLME_' }).waitFor();
+    const firstContentMs = elapsed();
     await page.locator('.message-assistant.message-done').first().waitFor();
+    const syntheticUiTiming = { progressMs, firstContentMs, completedMs: elapsed(), from: 'Playwright send action', source: 'local scripted stdio, no model' };
     const firstId = (await page.evaluate(() => window.callme.listMeetings()))[0].id;
     let sent = await prompts();
     assert(sent[0].includes('FIXTURE_GOAL_A')); assert(sent[0].includes('FIXTURE_NOTE_A')); assert(sent[0].includes('FIXTURE_CONTEXT_A'));
@@ -106,6 +111,7 @@ async function clipboardGuard() {
     await page.getByRole('textbox', { name: 'Вопрос или уточнение', exact: true }).fill('CANCEL_FIXTURE');
     await page.getByRole('button', { name: 'Отправить', exact: true }).click();
     await page.locator('.message-streaming .assistant-message-text').filter({ hasText: 'FIXTURE_ONLY_CALLME_' }).waitFor();
+    assert.equal(await page.evaluate(id => window.callme.deleteMeeting(id), firstId), 'busy', 'A provider is still writing to this journal');
     await page.getByRole('button', { name: 'Остановить', exact: true }).click();
     await page.locator('.message-assistant.message-error').last().waitFor();
     await page.getByRole('button', { name: 'Ещё', exact: true }).click();
@@ -158,15 +164,43 @@ async function clipboardGuard() {
       const canvas = document.createElement('canvas'); canvas.width = 32; canvas.height = 18;
       canvas.getContext('2d').fillRect(0, 0, 32, 18);
       window.callme.frame(canvas.toDataURL('image/jpeg'), 1000);
-      await window.callme.stop();
+      const stopping = window.callme.stop();
+      const removal = await window.callme.deleteMeeting(old.sessionId);
+      await stopping;
       const next = await window.callme.start();
       await window.callme.agentAsk({ text: 'FRAME_SESSION_D_REQUEST', note: 'FRAME_SESSION_D_NOTE', mode: 'answer', webSearch: false });
-      return { old: old.sessionId, next: next.sessionId };
+      return { old: old.sessionId, next: next.sessionId, removal };
     });
+    assert.equal(frameSessions.removal, 'busy', 'Stopping must protect the journal until its frame is saved');
     await until(async () => (await page.evaluate(() => window.callme.agentMessages())).at(-1)?.state === 'done', 'post-frame answer persisted');
     const postFrameTurn = (await readProtocol()).filter(request => request.method === 'turn/start').at(-1);
     assert(postFrameTurn.params.input.find(item => item.type === 'text').text.includes('FRAME_SESSION_D_REQUEST'));
     assert(!postFrameTurn.params.input.some(item => item.type === 'localImage'), 'Old frame must not enter next meeting context');
+    // Let another question arrive as the first reply starts. Observe the actual
+    // transcript callback, then verify both the prompt and the persisted anchor.
+    await page.evaluate(() => {
+      window.fixtureLines = [];
+      window.unsubscribeLines = window.callme.onTranscript(line => window.fixtureLines.push(line));
+      for (const ms of [1200000, 1203000]) window.callme.audio('remote', ms, ms + 2000, new ArrayBuffer(320));
+    });
+    await page.waitForFunction(() => window.fixtureLines.length === 2);
+    const reply = await page.evaluate(async () => {
+      const [first, target] = window.fixtureLines;
+      const unsubscribe = window.callme.onAssistantMessage(message => {
+        if (message.replyToLineId !== target.id || message.state !== 'streaming') return;
+        unsubscribe();
+        window.callme.audio('remote', 1206000, 1208000, new ArrayBuffer(320));
+      });
+      const { requestId } = await window.callme.agentAsk({ text: '', replyToLineId: target.id, mode: 'answer', webSearch: false });
+      return { requestId, first, target };
+    });
+    await page.waitForFunction(() => window.fixtureLines.length === 3);
+    const later = await page.evaluate(() => { window.unsubscribeLines(); return window.fixtureLines[2]; });
+    await until(async () => (await page.evaluate(() => window.callme.agentMessages())).some(m => m.id === reply.requestId && m.state === 'done'), 'anchored reply completed');
+    const anchored = (await prompts()).at(-1);
+    assert(anchored.includes(reply.first.text) && anchored.includes(reply.target.text));
+    assert(!anchored.includes(later.text));
+    assert(!anchored.includes('FIXTURE_CONTEXT_A'), 'An unrelated document cannot supply missing project evidence');
     await page.evaluate(() => window.callme.stop());
     await instance.close(); instance = null;
     const journals = [];
@@ -182,11 +216,20 @@ async function clipboardGuard() {
         assert(frame.seq < rows.find(row => row.type === 'session.stopped').seq);
         assert((await readFile(path.join(data, 'sessions', id, frame.payload.file))).length > 20);
       }
-      if (id === frameSessions.next) assert(!rows.some(row => row.type === 'frame.selected'), 'New journal cannot inherit frame event');
+      if (id === frameSessions.next) {
+        assert(!rows.some(row => row.type === 'frame.selected'), 'New journal cannot inherit frame event');
+        const answer = rows.find(row => row.type === 'assistant.message' && row.payload.id === reply.requestId && row.payload.state === 'done');
+        assert.deepEqual(answer.payload.replyToLine, reply.target);
+        assert.equal(answer.payload.replyToLineId, reply.target.id);
+        const newer = rows.find(row => row.type === 'transcript.final' && row.payload.id === later.id);
+        assert(newer.seq < answer.seq);
+      }
       journals.push({ id, events: rows.length });
     }
     assert.deepEqual(errors, []);
     const report = { status: 'passed', fixture: 'Synthetic owned stdio provider and STT-start stub; no auth/network/model/media', data, journals, checks: ['untrusted window IPC rejection', 'goal and selected file copied into request', 'streaming and terminal persistence', 'clipboard copy and restoration', 'append notes', 'summary', 'cancellation', 'Markdown export', 'close/relaunch/history', 'session context isolation', 'stale note rejection', 'clean preparation session closure', 'pending frame written before stop in original journal', 'frame context does not cross next session'], errors };
+    report.syntheticUiTiming = syntheticUiTiming;
+    report.checks.push('split question stays anchored during a later question');
     await writeFile('test-results/assistant-desktop-report.json', JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report));
   } finally {
