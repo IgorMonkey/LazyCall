@@ -121,7 +121,7 @@ export interface DesktopApi {
   finishMicrophone(token: string): Promise<void>;
   selectWindow(id: string): Promise<void>;
   whisperStatus(): Promise<WhisperStatus>;
-  start(): Promise<{ sessionId: string }>;
+  start(): Promise<{ sessionId: string; startedAt: string; results: MeetingResults }>;
   stop(): Promise<void>;
   audio(source: SourceRole, startMs: number, endMs: number, pcm: ArrayBuffer): void;
   frame(dataUrl: string, atMs: number): void;

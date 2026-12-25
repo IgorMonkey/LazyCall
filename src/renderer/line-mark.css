@@ -1,0 +1,18 @@
+.line-mark {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.line-mark .button {
+  --control-height: 28px;
+  --control-icon: 15px;
+  --control-padding: 8px;
+  --control-gap: 6px;
+  margin-block: -4px;
+  font-size: 12px;
+}
+.line-mark .button[aria-expanded="true"] { background: var(--surface-muted); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .utterance:not(:last-child, :hover, :focus-within) .line-mark.is-available { opacity: 0; }
+}

@@ -4,7 +4,7 @@ import { Button, Checkbox, Field, IconButton, Input, TextArea } from "./ui";
 import { MessageText } from "./MessageText";
 import { useI18n } from "./i18n";
 
-const freshItem = (type: ResultItem["type"]): ResultItem => ({ id: crypto.randomUUID(), type, text: "", evidenceIds: [], status: "draft", author: "user", assignee: "", dueDate: "" });
+export const freshItem = (type: ResultItem["type"]): ResultItem => ({ id: crypto.randomUUID(), type, text: "", evidenceIds: [], status: "draft", author: "user", assignee: "", dueDate: "" });
 
 export function setResultStatus(value: MeetingResults, id: string, status: ResultItem["status"]): MeetingResults {
   return { ...value, items: value.items.map(item => item.id === id ? { ...item, status, evidenceStale: false } : item) };

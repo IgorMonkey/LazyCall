@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { DEFAULT_APP_SETTINGS, type AgentStatus, type AppSettings, type AssistantMessage, type HealthEvent, type MeetingResults, type MeetingSnapshot, type TranscriptLine, type WhisperStatus, type WindowSource, type WorkspaceSnapshot } from "../shared";
 import { Capture } from "./capture";
 import { Settings } from "./Settings";
@@ -14,7 +14,8 @@ import { CodexHandoff } from "./CodexHandoff";
 import { cachedTheme, useTheme } from "./theme";
 import { TranscriptEditor } from "./TranscriptEditor";
 import { useI18n } from "./i18n";
-import { Onboarding } from "./Onboarding";
+import { TranscriptRows } from "./TranscriptRows";
+import { Onboarding, ONBOARDING_DISMISSED_KEY } from "./Onboarding";
 import { BrandMark, BrandWordmark } from "./BrandMark";
 import { HeaderMore } from "./HeaderMore";
 
@@ -33,7 +34,21 @@ function whisperStatusLabel(status: WhisperStatus, t: (key: string) => string) {
   return known[status.label] ? t(known[status.label]) : status.label;
 }
 
+const layoutKey = "lazycall.meeting-layout";
+
+function initialTimeline() {
+  try {
+    const saved = localStorage.getItem(layoutKey);
+    return saved ? saved === "timeline" : !localStorage.getItem(ONBOARDING_DISMISSED_KEY);
+  } catch { return false; }
+}
+
 export function App() {
+  const [timeline, setTimeline] = useState(initialTimeline);
+  useEffect(() => {
+    try { localStorage.setItem(layoutKey, timeline ? "timeline" : "split"); }
+    catch { /* The view can still be changed for this session. */ }
+  }, [timeline]);
   const headerActions = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleHints = (event: KeyboardEvent) => {
@@ -85,6 +100,8 @@ export function App() {
   const [completionSaved, setCompletionSaved] = useState(false);
   const noteEpoch = useRef(0);
   const noteSaved = useRef("");
+  const latestNote = useRef(note);
+  latestNote.current = note;
   // Only inactive, unsaved drafts live here. Session notes belong to the journal.
   const parkedNotes = useRef(new Map<string | null, string>());
   const sessionId = useRef("");
@@ -98,9 +115,9 @@ export function App() {
   const recording = phase === "live" || phase === "paused" || phase === "starting";
   const disabled = recording || phase === "stopping" || loadingMeeting;
 
-  const report = (message: string, severity: "info" | "error" = "error") => {
+  const report = useCallback((message: string, severity: "info" | "error" = "error") => {
     setMessages(old => [...old.slice(-3), { message, severity }]);
-  };
+  }, []);
   const updateMicrophones = (devices: MediaDeviceInfo[]) => {
     const available = devices.filter(device => device.kind === "audioinput" && device.deviceId && device.label);
     // Outside a recording, Chromium redacts labels again after the probe ends.
@@ -222,8 +239,10 @@ export function App() {
     setInterrupted(false);
     try {
       await window.callme.selectWindow(sourceId);
-      sessionId.current = (await window.callme.start()).sessionId;
-      setStartedAt(new Date().toISOString());
+      const started = await window.callme.start();
+      sessionId.current = started.sessionId;
+      setStartedAt(started.startedAt);
+      setResults(started.results);
       const preparedNote = phase === "done" ? "" : note;
       await window.callme.note(preparedNote, sessionId.current);
       noteSaved.current = preparedNote; noteEpoch.current++;
@@ -302,13 +321,14 @@ export function App() {
       noteSaved.current = snapshot.note;
       // Reset the local review before displaying data from another journal.
       setSessionEpoch(old => old + 1);
-      setLines(snapshot.lines); setNote(snapshot.note); setAssistantMessages(snapshot.messages);
+      const ordered = [...snapshot.lines].sort((a, b) => a.startMs - b.startMs);
+      setLines(ordered); setNote(snapshot.note); setAssistantMessages(snapshot.messages);
       setResults(snapshot.results || await window.callme.meetingResults());
       setWorkspace(await window.callme.workspace()); setHasSession(true); setPhase("done"); setMeetingTitle(snapshot.meeting.title);
       setCompletionSaved(true);
       setStartedAt(snapshot.meeting.startedAt);
       setInterrupted(snapshot.meeting.interrupted);
-      setPreview(""); setSourceId(""); setFrameAt(null); setElapsed(snapshot.lines.at(-1)?.endMs || 0);
+      setPreview(""); setSourceId(""); setFrameAt(null); setElapsed(ordered.at(-1)?.endMs || 0);
       followLatest();
     } catch (e) { report(e instanceof Error ? e.message : String(e)); throw e; }
     finally { setLoadingMeeting(false); }
@@ -334,14 +354,44 @@ export function App() {
     const result = await window.callme.agentAsk({ text: locale === "en" ? "Summarize the recording: topics, decisions, tasks and unresolved questions, if any. Do not invent owners, deadlines or evidence." : "Кратко подведи итоги записи: о чём говорили, решения, задачи и открытые вопросы, если они были. Не выдумывай исполнителей, сроки или источники.", mode: "summary", webSearch: false, note });
     sessionId.current = result.sessionId; noteSaved.current = note; setHasSession(true);
   };
-  const saveResults = async (value: MeetingResults) => {
+  const saveResults = useCallback(async (value: MeetingResults) => {
+    const origin = sessionId.current;
     const saved = await window.callme.saveMeetingResults(value);
+    if (origin !== sessionId.current) return saved;
     if (saved.sessionId && saved.sessionId !== sessionId.current) {
-      await window.callme.note(note, saved.sessionId);
-      sessionId.current = saved.sessionId; noteSaved.current = note; setHasSession(true); setSessionEpoch(old => old + 1);
+      const draft = latestNote.current;
+      await window.callme.note(draft, saved.sessionId);
+      sessionId.current = saved.sessionId; noteSaved.current = draft; setHasSession(true); setSessionEpoch(old => old + 1);
     }
     setResults(saved); return saved;
+  }, []);
+  const openResults = useCallback(() => setResultsOpen(old => old + 1), []);
+  const addNote = useCallback((text: string) => {
+    const draft = latestNote.current;
+    const combined = draft.trim() ? draft.trimEnd() + "\n\n" + text : text;
+    if (combined.length > 100000) { report("В заметках недостаточно места для этого ответа."); return; }
+    setNote(combined); report("Добавлено в заметки.", "info");
+  }, [report]);
+  const latestRemote = useMemo(() => {
+    for (let i = lines.length - 1; i >= 0; i--) if (lines[i].source === "remote") return lines[i];
+  }, [lines]);
+  const readingPosition = useRef<{ id: string; top: number } | null>(null);
+  const switchLayout = () => {
+    const area = transcript.current;
+    if (area && awayFromBottom) {
+      const top = area.getBoundingClientRect().top;
+      const visible = Array.from(area.querySelectorAll<HTMLElement>("[data-line-id]")).find(row => row.getBoundingClientRect().bottom > top);
+      if (visible) readingPosition.current = { id: visible.dataset.lineId!, top: visible.getBoundingClientRect().top - top };
+    }
+    setTimeline(!timeline);
   };
+  useLayoutEffect(() => {
+    const position = readingPosition.current, area = transcript.current;
+    readingPosition.current = null;
+    if (!area || !position) return;
+    const row = area.querySelector<HTMLElement>(`[data-line-id="${CSS.escape(position.id)}"]`);
+    if (row) area.scrollTop += row.getBoundingClientRect().top - area.getBoundingClientRect().top - position.top;
+  }, [timeline, transcript]);
   const summary = phase === "done" ? [...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary") : undefined;
   const postActionBusy = autoSummaryPending || assistantMessages.some(message => message.state === "streaming");
   const source = sources.find(s => s.id === sourceId);
@@ -354,6 +404,8 @@ export function App() {
     status.state === "missing" ? t("Модель не установлена") : t("Распознавание недоступно");
   const noteLabel = noteState === "saving" ? t("Сохраняем…") : noteState === "saved" ? t("Сохранено") :
     noteState === "error" ? t("Не сохранено") : note ? t("Черновик") : "";
+  const noteField = <TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck />;
+  const noteStatus = <span className={"secondary-label note-state " + noteState}>{noteLabel}</span>;
   const exportMeeting = () => void window.callme.export().then(ok => {
     if (ok) report("Расшифровка и заметки сохранены в файл.", "info");
   }).catch(e => report(String(e)));
@@ -439,29 +491,37 @@ export function App() {
       project={workspace.project?.name} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onEdit={() => setResultsOpen(old => old + 1)} onSave={saveResults} />}
-    <main className="workspace" hidden={phase === "done" && reviewOpen}>
+    <main className={timeline ? "workspace timeline" : "workspace"} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
-        <div className="pane-header"><h2>{t("Расшифровка")}</h2><Materials source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} /></div>
+        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials source={source} preview={preview} frameAt={frameAt} phase={phase} epoch={sessionEpoch} project={workspace.project} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
+          {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
+          <Button size="compact" className="layout-switch" variant="quiet" icon={timeline ? "panels" : "timeline"} onClick={switchLayout}>
+            {timeline ? t("Две панели") : t("Лента")}
+          </Button>
+        </div>
         <div className="conversation-history">
+        {timeline && <Button className="skip-feed" size="compact" onClick={event => event.currentTarget.closest("main")?.querySelector<HTMLElement>(".timeline-modes button[aria-pressed=true]")?.focus()}>{t("Перейти к вводу")}</Button>}
         <div className="transcript" ref={transcript} onScroll={onTranscriptScroll}>
           <div ref={transcriptBody}>
-          {lines.length === 0 ? <div className="empty-transcript">
+          {lines.length === 0 && (!timeline || !assistantMessages.length) && <div className="empty-transcript">
             <p>{phase === "live" ? t("Слушаем…") :
               phase === "stopping" ? t("Обрабатываем последние фразы…") :
               phase === "done" ? t("Речь не распознана.") : t("Реплики появятся во время встречи.")}</p>
             {phase === "idle" && <p className="empty-transcript-next">{locale === "en" ? "Choose a meeting window, then start the meeting." : "Выберите окно созвона, затем начните встречу."}</p>}
-          </div> : lines.map(line => <article key={line.id} data-line-id={line.id} tabIndex={-1} className={"utterance " + line.source}>
-            <time className="utterance-time">{time(line.startMs)}</time>
-            <div className="utterance-body"><div className="utterance-meta"><span className="speaker">{line.source === "self" ? t("Вы") : t("Собеседники")}</span>{line.editedAt && <span className="transcript-edited-label" title={t("Исходное распознавание сохранено")}>{t("Исправлено")}</span>}{phase === "done" && <Button size="compact" variant="text" className="transcript-edit-action" aria-label={t("Исправить реплику ") + time(line.startMs)} disabled={postActionBusy || loadingMeeting} onClick={() => setEditingLine(line)}>{t("Исправить")}</Button>}</div><p>{line.text}</p></div>
-          </article>)}
+          </div>}
+          <TranscriptRows lines={lines} messages={timeline ? assistantMessages : undefined} startedAt={startedAt}
+            phase={phase} blocked={phase === "done" && (postActionBusy || loadingMeeting)} onEdit={setEditingLine} time={time}
+            results={results} onSave={saveResults} onOpenResults={openResults} onAddNote={addNote} onError={report} />
           </div>
         </div>
-        {awayFromBottom && lines.length > 0 && <FollowLatest label={t("К последней реплике")} onClick={followLatest} />}
+        {awayFromBottom && (lines.length > 0 || timeline) && <FollowLatest label={timeline ? t("К концу ленты") : t("К последней реплике")} onClick={followLatest} />}
         </div>
-        <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div><TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck /><div className="quick-notes-actions"><span className={"secondary-label note-state " + noteState}>{noteLabel}</span></div></section>
+        {!timeline && <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div>
+          {noteField}<div className="quick-notes-actions">{noteStatus}</div>
+        </section>}
       </section>
 
-      <Assistant status={agent} messages={assistantMessages} hasSession={hasSession} hasTranscript={lines.length > 0} phase={phase} enterToSend={preferences.enterToSend} replyTarget={[...lines].reverse().find(line => line.source === "remote")} sessionEpoch={sessionEpoch} note={note} onPrepared={id => { sessionId.current = id; noteSaved.current = note; setHasSession(true); }} onAddNote={text => { const combined = note.trim() ? note.trimEnd() + "\n\n" + text : text; if (combined.length > 100000) { report("В заметках недостаточно места для этого ответа."); return; } setNote(combined); report("Добавлено в заметки.", "info"); }} onError={report} onOpenResults={() => setResultsOpen(old => old + 1)} />
+      <Assistant status={agent} messages={assistantMessages} timeline={timeline} notes={noteField} noteLabel={noteStatus} phase={phase} enterToSend={preferences.enterToSend} replyTarget={latestRemote} sessionEpoch={sessionEpoch} note={note} onPrepared={id => { sessionId.current = id; noteSaved.current = note; setHasSession(true); }} onAddNote={addNote} onError={report} onOpenResults={openResults} />
     </main>
     <TranscriptEditor line={editingLine} sessionId={sessionId.current} blocked={phase !== "done" || postActionBusy} onClose={() => setEditingLine(null)} onEdited={value => { const next = linesRef.current.map(line => line.id === value.line.id ? value.line : line); linesRef.current = next; setLines(next); setResults(value.results); }} />
     <Results value={results} lines={lines} phase={phase} agent={agent} busy={postActionBusy} hasProject={!!workspace.project} summaryText={[...assistantMessages].reverse().find(message => message.role === "assistant" && message.kind === "summary" && message.state === "done")?.text || ""} generating={assistantMessages.some(message => message.state === "streaming" && message.kind === "summary")} canGenerate={agent.state === "ready" && lines.length > 0} onGenerate={generateResults} onCancel={async () => { const message = [...assistantMessages].reverse().find(item => item.state === "streaming" && item.kind === "summary"); if (message) await window.callme.agentCancel(message.id); }} onSave={saveResults} onJump={id => {

@@ -809,7 +809,7 @@ app.whenReady().then(async () => {
       accepting = true; capturePaused = false;
       compact?.clearError();
       emit("meeting:results", results);
-      return { sessionId: id };
+      return { sessionId: id, startedAt: meeting.startedAt, results };
     } finally { changingMeeting = false; compact?.publish(); }
   });
   ipcMain.handle("meeting:stop", async event => { trusted(event); await stopMeeting(); });

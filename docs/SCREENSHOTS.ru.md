@@ -8,11 +8,15 @@
 
 ## Выбранный синтетический пример на русском
 
-Пять кадров показывают один вымышленный разговор о поиске заявок. При смене темы просмотра они автоматически выбирают парный светлый или тёмный вариант.
+Шесть кадров показывают один вымышленный разговор о поиске заявок. При смене темы просмотра они автоматически выбирают парный светлый или тёмный вариант.
 
-### Основной разговор
+### Лента встречи
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=093305a2fa6b"><img src="screenshots/readme-main-ru-light.png?v=b75aca4cf291" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-ru-dark.png?v=34440e3de5d3"><img src="screenshots/readme-main-ru-light.png?v=28203be1a9db" alt="Синтетическая русская расшифровка и ответ о проверке прав" width="960"></picture>
+
+### Две панели
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-ru-dark.png?v=1dee81b299ba"><img src="screenshots/readme-split-ru-light.png?v=db37c4abfe13" alt="Тот же разговор в двух панелях" width="960"></picture>
 
 ### Контекст проекта
 

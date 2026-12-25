@@ -1,4 +1,6 @@
 const artwork = {
+  panels: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M12 4v16" /></>,
+  timeline: <path d="M4 5h16M4 12h16M4 19h11" />,
   history: <>
     <path d="M21.5 11.5a9.5 9.5 0 0 1-12.8 8.9L3 22l1.5-5a9.5 9.5 0 1 1 17-5.5Z" />
     <path d="M12 6.5v5l3 2" />

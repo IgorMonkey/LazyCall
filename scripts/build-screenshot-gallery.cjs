@@ -43,6 +43,10 @@ const screens = [
   ['callme-idle.png', 'Idle', 'Idle meeting screen'],
   ['callme-live.png', 'Live', 'Live recording'],
   ['assistant-main-done-v8.png', 'Done', 'Saved meeting with transcript, assistant reply, and outcomes'],
+  ['readme-split-en-light.png', 'Split view', 'English light split view'],
+  ['readme-split-en-dark.png', 'Split view', 'English dark split view'],
+  ['readme-split-ru-light.png', 'Split view', 'Russian light split view'],
+  ['readme-split-ru-dark.png', 'Split view', 'Russian dark split view'],
   ['readme-main-en-light.png', 'README main', 'English light synthetic order-search discussion'],
   ['readme-main-en-dark.png', 'README main', 'English dark synthetic order-search discussion'],
   ['readme-main-ru-light.png', 'README main', 'Russian light synthetic order-search discussion'],
@@ -120,6 +124,7 @@ const heroAliases = [
 ];
 const publicScreens = new Set([
   'assistant-main-done-v8.png', 'assistant-live-target-v8.png', 'assistant-results-v7.png',
+  'readme-split-en-light.png', 'readme-split-en-dark.png', 'readme-split-ru-light.png', 'readme-split-ru-dark.png',
   'readme-main-en-light.png', 'readme-main-en-dark.png', 'readme-main-ru-light.png', 'readme-main-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',
   'readme-results-en-light.png', 'readme-results-en-dark.png', 'readme-results-ru-light.png', 'readme-results-ru-dark.png',

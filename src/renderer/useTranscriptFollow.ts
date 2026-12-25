@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 const BOTTOM_MARGIN = 24;
 
-export function useTranscriptFollow(content: unknown) {
+export function useTranscriptFollow(content: unknown, active = true) {
   const viewport = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -38,13 +38,13 @@ export function useTranscriptFollow(content: unknown) {
   useLayoutEffect(() => {
     // Smooth scrolling emits intermediate scroll events away from the bottom.
     // Pin synchronously so those events cannot turn following off on new speech.
-    if (following.current) pin();
-  }, [content, pin]);
+    if (active && following.current) pin();
+  }, [content, pin, active]);
 
   useLayoutEffect(() => {
     const area = viewport.current;
     const contents = body.current;
-    if (!area || !contents) return;
+    if (!active || !area || !contents) return;
     const observer = new ResizeObserver(() => {
       if (following.current) pin();
       else onScroll();
@@ -52,7 +52,7 @@ export function useTranscriptFollow(content: unknown) {
     observer.observe(area);
     observer.observe(contents);
     return () => observer.disconnect();
-  }, [pin, onScroll]);
+  }, [pin, onScroll, active]);
 
   const jumpTo = useCallback((lineId: string) => {
     const area = viewport.current;

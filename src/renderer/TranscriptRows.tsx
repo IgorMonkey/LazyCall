@@ -1,0 +1,84 @@
+import { memo, useMemo, type ComponentProps, type ReactNode } from "react";
+import type { AssistantMessage, TranscriptLine } from "../shared";
+import { useI18n } from "./i18n";
+import { LineMark } from "./LineMark";
+import { Reply } from "./Reply";
+import { Button } from "./ui";
+
+type Props = Omit<ComponentProps<typeof LineMark>, "line"> & {
+  lines: TranscriptLine[];
+  messages?: AssistantMessage[];
+  startedAt: string;
+  phase: string;
+  blocked: boolean;
+  onEdit: (line: TranscriptLine) => void;
+  onAddNote: (text: string) => void;
+  time: (ms: number) => string;
+};
+
+const Utterance = memo(function Utterance({ line, phase, blocked, onEdit, time, marking, ...mark }: Omit<Props, "lines" | "messages" | "startedAt" | "onAddNote"> & {
+  line: TranscriptLine;
+  marking: boolean;
+}) {
+  const { t } = useI18n();
+  const stamp = time(line.startMs);
+  return <article data-line-id={line.id} tabIndex={-1} className={"utterance " + line.source}>
+    <time className="utterance-time">{stamp}</time>
+    <div className="utterance-body">
+      <div className="utterance-meta">
+        <span className="speaker">{line.source === "self" ? t("Вы") : t("Собеседники")}</span>
+        {line.editedAt && <span className="transcript-edited-label" title={t("Исходное распознавание сохранено")}>{t("Исправлено")}</span>}
+        {marking && <LineMark line={line} {...mark} />}
+        {phase === "done" && <Button size="compact" variant="text" className="transcript-edit-action" aria-label={t("Исправить реплику ") + stamp} disabled={blocked} onClick={() => onEdit(line)}>{t("Исправить")}</Button>}
+      </div>
+      <p>{line.text}</p>
+    </div>
+  </article>;
+});
+
+// Manual exchanges have a wall-clock timestamp, not an evidence link.
+function precedingLine(lines: TranscriptLine[], elapsed: number) {
+  let lo = 0, hi = lines.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (lines[mid].startMs <= elapsed) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+export const TranscriptRows = memo(function TranscriptRows({ lines, messages, startedAt, phase, blocked, onEdit, time,
+  results, onSave, onError, onOpenResults, onAddNote }: Props) {
+  const marking = !!messages && (phase === "live" || phase === "paused");
+  // Keep the transcript elements stable while assistant tokens arrive.
+  const rows = useMemo(() => lines.map(line => <Utterance key={line.id} line={line} time={time}
+    phase={phase} blocked={blocked} onEdit={onEdit} marking={marking}
+    results={results} onSave={onSave} onError={onError} onOpenResults={onOpenResults} />),
+    [lines, phase, blocked, onEdit, time, marking, results, onSave, onError, onOpenResults]);
+  const timeline = !!messages;
+  const positions = useMemo(() => timeline ? new Map(lines.map((line, i) => [line.id, i])) : null, [lines, timeline]);
+  if (!messages?.length || !positions) return rows;
+
+  const start = Date.parse(startedAt);
+  const groups = new Map<number, ReactNode[]>();
+  messages.forEach((message, i) => {
+    const previous = messages[i - 1];
+    // The generated instruction arrives before its reply in a separate event.
+    if (message.role === "user" && message.origin === "reply") return;
+    const target = message.replyToLineId ? positions.get(message.replyToLineId) : undefined;
+    const created = message.role === "assistant" && previous?.role === "user" ? previous.createdAt : message.createdAt;
+    const index = target ?? (message.replyToLineId || message.kind === "summary" || !Number.isFinite(start)
+      ? lines.length : precedingLine(lines, created - start));
+    const group = groups.get(index) ?? [];
+    group.push(<Reply key={"reply-" + message.id} inline message={message} onError={onError} onAddNote={onAddNote}
+      corrected={target !== undefined && !!message.replyToLine && message.replyToLine.text !== lines[target].text} />);
+    groups.set(index, group);
+  });
+  const feed: ReactNode[] = [...(groups.get(-1) ?? [])];
+  rows.forEach((row, i) => {
+    feed.push(row);
+    const replies = groups.get(i);
+    if (replies) feed.push(...replies);
+  });
+  return feed.concat(groups.get(lines.length) ?? []);
+});

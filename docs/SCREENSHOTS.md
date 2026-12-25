@@ -8,11 +8,15 @@ The [layout guidelines](UI_GUIDELINES.md) describe the shared pane grid, dialog 
 
 ## Selected synthetic English demo
 
-These five captures describe one fictional order-search discussion. They switch between the paired light and dark captures with the reader’s theme preference.
+These six captures describe one fictional order-search discussion. They switch between the paired light and dark captures with the reader’s theme preference.
 
-### Main conversation
+### Meeting timeline
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=cd2322c8d88f"><img src="screenshots/readme-main-en-light.png?v=5e0b02bab1f9" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=b2bfee782378"><img src="screenshots/readme-main-en-light.png?v=eec00c938bd0" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+
+### Split view
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=39e78b152fc9"><img src="screenshots/readme-split-en-light.png?v=ccb931b9079c" alt="The same conversation in two panes" width="960"></picture>
 
 ### Project context
 
