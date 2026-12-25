@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppSettings } from "../shared";
 import { semanticCatalog } from "./i18n-catalog";
 
@@ -84,6 +84,20 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     "Не удалось проверить микрофоны. Проверьте подключение устройства и повторите попытку.": "Could not check microphones. Check the device connection and try again.",
     "Проверка микрофона заняла слишком много времени. Попробуйте ещё раз.": "Checking the microphone took too long. Please try again.",
     ...semanticCatalog.en,
+    "Читает файлы проекта: {count}…": "Reading project files ({count})…",
+    "Читает файлы проекта…": "Reading project files…",
+    "Изучает проект…": "Reviewing the project…",
+    "Разбирает вопрос…": "Analyzing the question…",
+    "Составляет итоги…": "Summarizing the meeting…",
+    "Готовит ответ…": "Preparing a reply…",
+    "Не удалось получить состояние LazyCall.": "Could not load the meeting status.",
+    "Не удалось запросить подсказку.": "Could not request a suggestion.",
+    "Не удалось остановить ответ.": "Could not stop the reply.",
+    "Codex не подключён": "Codex disconnected",
+    "Codex подключён": "Codex connected",
+    "Подключаем Codex…": "Connecting to Codex…",
+    "Войдите в Codex": "Sign in to Codex",
+    "Завершите вход в браузере": "Finish signing in through your browser",
     "Папка и документы сохраняются для следующих встреч проекта.": "Folder and documents are kept for future meetings in this project.",
     "Сохраняются для следующих встреч без проекта.": "Kept for future meetings without a project.",
     "К выбору окна": "Choose meeting window", "Окно выбирается перед началом новой встречи.": "The meeting window is chosen before a new meeting starts.", "Кадр появится после начала встречи.": "A preview will appear when the meeting starts.",
@@ -134,6 +148,7 @@ function interpolate(value: string, vars?: Record<string, string | number>) { re
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useState<LocalePreference>("system");
   const locale = resolveLocale(preference);
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const value = useMemo<I18nValue>(() => ({ locale, preference, setPreference, t: (key, vars) => interpolate(translationCatalog[locale][key] || translationCatalog.ru[key] || key, vars) }), [locale, preference]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

@@ -34,6 +34,16 @@ function whisperStatusLabel(status: WhisperStatus, t: (key: string) => string) {
 }
 
 export function App() {
+  const headerActions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handleHints = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Tab") {
+        headerActions.current?.toggleAttribute("data-hints-dismissed", event.key === "Escape");
+      }
+    };
+    document.addEventListener("keydown", handleHints, true);
+    return () => document.removeEventListener("keydown", handleHints, true);
+  }, []);
   const [onboardingRequest, setOnboardingRequest] = useState(0);
   const { locale, setPreference: setLocalePreference, t } = useI18n();
   const [sources, setSources] = useState<WindowSource[]>([]);
@@ -361,8 +371,8 @@ export function App() {
         <BrandMark />
         <h1 aria-label="LazyCall"><BrandWordmark /></h1>
       </div>
-      {headerStatus && <div className={"meeting-heading" + (phase === "live" ? " is-recording" : "")} title={headerStatus} role="status">{headerStatus}</div>}
-      <div className="header-actions">
+      {headerStatus && <div className="meeting-heading" title={headerStatus} role="status">{headerStatus}</div>}
+      <div className="header-actions" ref={headerActions} onPointerOver={event => event.currentTarget.removeAttribute("data-hints-dismissed")}>
         <Projects workspace={workspace} disabled={disabled || assistantMessages.some(message => message.state === "streaming")} onSelected={selectProject} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
         <Meetings disabled={disabled} onOpen={openHistory} projectId={workspace.project?.id} />
         <Settings busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
@@ -399,7 +409,10 @@ export function App() {
       <div className="start-control">
         <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={t("Длительность встречи: {time}", { time: time(elapsed) })}><span className="status-dot" /><span>{time(elapsed)}</span></div>
         {phase === "live" || phase === "paused" ?
-          <Button variant="stop" icon="stop" disabled={pauseChanging} onClick={() => void stop()}>{t("Завершить")}</Button> :
+          <>
+            <Button className="toggle-pause" icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging} onClick={() => void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
+            <Button className="finish-meeting" icon="stop" disabled={pauseChanging} onClick={() => void stop()}>{t("Завершить")}</Button>
+          </> :
           <Button variant="primary" icon="play" loading={phase === "starting" || phase === "stopping"} disabled={disabled || microphoneChecking || status.state !== "ready" || !sourceId} onClick={() => void start()}
             title={status.state !== "ready" ? readyLabel : !sourceId ? t("Выберите окно созвона") : t("Включить микрофон, системный звук и захват выбранного окна")}>
             {phase === "starting" ? t("Подключаем…") : phase === "stopping" ? t("Завершаем…") : hasSession ? t("Новая встреча") : t("Начать встречу")}
@@ -413,7 +426,6 @@ export function App() {
       {(phase === "live" || phase === "paused") && <div className="capture-controls">
         {!!status.pending && <span className={"capture-progress " + (status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? "is-delayed" : "")} role="status">{status.oldestQueuedAt && Date.now() - status.oldestQueuedAt > 12000 ? t("Распознавание отстаёт") : t("Распознаём речь")}{status.pending > 1 ? ` (${status.pending})` : ""}</span>}
         {phase === "paused" && <span className="capture-progress" role="status">{t("Звук и кадры не поступают")}</span>}
-        <Button size="compact" variant="quiet" icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging} onClick={() => void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
       </div>}
     </div></>}
 

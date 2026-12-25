@@ -22,6 +22,7 @@ const until = async (check, message, timeout = 30000) => {
   });
   try {
     const page = await instance.firstWindow();
+    await require("./prepare-ui-fixture.cjs")(page);
     await page.getByRole("heading", { name: "LazyCall", exact: true }).waitFor();
     await page.locator('[data-testid="stt-status"][data-state="ready"]').waitFor({ timeout: 150000 });
     await page.evaluate(() => {
@@ -97,7 +98,7 @@ const until = async (check, message, timeout = 30000) => {
     await page.getByText("Запись на паузе", { exact: true }).waitFor({ timeout: 15000 });
     const secondPause = await instance.evaluate(() => ({ ...global.__captureCounts }));
     await page.getByRole("button", { name: "Завершить", exact: true }).click();
-    await page.getByText("Встреча завершена", { exact: true }).waitFor({ timeout: 25000 });
+    await page.getByText("Встреча сохранена", { exact: true }).waitFor({ timeout: 25000 });
     assert.deepEqual(await instance.evaluate(() => ({ ...global.__captureCounts })), secondPause, "Stopping a paused capture must not reopen audio or frames");
     const events = (await readFile(eventsFile, "utf8")).trim().split("\n").map(JSON.parse);
     const types = events.map(event => event.type);

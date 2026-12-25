@@ -33,6 +33,27 @@ to checking a source next to a follow-up.
 - Related controls stay together. Use 8px within a small group, 16px between
   related groups and 24px for regular dialog content insets. Compact layouts use
   smaller insets without changing the reading order.
+- Use the bundled Manrope for reading and actions. Reserve Caveat for the
+  project selector in the header. Truncate long names visually and preserve
+  the full accessible name. Check Cyrillic and Latin at the same widths.
+- Use `Icon` from the shared controls. Draw on the 24 × 24 grid and inherit
+  the control color. Keep functional icons upright with rounded corners.
+  [Center them next to the label](https://www.carbondesignsystem.com/building-blocks/foundations/icons/guidelines).
+  Give icon-only buttons a localized name. In the header,
+  show the same label on hover and keyboard focus without moving the layout.
+- Keep Pause, Resume and Finish next to the timer, as in the
+  [Zoom recording controls](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0076922).
+  Switching between Pause and Resume keeps the same width. Only the stop icon
+  uses the warning color because Finish saves the meeting.
+- While recording, emphasize Suggest an answer until the user types a question.
+  Then emphasize Send and keep the suggestion available as a secondary action.
+  Keep cancellation neutral in both windows.
+- Use [motion](https://fluent2.microsoft.design/motion/) to signal a change.
+  Pulse the timer once on start or resume. Show the assistant's current step
+  once per window, with two quiet pulses on entry. Keep the text visible
+  after the pulses stop. Fade in saved status and results without moving text.
+  [Reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions)
+  keeps these transitions static. Never animate every transcript line or token.
 - The main panes share grid rows for their headings, histories, field labels,
   text areas and actions. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.

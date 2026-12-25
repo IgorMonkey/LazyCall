@@ -133,7 +133,7 @@ const publicScreens = new Set([
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 async function copy(source, target) { await fs.mkdir(path.dirname(target), { recursive: true }); await fs.copyFile(source, target); }
 
-async function clearGallery(target) {
+async function validateGallery(target) {
   const canonicalRoot = await fs.realpath(root);
   const expected = path.join(canonicalRoot, path.relative(root, target));
   if (path.relative(canonicalRoot, expected).startsWith('..') || expected === canonicalRoot) throw new Error('Gallery output must stay in the workspace');
@@ -145,7 +145,6 @@ async function clearGallery(target) {
       break;
     } catch (error) { if (error.code !== 'ENOENT') throw error; ancestor = path.dirname(ancestor); }
   }
-  await fs.rm(target, { recursive: true, force: true });
 }
 
 async function refreshScreenshotReferences() {
@@ -175,10 +174,10 @@ async function refreshScreenshotReferences() {
     console.log(`fixture capture: ${script} ${args.join(' ')}`);
     execFileSync(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd: root, stdio: 'inherit', env: { ...process.env, CALLME_UI_DIST: process.env.CALLME_UI_DIST || path.join(root, 'dist') } });
   }
-  if (!showcaseOnly) {
-    await clearGallery(docsOutput);
-    await clearGallery(reviewOutput);
-  }
+  // Refresh only files owned by this manifest. Preserve other captures.
+  await validateGallery(docsOutput);
+  await validateGallery(reviewOutput);
+  await validateGallery(path.join(reviewOutput, 'screens'));
   await fs.mkdir(docsOutput, { recursive: true });
   await fs.mkdir(path.join(reviewOutput, 'screens'), { recursive: true });
   let manifest = [];

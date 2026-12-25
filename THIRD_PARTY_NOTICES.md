@@ -8,7 +8,8 @@ third-party components, fonts, models, provider clients or their services.
 | React, React DOM, scheduler | MIT | Included with the app; license texts retained by packaging |
 | electron-updater | MIT | Included with its dependency license texts |
 | Electron | MIT plus Chromium third-party notices | `LICENSE.electron.txt`, `LICENSES.chromium.html` in the application directory |
-| Scada font | SIL Open Font License 1.1 | `licenses/Scada-OFL.txt` |
+| Caveat variable font | SIL Open Font License 1.1 | `licenses/Caveat-OFL.txt` |
+| Manrope variable font | SIL Open Font License 1.1 | `licenses/Manrope-OFL.txt` |
 | whisper.cpp | MIT | Runtime license bundled with the speech engine |
 | Whisper model | MIT, OpenAI | Model license bundled with speech resources |
 | NVIDIA cuBLAS/CUDA runtime | NVIDIA CUDA EULA and redistribution conditions | Native GPU components retain vendor terms; not covered by LazyCall MIT |

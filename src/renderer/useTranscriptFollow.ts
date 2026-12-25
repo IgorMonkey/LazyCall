@@ -6,11 +6,15 @@ export function useTranscriptFollow(content: unknown) {
   const viewport = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const pinnedTop = useRef<number | null>(null);
   const [awayFromBottom, setAwayFromBottom] = useState(false);
 
   const pin = useCallback(() => {
     const area = viewport.current;
-    if (area) area.scrollTo({ top: area.scrollHeight, behavior: "instant" });
+    if (area) {
+      area.scrollTo({ top: area.scrollHeight, behavior: "instant" });
+      pinnedTop.current = area.scrollTop;
+    }
     setAwayFromBottom(false);
   }, []);
 
@@ -22,7 +26,11 @@ export function useTranscriptFollow(content: unknown) {
   const onScroll = useCallback(() => {
     const area = viewport.current;
     if (!area) return;
+    // A scroll event from pin() can arrive after text reflows but before ResizeObserver.
+    // The reader has not moved if the viewport is still at the pinned position.
+    if (following.current && area.scrollTop === pinnedTop.current) return;
     const away = area.scrollHeight - area.scrollTop - area.clientHeight > BOTTOM_MARGIN;
+    pinnedTop.current = away ? null : area.scrollTop;
     following.current = !away;
     setAwayFromBottom(away);
   }, []);

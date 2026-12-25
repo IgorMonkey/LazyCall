@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { CompactSnapshot, TranscriptLine } from "../shared";
 import { MessageText } from "./MessageText";
 import { Button, FollowLatest } from "./ui";
@@ -21,7 +21,7 @@ function Quote({ line, title }: { line: TranscriptLine; title: string }) {
 
 function EmptyState({ value }: { value: CompactSnapshot }) {
   const { t } = useI18n();
-  if (value.error) return <p className="compact-state compact-state-error" role="alert">{value.error}</p>;
+  if (value.error) return <p className="compact-state compact-state-error" role="alert">{t(value.error)}</p>;
   if (value.phase === "idle") return <p className="compact-state">{t("Start recording in the main window — suggestions will appear here.")}</p>;
   if (value.phase === "paused") return <p className="compact-state">{t("Recording is paused. Resume it to request a suggestion.")}</p>;
   if (value.phase === "done") return <p className="compact-state">{t("Recording is finished. Open LazyCall to view results and continue.")}</p>;
@@ -49,7 +49,6 @@ export function Compact() {
   const state = snapshot;
   const actionEnabled = !!state && state.phase === "live" && state.agent.state === "ready" && !!state.target && !state.busy && !requesting;
   const canCancel = !!state?.busy && state.answer?.state === "streaming";
-  const status = useMemo(() => state ? `${state.agent.label}${state.busy ? ". Готовим ответ…" : ""}` : "Подключаем окно…", [state]);
   const ask = async () => {
     if (!actionEnabled) return;
     setRequesting(true); setRequestError("");
@@ -83,22 +82,22 @@ export function Compact() {
     </header>
     <div ref={follow.viewport} className="compact-content" onScroll={follow.onScroll}>
       <div ref={follow.body} className="compact-content-body">
-        <p className="compact-agent" role="status">{status}</p>
+        {state && <p className="compact-agent" role="status">{t(state.agent.label)}</p>}
         {!state ? <p className="compact-state">{t("Connecting meeting state…")}</p> : <>
         {state.target && <Quote line={state.target} title={t("lastMessage")} />}
         {state.answer && <section className="compact-answer" aria-live={state.answer.state === "streaming" ? "polite" : undefined}>
-          <div className="compact-answer-heading"><p className="compact-eyebrow">{state.answerTarget ? t("Answer at {time}", { time: timestamp(state.answerTarget.startMs) }) : t("assistantAnswer")}</p>{state.answer.state === "streaming" && <span role="status">{assistantActivity(state.answer)}</span>}</div>
+          <div className="compact-answer-heading"><p className="compact-eyebrow">{state.answerTarget ? t("Answer at {time}", { time: timestamp(state.answerTarget.startMs) }) : t("assistantAnswer")}</p>{state.answer.state === "streaming" && <span className="activity-label" role="status">{assistantActivity(state.answer, t)}</span>}</div>
           {state.answerTarget && state.answerTarget.id !== state.target?.id && <Quote line={state.answerTarget} title={t("replyForThis")} />}
-          {state.answer.text ? <MessageText text={state.answer.text} openLink={url => api().openLink(url)} /> : <p>{assistantActivity(state.answer)}</p>}
+          {state.answer.text ? <MessageText text={state.answer.text} openLink={url => api().openLink(url)} /> : state.answer.state === "streaming" ? null : <p>{t("Ответ без текста.")}</p>}
           {state.answer.state === "done" && state.answer.text && <Button size="compact" variant="quiet" onClick={() => void api().copyAnswer().catch(() => setRequestError(t("Could not copy the answer.")))}>{t("copy")}</Button>}
         </section>}
         {!state.target || state.phase !== "live" || state.agent.state !== "ready" || !!state.error ? <EmptyState value={state} /> : null}
-        {requestError && <p className="compact-state compact-state-error" role="alert">{requestError}</p>}
+        {requestError && <p className="compact-state compact-state-error" role="alert">{t(requestError)}</p>}
         </>}
       </div>
     </div>
     <div className="compact-actions">
-      {canCancel ? <Button size="compact" variant="stop" onClick={() => void cancel()}>{t("stop")}</Button> : <Button size="compact" variant="primary" disabled={!actionEnabled} loading={requesting || !!state?.busy} onClick={() => void ask()}>{state?.busy ? t("Assistant is busy") : t("suggestAnswer")}</Button>}
+      {canCancel ? <Button size="compact" icon="stop" onClick={() => void cancel()}>{t("stop")}</Button> : <Button size="compact" variant="primary" disabled={!actionEnabled} loading={requesting || !!state?.busy} onClick={() => void ask()}>{state?.busy ? t("Assistant is busy") : t("suggestAnswer")}</Button>}
     </div>
     {state && <footer className="compact-shortcuts">{state.shortcuts.toggleRegistered ? t("{key} — show or hide", { key: state.shortcuts.toggle }) : t("{key} — unavailable or occupied", { key: state.shortcuts.toggle })}; {state.shortcuts.replyRegistered ? t("{key} — suggest answer", { key: state.shortcuts.reply }) : t("{key} — unavailable or occupied", { key: state.shortcuts.reply })}. {t("Escape — hide window.")}</footer>}
   </main>;
