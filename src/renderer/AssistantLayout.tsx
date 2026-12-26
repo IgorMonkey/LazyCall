@@ -41,7 +41,7 @@ export function AssistantLayout({ value, onChange, settings, disabled }: {
   const names = { timeline: t("Ответы в ленте"), side: t("Ответ сбоку"), split: t("Две панели") };
   const icons = { timeline: "timeline", side: "sidebar", split: "panels" } as const;
   const current = label + " — " + names[value];
-  if (!settings) return <Select className="layout-switch" icon={icons[value]} value={value}
+  if (!settings) return <Select iconOnly className="layout-switch" icon={icons[value]} value={value}
     title={current} aria-label={current}
     onChange={event => onChange(event.target.value as Layout)}>
     {layouts.map(id => <option key={id} value={id}>{names[id]}</option>)}

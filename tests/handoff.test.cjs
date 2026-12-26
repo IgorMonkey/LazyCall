@@ -44,17 +44,19 @@ test('Codex draft URL carries owned bundle path, with complete recording data in
   assert.deepEqual(await readdir(path.dirname(directory)), previous, 'A failed launch must not leave new meeting copies behind');
 });
 
-test('task screenshots stay paired with their timestamps in local and Codex folders', async t => {
+test('task attachments stay paired with timestamps and screen clips never enter Codex folders', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'lazycall-task-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const task = '# Review access\n\nPRIVATE_BODY';
   const later = { atMs: 4_440_000, bytes: Buffer.from([255, 216, 255, 128, 255, 217]) };
   const earlier = { atMs: 12_000, bytes: Buffer.from([255, 216, 255, 0, 255, 217]) };
-  const local = await saveTaskBundle(root, task, 'en', [later, earlier]);
+  const clip = { atMs: 16_000, clipMs: 2_500, bytes: Buffer.from('local-clip') };
+  const local = await saveTaskBundle(root, task, 'en', [later, earlier, clip]);
   assert.equal(path.dirname(local), root);
   const markdown = await readFile(path.join(local, 'task.md'), 'utf8');
   assert.ok(markdown.startsWith(task));
-  assert.match(markdown, /00:12\]\(frame-01\.jpg\)[\s\S]*74:00\]\(frame-02\.jpg\)/);
+  assert.match(markdown, /00:12\]\(frame-01\.jpg\).*00:16–00:18.*\]\(clip-01\.webm\).*74:00\]\(frame-02\.jpg\)/s);
+  assert.deepEqual(await readFile(path.join(local, 'clip-01.webm')), clip.bytes);
   assert.deepEqual(await readFile(path.join(local, 'frame-01.jpg')), earlier.bytes);
   assert.deepEqual(await readFile(path.join(local, 'frame-02.jpg')), later.bytes);
 
@@ -65,6 +67,7 @@ test('task screenshots stay paired with their timestamps in local and Codex fold
   assert.match(url.searchParams.get('prompt'), /frame-01\.jpg/);
   assert.deepEqual((await readdir(draft)).sort(), ['frame-01.jpg', 'task.md']);
   assert.deepEqual(await readFile(path.join(draft, 'frame-01.jpg')), later.bytes);
+  await assert.rejects(() => openCodexTask(root, task, 'en', assert.fail, [later, clip]), /Клипы/);
   await assert.rejects(() => openCodexTask(root, task, 'en', async () => { throw Error('launch failed'); }, [earlier]), /launch failed/);
   assert.deepEqual(await readdir(path.dirname(draft)), [path.basename(draft)]);
 });

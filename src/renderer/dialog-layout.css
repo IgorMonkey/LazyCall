@@ -19,3 +19,26 @@
   .meetings-dialog .meetings-list,
   .transcript-edit-body { padding: 16px; }
 }
+
+/* These narrow edges sit over the scroll padding, never over the actions. */
+@supports (backdrop-filter: blur(1px)) {
+  @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    dialog :is(.settings-heading, .history-tools, .settings-actions) { position: relative; z-index: 1; }
+    :is(.materials-body, .results-body, .settings-body, .meetings-list, .projects-body, .transcript-edit-body) {
+      scroll-padding-block: 18px;
+    }
+    :is(.materials-dialog, .results-dialog, .transcript-edit-dialog, .projects-dialog.is-form) > .settings-heading::after,
+    .overview-search::after, .history-tools::after,
+    :is(.materials-dialog, .results-dialog, .transcript-edit-dialog, .projects-dialog.is-form, .settings-form) > .settings-actions::before,
+    .review-next::before, .review-transfer::before {
+      content: ""; position: absolute; pointer-events: none; inset: -18px 0 100%;
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      backdrop-filter: blur(5px);
+      mask-image: linear-gradient(transparent, black);
+    }
+    :is(.materials-dialog, .results-dialog, .transcript-edit-dialog, .projects-dialog.is-form) > .settings-heading::after,
+    .overview-search::after, .history-tools::after {
+      inset: 100% 0 -14px; mask-image: linear-gradient(black, transparent);
+    }
+  }
+}

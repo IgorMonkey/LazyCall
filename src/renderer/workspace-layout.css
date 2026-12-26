@@ -1,8 +1,8 @@
 /* Both panes share content and composer tracks; text and controls set their size. */
 .workspace {
   --workspace-inset: 24px;
-  --workspace-field-height: 68px;
-  grid-template-rows: auto minmax(0, 1fr) auto minmax(var(--workspace-field-height), auto) auto;
+  --workspace-field-height: 64px;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 .workspace > .conversation,
 .workspace > .assistant-pane {
@@ -69,49 +69,46 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: subgrid;
-  row-gap: 8px;
-  padding: 16px var(--workspace-inset);
-  margin: 0;
+  row-gap: 0;
+  margin: 12px var(--workspace-inset) 16px;
   min-width: 0;
 }
-.workspace .quick-notes-heading,
-.workspace .composer-label {
-  grid-row: 1;
-  margin: 0;
-  align-self: start;
-}
-.workspace .quick-notes-heading h2,
-.workspace .composer-label {
-  color: var(--secondary);
-  font-size: 14px;
-  line-height: 20px;
+.composer-kind {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--control-padding);
+  border-radius: var(--control-radius);
   font-weight: var(--weight-medium);
+  line-height: 20px;
+  cursor: text;
 }
-.workspace .quick-notes > .ui-textarea,
-.workspace .assistant-composer > .ui-textarea {
-  grid-row: 2;
-  min-height: var(--workspace-field-height);
-  height: 100%;
-  max-height: 160px;
-  margin: 0;
+.composer-surface:has(.ui-textarea:disabled) .composer-kind {
+  background: transparent;
+  color: var(--secondary);
+  cursor: default;
+}
+.workspace:not(.timeline) .composer-surface > .ui-textarea {
+  grid-row: 1;
+  height: var(--workspace-field-height);
 }
 .workspace .quick-notes-actions,
 .workspace .composer-actions {
-  grid-row: 3;
+  grid-row: 2;
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 36px;
-  margin: 0;
 }
+.workspace .quick-notes-actions .note-state { margin-left: auto; padding-right: 6px; }
+.workspace .composer-actions > .button:last-child { margin-left: auto; }
+.workspace .composer-actions .search-web { min-width: 0; padding-inline: 8px; white-space: normal; line-height: 17px; }
 .workspace .composer-status { margin: 0; padding: 0 var(--workspace-inset) 12px; }
 @media (max-width: 1080px) {
   .workspace { --workspace-inset: 16px; }
-  .workspace .quick-notes,
-  .workspace .assistant-composer { padding-block: 12px; }
 }
 @media (max-height: 650px) {
-  .workspace { --workspace-field-height: 56px; }
+  .workspace { --workspace-field-height: 60px; }
   .workspace .pane-header { min-height: 48px; }
   .workspace .quick-notes,
-  .workspace .assistant-composer { padding-block: 12px; }
+  .workspace .assistant-composer { margin-block: 8px 12px; }
 }

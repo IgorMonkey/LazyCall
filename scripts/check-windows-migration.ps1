@@ -16,9 +16,10 @@ $uninstall = "Microsoft\Windows\CurrentVersion\Uninstall\$guid"
 $work = Join-Path $env:RUNNER_TEMP 'lazycall-migration'
 $install = Join-Path $work 'installed'
 $profilePath = Join-Path $env:APPDATA 'CallMe'
-$oldCache = Join-Path $env:LOCALAPPDATA 'lazycall-updater'
-$cache = Join-Path $env:LOCALAPPDATA 'callme-updater'
-foreach ($path in @($work, $profilePath, "$env:APPDATA\LazyCall", $oldCache, $cache,
+# The two published NSIS packages store different files under different names.
+$webCache = Join-Path $env:LOCALAPPDATA 'lazycall-updater'
+$fullCache = Join-Path $env:LOCALAPPDATA 'callme-updater'
+foreach ($path in @($work, $profilePath, "$env:APPDATA\LazyCall", $webCache, $fullCache,
     "$env:LOCALAPPDATA\Programs\LazyCall", "$env:ProgramFiles\LazyCall",
     "HKCU:\Software\$guid", "HKCU:\Software\$uninstall", "HKLM:\Software\$guid",
     "HKLM:\Software\$uninstall", "HKLM:\Software\WOW6432Node\$guid", "HKLM:\Software\WOW6432Node\$uninstall")) {
@@ -26,10 +27,16 @@ foreach ($path in @($work, $profilePath, "$env:APPDATA\LazyCall", $oldCache, $ca
 }
 if (Get-Process -Name LazyCall -ErrorAction SilentlyContinue) { throw 'LazyCall is already running.' }
 $null = New-Item -ItemType Directory -Path $work
-$candidate = (Get-Item -LiteralPath (Join-Path $Assets 'LazyCall-Setup-0.6.0.exe')).FullName
+$baselineVersion = '0.6.0'
+$candidateVersion = (Get-Content -Raw -LiteralPath "$PSScriptRoot\..\package.json" | ConvertFrom-Json).version
+if ([version]($candidateVersion.Split('-')[0]) -le [version]$baselineVersion) {
+    throw "Candidate $candidateVersion must be newer than the published baseline $baselineVersion."
+}
+$candidateName = "LazyCall-Setup-$candidateVersion.exe"
+$candidate = (Get-Item -LiteralPath (Join-Path $Assets $candidateName)).FullName
 $candidateHash = (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash
 $sums = Get-Content -LiteralPath (Join-Path $Assets 'SHA256SUMS.txt')
-if ($sums -notcontains "$candidateHash  LazyCall-Setup-0.6.0.exe") {
+if ($sums -notcontains "$candidateHash  $candidateName") {
     throw 'The downloaded full installer does not match the build checksums.'
 }
 
@@ -59,7 +66,14 @@ function Test-Installation([string]$Version, [string]$Stage) {
     $location = Get-ItemPropertyValue -LiteralPath "HKCU:\Software\$guid" -Name InstallLocation
     $versionInRegistry = Get-ItemPropertyValue -LiteralPath "HKCU:\Software\$uninstall" -Name DisplayVersion
     if ($location -ne $install -or $versionInRegistry -ne $Version) { throw "Unexpected per-user installation at $location, $versionInRegistry" }
-    if ($Version -eq '0.6.0') { Assert-Digest "$cache\installer.exe" $candidateHash }
+    if ($Version -eq $candidateVersion) {
+        Assert-Digest "$fullCache\installer.exe" $candidateHash
+    } elseif ($InstallerKind -eq 'web') {
+        # No adjacent archive was supplied. Verify the payload the bootstrap downloaded.
+        Assert-Digest "$webCache\package.7z" 'a0fa1f0146dc8cd2f2cddbeea27b0be63e7821e4f48b30e19b285315257ae2b5'
+    } else {
+        Assert-Digest "$fullCache\installer.exe" $baselineHash
+    }
     Assert-Digest "$install\resources\whisper\ggml-large-v3-turbo-q5_0.bin" '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2'
     node "$PSScriptRoot\fixtures\migration-profile.cjs" $Version $Stage
     if ($LASTEXITCODE -ne 0) { throw "Installed profile check failed during $Stage" }
@@ -73,31 +87,25 @@ if ($vc.Installed -ne 1 -or [version]$vc.Version.TrimStart('v') -lt [version]'14
     Invoke-Setup "$work\vc_redist.x64.exe" '/install /quiet /norestart'
 }
 
-$release = 'https://github.com/IgorMonkey/LazyCall/releases/download/v0.5.0'
+$release = "https://github.com/IgorMonkey/LazyCall/releases/download/v$baselineVersion"
 if ($InstallerKind -eq 'web') {
-    $name = 'LazyCall-Web-Setup-0.5.0.exe'
-    $hash = 'd92437763fa42d4ecd0a834f389ab7f7e5130e6d295bbdf0ffa6be58f19189ce'
+    $name = "LazyCall-Web-Setup-$baselineVersion.exe"
+    $baselineHash = '578f70216856bfdf2200e86768ad9e031e5894f7525cf7447861b505dd29d28e'
 } else {
-    $name = 'LazyCall-Setup-0.5.0.exe'
-    $hash = 'f912e2c2e70266e630bd422776c6338f7509c9bf9b207a16f8c309f6135cf1cd'
+    $name = "LazyCall-Setup-$baselineVersion.exe"
+    $baselineHash = '8da0a884e925d747efb4fe7ca72b2b96730b9378cce5dec3adfbfe96c90fb109'
 }
-Get-PinnedDownload "$release/$name" "$work\$name" $hash
+Get-PinnedDownload "$release/$name" "$work\$name" $baselineHash
 Invoke-Setup "$work\$name" "/currentuser /S /D=$install"
-if ($InstallerKind -eq 'web') {
-    # No adjacent archive was supplied. Check the payload the old web installer fetched.
-    Assert-Digest "$oldCache\package.7z" '67a2f9111731144cd5f91365468babf546eed5f79d72a7ac8b245162d3961a65'
-} else {
-    Assert-Digest "$oldCache\installer.exe" $hash
-}
-Test-Installation '0.5.0' 'seed'
+Test-Installation $baselineVersion 'seed'
 
 # Let the installer rediscover the registered location, just as on an updater launch.
 Invoke-Setup $candidate '--updated /S'
-Test-Installation '0.6.0' 'upgrade'
+Test-Installation $candidateVersion 'upgrade'
 if ($InstallerKind -eq 'full') {
     Invoke-Setup "$work\$name" '/currentuser /S'
-    Test-Installation '0.5.0' 'manual-rollback'
+    Test-Installation $baselineVersion 'manual-rollback'
     Invoke-Setup $candidate '/currentuser /S'
-    Test-Installation '0.6.0' 'reinstall'
+    Test-Installation $candidateVersion 'reinstall'
 }
-Write-Host "Passed 0.5.0 $InstallerKind to 0.6.0 full on a fresh hosted runner."
+Write-Host "Passed $baselineVersion $InstallerKind to $candidateVersion full on a fresh hosted runner."

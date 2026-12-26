@@ -40,7 +40,7 @@ const assert = require("node:assert/strict");
       assert(!dimensions.overflowX && !dimensions.overflowY, label + " document overflow");
       assert(dimensions.composerVisible, label + " assistant input collapsed");
       assert(dimensions.fontsLoaded > 0, "Manrope Variable font not loaded");
-      await page.screenshot({ path: "test-results/" + label + ".png" });
+      await page.screenshot({ path: "test-results/" + label + ".png", animations: "disabled" });
       return dimensions;
     };
     const desktop = await layout("callme-idle");
@@ -60,15 +60,21 @@ const assert = require("node:assert/strict");
     await page.getByRole('combobox', { name: 'Микрофон', exact: true }).click();
     await page.getByRole('option').filter({ hasText: /Fake/ }).first().waitFor();
     await page.getByRole('option').filter({ hasText: /Fake/ }).last().click();
-    await instance.evaluate(async ({ BrowserWindow }) => {
-      const target = new BrowserWindow({ width: 620, height: 430, show: true, title: "LazyCall — тест демонстрации", webPreferences: { nodeIntegration: false, sandbox: true } });
-      await target.loadURL("data:text/html;charset=utf-8," + encodeURIComponent('<title>LazyCall — тест демонстрации</title><body style="margin:0;background:#202328;color:#eee;font:24px Segoe UI;padding:40px"><h1 style="font-size:30px">Тест демонстрации</h1><p>Заявка № 1042</p><p style="color:#c8ae96">Синтетический экран для проверки захвата</p></body>'));
+    const demo = require("./request-search-demo.cjs").demoHtml("ru").replaceAll("LazyCall — pause fixture", "Playwright Test Report");
+    const reportFile = path.join(data, "report.html");
+    await writeFile(reportFile, demo);
+    await instance.evaluate(async ({ BrowserWindow }, file) => {
+      const target = new BrowserWindow({ width: 1200, height: 660, useContentSize: true, autoHideMenuBar: true,
+        show: true, title: "Playwright Test Report", webPreferences: { nodeIntegration: false, sandbox: true } });
+      await target.loadFile(file);
       BrowserWindow.getAllWindows().find(w => w.getTitle() === "LazyCall").focus();
-    });
+    }, reportFile);
+    const report = instance.windows().find(window => window.url().endsWith('/report.html'));
+    await report.getByText('Other projects cannot read an order by ID', { exact: false }).first().waitFor();
     await page.getByRole("button", { name: "Обновить список окон и устройств" }).click();
     const meetingWindow = page.getByRole("combobox", { name: "Окно созвона" });
     await meetingWindow.click();
-    await page.getByRole("option", { name: "LazyCall — тест демонстрации", exact: true }).click();
+    await page.getByRole("option", { name: "Playwright Test Report", exact: true }).click();
     await instance.evaluate(({ BrowserWindow }) => {
       const main = BrowserWindow.getAllWindows().find(w => w.getTitle() === "LazyCall");
       main.setSize(920, 680);
@@ -78,7 +84,7 @@ const assert = require("node:assert/strict");
     const noteBox = await page.getByRole("textbox", { name: "Заметки", exact: true }).boundingBox();
     assert(noteBox && noteBox.height >= 60, "Minimum-size material notes collapsed");
     await page.getByRole("button", { name: "Экран и файлы", exact: true }).click();
-    await page.screenshot({ path: "test-results/callme-materials-small.png" });
+    await page.screenshot({ path: "test-results/callme-materials-small.png", animations: "disabled" });
     await materials.getByRole("button", { name: "Готово", exact: true }).click();
     await instance.evaluate(({ BrowserWindow }) => {
       const main = BrowserWindow.getAllWindows().find(w => w.getTitle() === "LazyCall");
@@ -90,12 +96,16 @@ const assert = require("node:assert/strict");
     assert(chosenMicrophone.length === 1 && chosenMicrophone[0].actual === chosenMicrophone[0].requested, 'Recording must use the explicitly chosen microphone');
     const live = page.getByRole("region", { name: "Источники встречи", exact: true });
     assert.equal(await live.getByRole("combobox").count(), 0, "Capture sources must not be selectable during recording");
-    await live.getByText("LazyCall — тест демонстрации", { exact: true }).waitFor();
+    await live.getByText("Playwright Test Report", { exact: true }).waitFor();
     assert.match(await live.getByText("Вы", { exact: true }).getAttribute("title"), /Fake/, "Identify the selected microphone while recording");
-    await page.screenshot({ path: "test-results/callme-live.png" });
+    await page.screenshot({ path: "test-results/callme-live.png", animations: "disabled" });
     await page.getByRole("button", { name: "Экран и файлы", exact: true }).click();
-    await materials.locator(".preview img").waitFor();
-    await page.screenshot({ path: "test-results/callme-materials-live.png" });
+    await materials.getByText(/Сохранён кадр/).waitFor();
+    await materials.locator(".preview img").evaluate(img => img.decode());
+    await materials.getByLabel("Цель встречи").fill("Проверить доступ к заказу из другого проекта.");
+    await materials.getByRole("heading", { name: "Материалы встречи" }).click();
+    await materials.locator(".materials-body").evaluate(node => { node.scrollTop = 0; });
+    await page.screenshot({ path: "test-results/callme-materials-live.png", animations: "disabled" });
     await materials.getByRole("button", { name: "Готово", exact: true }).click();
     // Let the actual AudioWorklet flush one synthetic phrase into the native model.
     await page.locator(".utterance.self p").filter({ hasText: "заявки" }).first().waitFor({ timeout: 90000 });
@@ -110,7 +120,7 @@ const assert = require("node:assert/strict");
     await saved.getByRole("button", { name: "Экспорт встречи", exact: true }).waitFor();
     await saved.getByRole("button", { name: "Новая встреча", exact: true }).waitFor();
     const text = await page.locator(".utterance p").allTextContents();
-    await page.screenshot({ path: "test-results/callme-transcript.png" });
+    await page.screenshot({ path: "test-results/callme-transcript.png", animations: "disabled" });
     console.log(JSON.stringify({ observedTranscription: text }));
     assert(text.join(" ").includes("заявки"), "Synthetic Russian speech was not transcribed");
     assert.equal(await page.getByRole("textbox", { name: "Заметки", exact: true }).inputValue(), "Обсудить поиск по номеру заявки.");
@@ -126,7 +136,7 @@ const assert = require("node:assert/strict");
     console.log(JSON.stringify(result));
   } finally {
     await instance.evaluate(({ BrowserWindow }) => {
-      for (const window of BrowserWindow.getAllWindows()) if (window.getTitle() === "LazyCall — тест демонстрации") window.destroy();
+      for (const window of BrowserWindow.getAllWindows()) if (window.getTitle() === "Playwright Test Report") window.destroy();
     }).catch(() => {});
     await instance.close();
   }

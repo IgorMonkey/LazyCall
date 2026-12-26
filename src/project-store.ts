@@ -21,7 +21,8 @@ function project(value: unknown, id: string): Project {
   try { checked = input({ name: item.name as string, description: item.description as string }); }
   catch { throw new Error("Повреждены данные проекта"); }
   if (item.id !== id || typeof item.createdAt !== "string" || !Number.isFinite(Date.parse(item.createdAt)) || typeof item.updatedAt !== "string" || !Number.isFinite(Date.parse(item.updatedAt))) throw new Error("Повреждены данные проекта");
-  return { id, ...checked, createdAt: item.createdAt, updatedAt: item.updatedAt };
+  if (item.archived !== undefined && typeof item.archived !== "boolean") throw new Error("Повреждены данные проекта");
+  return { id, ...checked, createdAt: item.createdAt, updatedAt: item.updatedAt, ...(item.archived ? { archived: true } : {}) };
 }
 
 /** Owns project metadata; project context lives inside each project directory. */
@@ -116,11 +117,17 @@ export class ProjectStore {
       return item;
     });
   }
-  update(id: string, value: ProjectInput): Promise<Project> {
+  async update(id: string, value: ProjectInput): Promise<Project> {
+    return this.edit(id, input(value));
+  }
+  async archive(id: string, archived: boolean): Promise<Project> {
+    if (typeof archived !== "boolean") throw new Error("Некорректный статус проекта");
+    return this.edit(id, { archived });
+  }
+  private edit(id: string, changes: ProjectInput | { archived: boolean }): Promise<Project> {
     return this.mutate(async () => {
       const current = await this.read(id);
-      const data = input(value);
-      const item: Project = { ...current, ...data, updatedAt: new Date().toISOString() };
+      const item: Project = { ...current, ...changes, updatedAt: new Date().toISOString() };
       await this.write(await this.directory(id), "project.json", item);
       return item;
     });

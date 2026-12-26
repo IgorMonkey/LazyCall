@@ -1,10 +1,32 @@
-.preparation { padding-block: 12px 4px; font-size: 14px; color: var(--secondary); }
-.preparation h3 { font-size: 18px; line-height: 1.4; color: var(--ink); margin: 0 0 12px; }
-.preparation .recap-goal { margin-bottom: 8px; overflow-wrap: anywhere; font-size: 13px; }
-.prep-controls, .prep-context { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.app.is-preparing { overflow-y: auto; }
+.is-preparing > :is(.prep-heading, .setup, .workspace, .alert, .recovery-notice) {
+  width: min(100%, 900px); margin-inline: auto; flex: none;
+}
+.prep-heading { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.prep-heading h2 { font-size: 26px; line-height: 1.25; letter-spacing: -.025em; }
+.prep-heading .button { font-size: 13px; }
+.is-preparing .setup { padding-top: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) 40px auto; }
+.is-preparing .start-control { padding-left: 0; gap: 8px; }
+.is-preparing .start-control > .button-text { font-size: 13px; }
+@media (max-width: 840px) {
+  .is-preparing .setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) 40px; }
+  .is-preparing .start-control { grid-column: 1 / -1; justify-content: space-between; }
+}
+.is-preparing .workspace.timeline {
+  margin-bottom: auto; grid-template-rows: auto auto auto; --reading-width: 100%;
+  border-radius: 16px;
+}
+.is-preparing .workspace .conversation .pane-header { min-height: 54px; padding: 8px 16px 2px; }
+.is-preparing .workspace .conversation .pane-header .materials-trigger { width: auto; padding: 0 8px; margin-right: auto; }
+.is-preparing .workspace .conversation { --underlap: 0px; }
+.is-preparing .workspace .conversation-history { overflow: visible; }
+.is-preparing .workspace .conversation-history .transcript { mask-image: none; overflow: visible; padding: 0 24px; scrollbar-gutter: auto; }
+.is-preparing .workspace .timeline-composer { padding: 8px 20px 20px; }
+
+.preparation { font-size: 14px; color: var(--secondary); }
+.preparation .recap-goal { margin-block: 8px; overflow-wrap: anywhere; font-size: 13px; }
+.prep-context { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .recap-goal p { margin: 4px 0 0; color: var(--ink); font-size: 16px; white-space: pre-wrap; }
-.prep-controls { margin-inline-start: -10px; gap: 4px; }
-.prep-controls .button { font-size: 13px; --control-padding: 9px; }
 .prep-context { overflow-wrap: anywhere; font-size: 13px; line-height: 20px; }
 .prep-context:not(:empty) { margin-top: 8px; }
 .prep-warning { color: var(--warning); }

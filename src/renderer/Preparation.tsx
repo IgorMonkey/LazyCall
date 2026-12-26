@@ -22,14 +22,14 @@ const examples = {
   ]
 };
 
-function Example({ time }: { time: Clock }) {
+export function Example({ time }: { time: Clock }) {
   const { t, locale } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const roles = examples[locale];
   const [, text, task, details] = roles[index];
   return <>
-    <Button size="compact" variant="text" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>{t("Пример без записи")}</Button>
+    <Button size="compact" variant="quiet" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>{t("Пример без записи")}</Button>
     <dialog ref={dialog} className="example-dialog" aria-labelledby="example-title">
       <div className="settings-heading"><h2 id="example-title">{t("Из реплики в задачу")}</h2>
         <IconButton icon="close" aria-label={t("close")} onClick={() => dialog.current?.close()} /></div>
@@ -48,10 +48,7 @@ function Example({ time }: { time: Clock }) {
   </>;
 }
 
-export function Preparation({ workspace, sourceSelected, projectDisabled, openProject, openMaterials, time }: {
-  workspace: WorkspaceSnapshot; sourceSelected: boolean; projectDisabled: boolean;
-  openProject: () => void; openMaterials: () => void; time: Clock;
-}) {
+export function Preparation({ workspace, openMaterials }: { workspace: WorkspaceSnapshot; openMaterials: () => void }) {
   const { t } = useI18n();
   const { context, project } = workspace;
   const [knowledge, setKnowledge] = useState<ProjectKnowledge | null>();
@@ -71,18 +68,11 @@ export function Preparation({ workspace, sourceSelected, projectDisabled, openPr
     knowledge?.brief?.stale || folder?.copiesStale ? t("Обзор устарел") : "";
   const goal = context.goal.trim();
   return <section className="preparation">
-    {!project && <h3>{sourceSelected ? t("Окно выбрано") : t("Выберите окно созвона и нажмите «Начать встречу».")}</h3>}
     {goal && <div className="recap-goal"><span>{t("Цель встречи")}</span><p>{goal}</p></div>}
-    <div className="prep-controls">
-      {!project && <Button size="compact" variant="quiet" icon="folder" disabled={projectDisabled} onClick={openProject}>{t("Выбрать проект")}</Button>}
-      <Button size="compact" variant="quiet" icon={goal ? "file" : "plus"} onClick={openMaterials}>{goal ? t("Изменить цель") : t("Задать цель")}</Button>
-      <Example time={time} />
-    </div>
     <div className="prep-context" aria-live="polite">
       {knowledge === undefined ? <span>{t("Проверяем материалы…")}</span> : <>
         {folder && <span>{folder.paused ? t("Код отключён") : folder.name}</span>}
         {!!context.files.length && <span>{t("Документы ({count})", { count: context.files.length })}</span>}
-        {!project && !folder && !context.files.length && !warning && <span>{t("Папка и документы необязательны.")}</span>}
         {warning && <><span className="prep-warning">{warning}. {t("Можно начать без кода.")}</span>
           <Button size="compact" variant="text" onClick={knowledge ? openMaterials : () => setRetry(n => n + 1)}>
             {knowledge ? t("Проверить материалы") : t("Загрузить снова")}

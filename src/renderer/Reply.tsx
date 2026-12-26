@@ -3,8 +3,7 @@ import type { AssistantMessage } from "../shared";
 import { Button } from "./ui";
 import { useI18n } from "./i18n";
 import { MessageText } from "./MessageText";
-import { ReplyText } from "./ReplyText";
-import { assistantActivity } from "./assistant-activity";
+import { ReplyActivity, ReplyText } from "./ReplyText";
 
 const contextLabel = (message: AssistantMessage, t: (key: string, vars?: Record<string, string | number>) => string) => {
   const context = message.context;
@@ -53,8 +52,8 @@ export const Reply = memo(function Reply({ message, inline, pinned, corrected, o
   };
   return <article data-reply-id={message.id} className={"assistant-message message-" + message.role + " message-" + message.state}>
     <div className="assistant-message-label">
-      {message.state === "error" ? <span role="alert" className="reply-error-label">{label}</span> : label}
-      {message.state === "streaming" && <span className="secondary-label activity-label">{assistantActivity(message, t)}</span>}
+      {message.state === "error" ? <span role="alert" className="reply-error-label">{label}</span> : message.state === "streaming" && !message.text ? null : label}
+      {message.state === "streaming" && <ReplyActivity message={message} />}
       {assistant && context && <span className="secondary-label" title={context.title}>{context.label}</span>}
       {onPin && assistant && <Button size="compact" variant="quiet" className="pin-reply" icon="sidebar" onClick={() => onPin(message.id)}>{t("Показать сбоку")}</Button>}
       {inline && assistant && <Button size="compact" variant="quiet" aria-expanded={!collapsed} onClick={() => setDisplay(collapsed ? "full" : "closed")}>

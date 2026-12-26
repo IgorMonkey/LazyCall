@@ -39,7 +39,8 @@ body:has(.compact) { min-width: 0; background: var(--chrome); }
 .compact-actions .button { width: 100%; }
 .compact-navigation { display: flex; align-items: center; gap: 4px; position: relative; }
 .compact-navigation .follow-latest { position: absolute; inset-inline-end: calc(100% + 4px); }
-.compact-shortcuts { flex: 0 0 auto; text-align: center; }
+.compact-shortcuts { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 14px; flex: 0 0 auto; text-align: center; }
+.compact-shortcuts span { text-wrap: balance; }
 @media (max-width: 390px) {
   .compact { padding: 10px; gap: 8px; }
   .compact-header .button { padding-inline: 8px; }

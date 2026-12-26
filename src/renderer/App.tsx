@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
-import { DEFAULT_APP_SETTINGS, type AgentStatus, type AppSettings, type AssistantMessage, type HealthEvent, type MeetingResults, type MeetingSnapshot, type TranscriptLine, type WhisperStatus, type WindowSource, type WorkspaceSnapshot } from "../shared";
+import { DEFAULT_APP_SETTINGS, type AgentStatus, type AppSettings, type AssistantMessage, type HealthEvent, type MeetingResults, type TranscriptLine, type WhisperStatus, type WindowSource, type WorkspaceSnapshot } from "../shared";
 import { Meter, SoundCheck } from "./SoundCheck";
 import { RecognitionProgress } from "./RecognitionProgress";
 import { RecoveryNotice } from "./RecoveryNotice";
 import { Capture } from "./capture";
 import { useMeetingFrames } from "./useMeetingFrames";
 import { FrameViewer } from "./FrameViewer";
+import { FrameAnalysis } from "./FrameAnalysis";
+import { LiveCapture } from "./LiveCapture";
 import { FRAME_MAX_AGE_MS, type FrameStatus } from "../shared";
 import type { CaptureGap, CaptureInterruption } from "../shared";
 import { interruptionLabel } from "./capture-labels";
@@ -17,8 +19,8 @@ import { useAssistantLayout } from "./useAssistantLayout";
 import { AssistantLayout } from "./AssistantLayout";
 import { Materials } from "./Materials";
 import { MeetingReview } from "./MeetingReview";
-import { Meetings } from "./Meetings";
-import { Preparation } from "./Preparation";
+import { Meetings, type BrowseMeetings, type HistoryReturn } from "./Meetings";
+import { Example, Preparation } from "./Preparation";
 import { ProjectRecap } from "./ProjectRecap";
 import { Projects } from "./Projects";
 import { Results } from "./Results";
@@ -46,6 +48,7 @@ function whisperStatusLabel(status: WhisperStatus, t: (key: string) => string) {
 }
 
 export function App() {
+  const browseMeetings = useRef<BrowseMeetings>(null);
   const headerActions = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleHints = (event: KeyboardEvent) => {
@@ -78,30 +81,29 @@ export function App() {
   const [preview, setPreview] = useState("");
   const [frameAt, setFrameAt] = useState<number | null>(null);
   const [frameState, setFrameState] = useState<FrameStatus | "saving" | "stale">();
-  const pendingFrame = useRef<{ dataUrl: string; atMs: number; manual: boolean } | null>(null);
+  const [savedShot, setSavedShot] = useState<string>();
+  useEffect(() => {
+    if (!savedShot) return;
+    const timeout = setTimeout(() => setSavedShot(undefined), 1500);
+    return () => clearTimeout(timeout);
+  }, [savedShot]);
+  const pendingFrame = useRef<{ dataUrl: string; atMs: number; manual: boolean; single: boolean } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [messages, setMessages] = useState<HealthEvent[]>([]);
   const [hasSession, setHasSession] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [noteState, setNoteState] = useState<"draft" | "saving" | "saved" | "error">("draft");
+  const [noteState, setNoteState] = useState<"draft" | "saving" | "saved" | "idle" | "error">("draft");
   const [preferences, setPreferences] = useState<AppSettings>({ ...DEFAULT_APP_SETTINGS, theme: cachedTheme() });
   const screenEnabled = preferences.screenContext && !preferences.useApi;
   const captureFrames = useRef(false);
-  useLayoutEffect(() => {
-    captureFrames.current = screenEnabled && frameState !== "limit" && frameState !== "off";
-    if (phase !== "live" || !screenEnabled) {
-      pendingFrame.current = null;
-      setFrameState(undefined);
-    }
-  }, [screenEnabled, frameState, phase]);
   useTheme(preferences.theme);
   const [agent, setAgent] = useState<AgentStatus>({ state: "disconnected", label: "Помощник не подключён" });
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [analyzingFrames, setAnalyzingFrames] = useState(false);
   const [sessionEpoch, setSessionEpoch] = useState(0);
   const [loadingMeeting, setLoadingMeeting] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [meetingTitle, setMeetingTitle] = useState("");
-  const projectTrigger = useRef<HTMLButtonElement>(null);
   const materialsTrigger = useRef<HTMLButtonElement>(null);
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot>({ project: null, context: { goal: "", files: [] } });
   const preparing = phase === "idle" && !lines.length;
@@ -109,28 +111,44 @@ export function App() {
     useAssistantLayout(assistantMessages, lines, sessionEpoch, preparing);
   const { viewport: transcript, body: transcriptBody, awayFromBottom, followLatest, jumpTo: jumpToEvidence, onScroll: onTranscriptScroll } = follow;
   const timeline = layout !== "split";
-  const showSide = layout === "side" && (!readingRecap || !!pinned);
+  const showSide = layout === "side" && !!pinned;
+  const setupView = readingRecap && timeline && !showSide;
   useLayoutEffect(() => {
     if (readingRecap && transcript.current) transcript.current.scrollTop = 0;
   }, [readingRecap, workspace.project?.id, sessionEpoch, transcript]);
   const [results, setResults] = useState<MeetingResults>({ sessionId: "", revision: 0, items: [] });
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(false);
+  const resumeReview = useRef<HTMLButtonElement>(null);
+  const viewRecording = () => {
+    setReviewOpen(false);
+    requestAnimationFrame(() => resumeReview.current?.focus({ preventScroll: true }));
+  };
   const [interrupted, setInterrupted] = useState(false);
   const [startedAt, setStartedAt] = useState("");
   const [reviewLocked, setReviewLocked] = useState(false);
+  const canLeaveReview = useRef<() => Promise<boolean>>(null);
   const [exporting, setExporting] = useState(false);
   const [resultsOpen, setResultsOpen] = useState(0);
   const [autoSummaryPending, setAutoSummaryPending] = useState(false);
   const [completionSaved, setCompletionSaved] = useState(false);
   const noteEpoch = useRef(0);
-  const noteSaved = useRef("");
+  const noteSaved = useRef<string | null>("");
   const latestNote = useRef(note);
   latestNote.current = note;
   // Only inactive, unsaved drafts live here. Session notes belong to the journal.
   const parkedNotes = useRef(new Map<string | null, string>());
   const sessionId = useRef("");
   const capture = useRef<Capture | null>(null);
-  const shots = useMeetingFrames(sessionId, capture, sessionEpoch, phase, screenEnabled && frameState !== "limit" && frameState !== "off");
+  const shots = useMeetingFrames(sessionId, capture, sessionEpoch, phase, screenEnabled && frameState !== "off");
+  useLayoutEffect(() => {
+    captureFrames.current = screenEnabled && !shots.stillLimit && frameState !== "off";
+    if (phase !== "live" || !screenEnabled) {
+      pendingFrame.current = null;
+      setSavedShot(undefined);
+      setFrameState(undefined);
+    }
+  }, [screenEnabled, shots.stillLimit, frameState, phase]);
   const anchor = useRef(0);
   const stopRef = useRef<() => Promise<void>>(async () => {});
   const stopInProgress = useRef(false);
@@ -179,17 +197,20 @@ export function App() {
       microphoneCheckPending.current = false; setMicrophoneChecking(false);
     }
   };
+  const windowRequest = useRef(0);
   const refresh = async () => {
+    const request = ++windowRequest.current;
     const origin = sessionId.current;
     microphoneRefreshNeeded.current = true;
     setRefreshing(true);
     try {
       const windows = await window.callme.windows();
-      if (origin !== sessionId.current) return;
+      if (request !== windowRequest.current || origin !== sessionId.current) return;
       setSources(windows);
       setSourceId(old => windows.some(s => s.id === old) ? old : "");
-    } catch (e) { report(String(e)); }
-    finally { setRefreshing(false); }
+    } catch (e) {
+      if (request === windowRequest.current && origin === sessionId.current) report(String(e));
+    } finally { if (request === windowRequest.current) setRefreshing(false); }
     // Device enumeration can wait for an active document. It must not hide the window list.
     void navigator.mediaDevices.enumerateDevices().then(updateMicrophones).catch(() => {});
   };
@@ -213,8 +234,9 @@ export function App() {
       framesEnabled: () => captureFrames.current && !pendingFrame.current,
       burstActive: () => !!shots.active.current,
       frame(dataUrl, atMs, manual = false, burst) {
-        pendingFrame.current = { dataUrl, atMs, manual };
-        if (manual && !burst) setFrameState("saving");
+        const single = !!burst && burst !== shots.active.current;
+        pendingFrame.current = { dataUrl, atMs, manual, single };
+        if (manual && (!burst || single)) setFrameState("saving");
         window.callme.frame(dataUrl, atMs, id, burst);
       },
       problem(message, severity) { window.callme.health(message, severity); },
@@ -282,6 +304,11 @@ export function App() {
         const pending = pendingFrame.current;
         if (id !== sessionId.current || !pending || pending.atMs !== atMs) return;
         pendingFrame.current = null;
+        if (status === "limit") shots.markStillLimit();
+        if (pending.single) {
+          if (status === "saved" && frameId) setSavedShot(frameId);
+          else report("Снимок не сохранён. Проверьте захват экрана и повторите попытку.", "info");
+        }
         if (status === "saved" && frameId) shots.saved({ id: frameId, atMs, burst });
         if (burst && status === "saved") {
           setPreview(pending.dataUrl);
@@ -345,18 +372,26 @@ export function App() {
   useEffect(() => {
     if (!hasSession) { setNoteState("draft"); return; }
     if (loadingMeeting || phase === "starting" || phase === "stopping") return;
-    if (note === noteSaved.current) { setNoteState("saved"); return; }
+    if (note === noteSaved.current) { setNoteState("idle"); return; }
     let current = true;
     const epoch = noteEpoch.current;
     const targetSession = sessionId.current;
     setNoteState("saving");
     const timer = setTimeout(() => {
       if (epoch !== noteEpoch.current) return;
-      void window.callme.note(note, targetSession).then(() => { if (current) { noteSaved.current = note; setNoteState("saved"); } })
+      // A quick undo while the write is in flight must still persist the reverted text.
+      noteSaved.current = null;
+      void window.callme.note(note, targetSession).then(() => { if (current) { noteSaved.current = note; setNoteState(note.trim() ? "saved" : "idle"); } })
         .catch(e => { if (current) { setNoteState("error"); report(String(e)); } });
     }, 450);
     return () => { current = false; clearTimeout(timer); };
   }, [note, hasSession, sessionEpoch, loadingMeeting, phase]);
+
+  useEffect(() => {
+    if (noteState !== "saved") return;
+    const timer = window.setTimeout(() => setNoteState("idle"), 2500);
+    return () => window.clearTimeout(timer);
+  }, [noteState]);
 
   const start = async () => {
     if (disabled || microphoneCheckPending.current || !sourceId) return;
@@ -393,14 +428,16 @@ export function App() {
     if (stopInProgress.current || phase === "stopping") return;
     stopInProgress.current = true;
     recovering.current = undefined; setRecovery(undefined);
+    setElapsed(performance.now() - anchor.current);
     setPhase("stopping");
     let failure: unknown;
-    try { await capture.current?.stop(); } catch (error) { failure = error; }
+    try { await Promise.all([shots.finishClip(), capture.current?.stop()]); } catch (error) { failure = error; }
     capture.current = null;
     setLevels({ self: 0, remote: 0 });
     try { await window.callme.note(note, sessionId.current); } catch (error) { failure ||= error; }
     // A note-write failure must never leave native capture acceptance running.
     try { await window.callme.stop(!failure && preferences.weeklyReport ? sessionId.current : undefined); } catch (error) { failure ||= error; }
+    setTaskOpen(false);
     setReviewOpen(!failure);
     setCompletionSaved(!failure); setPhase("done");
     if (failure) report(failure instanceof Error ? failure.message : String(failure));
@@ -415,7 +452,7 @@ export function App() {
     setPauseChanging(true);
     try {
       if (phase === "live") {
-        await instance.pause();
+        await Promise.all([shots.finishClip(), instance.pause()]);
         if (capture.current !== instance || stopInProgress.current) return;
         setPhase("paused"); setLevels({ self: 0, remote: 0 }); setPreview(""); setFrameAt(null);
         await window.callme.setCapturePaused(true, id);
@@ -441,7 +478,7 @@ export function App() {
     if (disabled) return;
     noteEpoch.current++; autoSummaryAttempted.current = false; setAutoSummaryPending(false); setLoadingMeeting(true); setEditingLine(null);
     try {
-      const snapshot: MeetingSnapshot = await switchWithNote(() => window.callme.openMeeting(id));
+      const snapshot = await switchWithNote(() => window.callme.openMeeting(id));
       sessionId.current = snapshot.meeting.id;
       noteSaved.current = snapshot.note;
       // Reset the local review before displaying data from another journal.
@@ -449,35 +486,51 @@ export function App() {
       const ordered = [...snapshot.lines].sort((a, b) => a.startMs - b.startMs);
       setLines(ordered); setNote(snapshot.note); setAssistantMessages(snapshot.messages);
       setResults(snapshot.results || await window.callme.meetingResults());
-      setWorkspace(await window.callme.workspace()); setHasSession(true); setPhase("done"); setMeetingTitle(snapshot.meeting.title);
+      setWorkspace(snapshot.workspace); setHasSession(true); setPhase("done"); setMeetingTitle(snapshot.meeting.title);
       setCompletionSaved(true);
       setStartedAt(snapshot.meeting.startedAt);
       setInterrupted(snapshot.meeting.interrupted);
       setGaps(snapshot.gaps ?? []);
       setPreview(""); setSourceId(""); setFrameAt(null);
       const lastGap = snapshot.gaps?.at(-1);
-      setElapsed(Math.max(ordered.at(-1)?.endMs || 0, lastGap?.endMs ?? lastGap?.startMs ?? 0));
+      const duration = snapshot.meeting.endedAt ? Date.parse(snapshot.meeting.endedAt) - Date.parse(snapshot.meeting.startedAt) : 0;
+      setElapsed(Math.max(Number.isFinite(duration) ? duration : 0, ordered.at(-1)?.endMs || 0, lastGap?.endMs ?? lastGap?.startMs ?? 0));
+      setMessages([]);
       followLatest();
     } catch (e) { report(e instanceof Error ? e.message : String(e)); throw e; }
     finally { setLoadingMeeting(false); }
   };
-  const openHistory = async (id: string, review: boolean) => {
+  const [historyReturn, setHistoryReturn] = useState<HistoryReturn>();
+  const [resultTarget, setResultTarget] = useState<{ sessionId: string; itemId: string }>();
+  const openHistory = async (id: string, review: boolean, resumeDraft = false, itemId?: string, back?: HistoryReturn) => {
     if (disabled) return;
-    if (phase !== "done" || id !== sessionId.current) await loadMeeting(id);
+    if (phase !== "done" || id !== sessionId.current) {
+      if (canLeaveReview.current && !await canLeaveReview.current()) return;
+      await loadMeeting(id);
+    }
+    setHistoryReturn(back);
+    setResultTarget(itemId ? { sessionId: id, itemId } : undefined);
+    setTaskOpen(resumeDraft);
     setReviewOpen(review);
   };
   const selectProject = async (id: string | null) => {
+    if (canLeaveReview.current && !await canLeaveReview.current()) return false;
     setEditingLine(null);
     noteEpoch.current++;
     autoSummaryAttempted.current = false; setAutoSummaryPending(false);
     const next = await switchWithNote(() => window.callme.selectProject(id));
+    setHistoryReturn(undefined); setResultTarget(undefined); setTaskOpen(false);
     const key = next.project?.id ?? null;
+    if (key !== (workspace.project?.id ?? null)) setSourceId("");
     const draft = parkedNotes.current.get(key) ?? "";
     parkedNotes.current.delete(key);
     noteSaved.current = ""; sessionId.current = "";
+    setMessages([]);
+    if (phase === "done") void refresh();
     setGaps([]);
     setWorkspace(next); setLines([]); linesRef.current = []; setNote(draft); setAssistantMessages([]); setResults({ sessionId: "", revision: 0, items: [] });
     setHasSession(false); setMeetingTitle(""); setPreview(""); setFrameAt(null); setElapsed(0); setPhase("idle"); followLatest(); setSessionEpoch(old => old + 1);
+    return true;
   };
   const generateResults = async (automatic = false) => {
     const result = await window.callme.agentAsk({ text: locale === "en" ? "Summarize the recording: topics, decisions, tasks and unresolved questions, if any. Do not invent owners, deadlines or evidence." : "Кратко подведи итоги записи: о чём говорили, решения, задачи и открытые вопросы, если они были. Не выдумывай исполнителей, сроки или источники.", mode: "summary", automatic, webSearch: false, note });
@@ -495,14 +548,14 @@ export function App() {
     setResults(saved); return saved;
   }, []);
   const openResults = useCallback(() => {
-    if (phase === "done") setReviewOpen(true);
+    if (phase === "done") { setTaskOpen(false); setReviewOpen(true); }
     else setResultsOpen(old => old + 1);
   }, [phase]);
   const addNote = useCallback((text: string) => {
     const draft = latestNote.current;
     const combined = draft.trim() ? draft.trimEnd() + "\n\n" + text : text;
-    if (combined.length > 100000) { report("В заметках недостаточно места для этого ответа."); return; }
-    setNote(combined); report("Добавлено в заметки.", "info");
+    if (combined.length > 100000) { report("В заметках недостаточно места для этого ответа."); return false; }
+    setNote(combined); report("Добавлено в заметки.", "info"); return true;
   }, [report]);
   const latestRemote = useMemo(() => {
     for (let i = lines.length - 1; i >= 0; i--) if (lines[i].source === "remote") return lines[i];
@@ -520,15 +573,18 @@ export function App() {
 
   const readyLabel = status.state === "ready" ? t("Распознавание готово") : status.state === "loading" ? t("Загружаем распознавание…") :
     status.state === "missing" ? t("Модель не установлена") : t("Распознавание недоступно");
-  const noteLabel = noteState === "saving" ? t("Сохраняем…") : noteState === "saved" ? t("Сохранено") :
-    noteState === "error" ? t("Не сохранено") : note ? t("Черновик") : "";
-  const noteField = <TextArea aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={timeline ? 1 : 2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck />;
-  const noteStatus = <span className={"secondary-label note-state " + noteState}>{noteLabel}</span>;
+  const noteLabel = noteState === "error" ? t("Заметки не сохранены") :
+    noteState === "saving" ? t("Сохраняем заметки…") :
+    noteState === "saved" && note.trim() ? t("Заметки сохранены") :
+    noteState === "draft" && note.trim() ? t("Черновик до начала встречи") : "";
+  const noteField = <TextArea id="meeting-notes" aria-label={t("Заметки")} placeholder={t("Записать важное…")} rows={timeline ? 1 : 2} value={note} onChange={event => setNote(event.target.value)} maxLength={100000} spellCheck />;
+  const noteStatus = <span role="status" className={"secondary-label note-state " + noteState}>{noteLabel}</span>;
+  const soundCheck = phase === "idle" && <SoundCheck micId={micId} sourceId={sourceId} disabled={!sourceId || disabled || microphoneChecking || refreshing} />;
   const meters = (
     <div className="audio-status">
       <Meter source="self" name={t("Вы")} title={inCall ? t("Микрофон") + " — " + activeMic : t("Звук вашего микрофона")} value={levels.self} active={phase === "live"} />
       <Meter source="remote" name={t("Собеседники")} title={t("Системный звук всех приложений на выбранном выходе")} value={levels.remote} active={phase === "live"} />
-      {phase === "idle" && <SoundCheck micId={micId} sourceId={sourceId} disabled={!sourceId || disabled || microphoneChecking || refreshing} />}
+      {soundCheck}
       {inCall && <div className="capture-controls">
         {!!status.pending && <RecognitionProgress {...status} />}
         {phase === "paused" && <span className="capture-progress" role="status">{t("Звук и кадры не поступают")}</span>}
@@ -557,37 +613,43 @@ export function App() {
   };
   const startFresh = () => void selectProject(workspace.project?.id || null).catch(error => report(String(error)));
 
+  const reviewDisabled = reviewLocked || exporting || loadingMeeting;
   const completion = phase === "done" && <section className={"post-recording" + (reviewOpen ? " reviewing" : "")} aria-label={t("Завершённая запись")}>
     <div className="completion-status">
       <Icon name={interrupted || !completionSaved ? "warning" : "check"} />
       <strong>{interrupted ? t("Запись прервана") : completionSaved ? t("Встреча сохранена") : t("Запись завершена с ошибкой")}</strong>
-      <span>{t("Длительность {time}", { time: time(elapsed) })}</span>
+      {elapsed >= 1000 && <span className="meeting-duration" title={t("Длительность {time}", { time: time(elapsed) })}><Icon name="clock" />{time(elapsed)}</span>}
     </div>
     <div className="done-actions">
-      <Button disabled={reviewLocked || exporting || loadingMeeting} icon={reviewOpen ? "history" : undefined} variant={reviewOpen ? "quiet" : "primary"} onClick={() => setReviewOpen(!reviewOpen)}>{reviewOpen ? t("К записи") : t("Разобрать встречу")}</Button>
-      <Button variant="quiet" icon="download" loading={exporting} disabled={exportDisabled} onClick={exportMeeting}
+      {reviewOpen && <Button disabled={reviewDisabled} icon="history" variant="quiet" onClick={viewRecording}>{t("К записи")}</Button>}
+      <Button className="meeting-export" variant="quiet" icon="download" loading={exporting} disabled={exportDisabled} onClick={exportMeeting}
         title={t("Сохранить расшифровку, заметки, итоги и переписку в Markdown")}>{t("Экспорт встречи")}</Button>
-      <Button variant={reviewOpen ? "secondary" : "quiet"} icon="plus" disabled={followUpBusy || loadingMeeting} title={postActionBusy ? t("Дождитесь ответа или остановите его") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
+      <Button variant={reviewOpen ? "secondary" : "quiet"} icon="plus" disabled={followUpBusy || loadingMeeting} title={postActionBusy ? t("Дождитесь ответа или остановите его") : workspace.project ? t("Продолжить обсуждение проекта на новой встрече") : t("Подготовить новую встречу")} onClick={startFresh}>{t("Новая встреча")}</Button>
+      {!reviewOpen && <Button ref={resumeReview} disabled={reviewDisabled} variant="primary" onClick={() => setReviewOpen(true)}>{t(taskOpen ? "Продолжить задачу" : "Разобрать встречу")}</Button>}
     </div>
   </section>;
 
-  return <div className="app" data-testid="stt-status" data-state={status.state}>
-    <header className={"app-header" + (headerStatus ? " has-meeting-heading" : "")}>
+  return <div className={setupView ? "app is-preparing" : "app"} data-testid="stt-status" data-state={status.state}>
+    <header className={"app-header" + (headerStatus || historyReturn ? " has-meeting-heading" : "")}>
       <div className="brand" aria-label="LazyCall">
         <BrandMark />
         <h1 aria-label="LazyCall"><BrandWordmark /></h1>
       </div>
-      {headerStatus && <div className="meeting-heading" title={headerStatus} role="status">{headerStatus}</div>}
+      {historyReturn && phase === "done" ? <div className="history-path">
+        <Button size="compact" variant="quiet" icon="back" onClick={historyReturn.restore} disabled={projectDisabled}>{t(historyReturn.label)}</Button>
+        <span className="meeting-heading" title={headerStatus} role="status">{headerStatus}</span>
+      </div> : headerStatus && <div className="meeting-heading" title={headerStatus} role="status">{headerStatus}</div>}
       <div className="header-actions" ref={headerActions} onPointerOver={event => event.currentTarget.removeAttribute("data-hints-dismissed")}>
-        <Projects trigger={projectTrigger} workspace={workspace} disabled={projectDisabled} onSelected={selectProject} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
-        <Meetings disabled={disabled || followUpBusy} onOpen={openHistory} projectId={workspace.project?.id} currentId={sessionId.current} onHistoryChange={() => setHistoryRevision(value => value + 1)} />
-        <Settings layout={layout} savedLayout={savedLayout} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
+        <Projects browse={scope => browseMeetings.current?.(scope)} workspace={workspace} disabled={projectDisabled} onSelected={async id => { await selectProject(id); }} onUpdated={async () => setWorkspace(await window.callme.workspace())} />
+        <Meetings ref={browseMeetings} onReturnChange={setHistoryReturn} time={time} releaseCurrent={() => selectProject(workspace.project?.id ?? null)} disabled={projectDisabled} projectName={workspace.project?.name} onOpen={openHistory} projectId={workspace.project?.id} currentId={sessionId.current} onHistoryChange={() => setHistoryRevision(value => value + 1)} />
+        <Settings openMeetings={projectDisabled ? undefined : () => browseMeetings.current?.()} layout={layout} savedLayout={savedLayout} onLayoutChange={changeLayout} busy={disabled} status={status} agent={agent} onSaved={next => { setPreferences(next); setLocalePreference(next.locale); }} />
         <HeaderMore exportDisabled={exportDisabled} onExport={exportMeeting} onCompact={() => void window.callme.showCompact().catch(error => report(String(error)))} onHelp={() => setOnboardingRequest(value => value + 1)} />
       </div>
     </header>
     <Onboarding requestOpen={onboardingRequest} showTrigger={false} />
 
     {phase === "done" ? !reviewOpen && completion : <>
+    {setupView && <div className="prep-heading"><h2>{t("Новая встреча")}</h2><Example time={time} /></div>}
     {recovery && <div className="capture-interruption" role="alert">
       <Icon name="warning" /><strong>{t(interruptionLabel[recovery])}</strong>
       <span>{t("Проверьте источники и продолжите эту встречу.")}</span>
@@ -596,12 +658,12 @@ export function App() {
       {inCall && !recovery ? <>
         <div className="recorded-window">
           <Icon name="screen" /><span title={source?.name}>{source?.id.startsWith("screen:") && t("Весь экран: ")}{source?.name || t("Окно созвона")}</span>
-          {shots.available && <Button variant="quiet" size="compact" icon={shots.remaining ? "stop" : "frames"} className="burst-action"
-            aria-label={shots.remaining ? t("Остановить серию") : t("Начать серию кадров")}
-            title={shots.remaining ? t("Остановить серию") : t("Серия на 10 секунд. Один кадр в секунду, только на этом устройстве.")}
-            aria-pressed={!!shots.remaining} onClick={shots.toggle}>
-            {shots.remaining ? t("Стоп ({seconds} с)", { seconds: shots.remaining }) : t("Серия на 10 с")}
-          </Button>}
+          {phase === "live" && <LiveCapture shots={shots} pauseChanging={pauseChanging}
+            saving={frameState === "saving"} saved={!!savedShot} onSnapshot={() => {
+              setSavedShot(undefined);
+              // A single local capture uses the burst path, never the assistant's live frame.
+              if (!capture.current?.snapshot(crypto.randomUUID())) report(t("Кадр пока недоступен. Повторите через секунду."), "info");
+            }} />}
         </div>
         {meters}
       </> : <>
@@ -622,43 +684,59 @@ export function App() {
         <IconButton icon="refresh" loading={refreshing} disabled={(recovery ? pauseChanging : disabled) || microphoneChecking} onClick={() => void refresh()} aria-label={t("Обновить список окон и устройств")} title={t("Обновить окна и устройства")} />
       </>}
       <div className="start-control">
-        <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={t("Длительность встречи: {time}", { time: time(elapsed) })}><span className="status-dot" /><span>{time(elapsed)}</span></div>
+        {setupView && soundCheck}
+        {phase !== "idle" && <div className={"timer " + (phase === "live" ? "is-live" : "")} aria-label={t("Длительность встречи: {time}", { time: time(elapsed) })}><span className="status-dot" /><span>{time(elapsed)}</span></div>}
         {inCall ?
           <>
             <Button className="toggle-pause" variant={recovery ? "primary" : "secondary"} icon={phase === "paused" ? "play" : "pause"} loading={pauseChanging}
               disabled={!!recovery && (!sourceId || refreshing || microphoneChecking)} onClick={() => recovery ? void retryCapture() : void togglePause()}>{phase === "paused" ? t("Продолжить") : t("Пауза")}</Button>
             <Button className="finish-meeting" icon="stop" disabled={pauseChanging} onClick={() => void stop()}>{t("Завершить")}</Button>
           </> :
-          <Button variant="primary" icon="play" loading={phase === "starting" || phase === "stopping"} disabled={disabled || microphoneChecking || status.state !== "ready" || !sourceId} onClick={() => void start()}
+          <Button variant="primary" icon="play" loading={phase === "starting" || phase === "stopping"} disabled={disabled || refreshing || microphoneChecking || status.state !== "ready" || !sourceId} onClick={() => void start()}
             title={status.state !== "ready" ? readyLabel : !sourceId ? t("Выберите окно созвона") : t("Включить микрофон, системный звук и захват выбранного окна")}>
             {phase === "starting" ? t("Подключаем…") : phase === "stopping" ? t("Завершаем…") : hasSession ? t("Новая встреча") : t("Начать встречу")}
           </Button>}
       </div>
     </section>
 
-    {!inCall && meters}</>}
+    {!inCall && !setupView && meters}</>}
     {phase === "idle" && <RecoveryNotice revision={historyRevision} disabled={projectDisabled}
       onOpen={id => openHistory(id, false)} />}
 
     {message && <div className={"alert " + message.severity} role={message.severity === "error" ? "alert" : "status"}>
-      <Icon name={message.severity === "error" ? "warning" : "check"} /><span>{t(message.message)}</span>
+      {message.severity === "error" && <Icon name="warning" />}
+      <span>{t(message.message)}</span>
       <IconButton icon="close" size="small" className="alert-dismiss" onClick={() => setMessages([])} aria-label={t("Скрыть уведомление")} title={t("Скрыть уведомление")} />
     </div>}
 
     {results.transcriptStale && phase === "done" && !reviewOpen && <div className="transcript-stale-notice" role="status"><span>{t("Расшифровка исправлена. Прежние итоги устарели.")}</span><Button size="compact" variant="text" onClick={openResults}>{t("Проверить итоги")}</Button></div>}
+    {shots.clipError && <div role="alert" className="clip-warning">{t(shots.clipError)}
+      <IconButton size="small" icon="close" aria-label={t("Скрыть уведомление")} onClick={shots.dismissClipError} /></div>}
     {shots.viewing && shots.frames.length > 0 && <FrameViewer key={sessionId.current} sessionId={sessionId.current}
-      initialId={shots.viewing} frames={shots.frames} lines={lines} time={time} selected={shots.selected}
-      onSelect={shots.setSelected} onClose={() => shots.open(undefined)} />}
-    {phase === "done" && <MeetingReview shots={shots} weeklyReport={preferences.weeklyReport} completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
+      stillLimit={shots.stillLimit} onStillLimit={shots.markStillLimit}
+      crops={shots.crops} onCrop={shots.crop}
+      initialId={shots.viewing} quickMarkup={shots.quickMarkup} frames={shots.frames} lines={lines} time={time} selected={shots.selected}
+      onStill={(frame, source) => {
+        shots.saved(frame);
+        shots.setSelected(previous => [...previous.filter(id => id !== source), frame.id]);
+      }}
+      onAnalyze={!agent.api && agent.state === "ready" ? () => setAnalyzingFrames(true) : undefined}
+      analysis={analyzingFrames && <FrameAnalysis sessionId={sessionId.current} frames={shots.frames.filter(frame => shots.selected.includes(frame.id))}
+        crops={shots.crops} messages={assistantMessages} time={time} onAddNote={addNote} onClose={() => setAnalyzingFrames(false)} />}
+      onSelect={shots.setSelected} onClose={() => { setAnalyzingFrames(false); shots.open(undefined); }} />}
+
+    {phase === "done" && <MeetingReview ref={canLeaveReview} shots={shots} preview={taskOpen} setPreview={setTaskOpen} resultTarget={resultTarget} weeklyReport={preferences.weeklyReport} completion={completion} key={sessionEpoch} open={reviewOpen} results={results} lines={lines} note={note}
       projectId={workspace.project?.id} project={workspace.project?.name} goal={workspace.context.goal} startedAt={startedAt} time={time} summary={summary} pending={autoSummaryPending}
       connected={agent.state === "ready"} busy={loadingMeeting || exporting || postActionBusy} onRetry={!postActionBusy && agent.state === "ready" && lines.length ? generateResults : undefined}
       onLock={setReviewLocked} onCancel={cancelSummary} beforeTransfer={flushMeetingNote} saved={completionSaved && !interrupted} onSave={saveResults} />}
     <main className={timeline ? "workspace timeline" : "workspace"} data-pinned={showSide ? "true" : undefined} hidden={phase === "done" && reviewOpen}>
       <section className="conversation" aria-label={t("Расшифровка встречи")}>
-        <div className="pane-header"><h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2><Materials api={agent.api} trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameTime={frameAt === null ? undefined : time(frameAt)}
-          shots={shots} frameState={!screenEnabled ? "off" : frameAt !== null && elapsed - frameAt >= FRAME_MAX_AGE_MS && frameState === "saved" ? "stale" : frameState}
+        <div className="pane-header">
+          {!setupView && <h2>{timeline ? t("Лента встречи") : t("Расшифровка")}</h2>}
+          <Materials preparing={setupView} api={agent.api} trigger={materialsTrigger} onClosed={context => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context })} source={source} preview={preview} frameTime={frameAt === null ? undefined : time(frameAt)}
+          shots={shots} frameState={!screenEnabled ? "off" : shots.stillLimit ? "limit" : frameAt !== null && elapsed - frameAt >= FRAME_MAX_AGE_MS && frameState === "saved" ? "stale" : frameState}
           phase={phase} epoch={sessionEpoch} project={workspace.project} onGoalSaved={goal => setWorkspace(previous => previous.project?.id !== workspace.project?.id ? previous : { ...previous, context: { ...previous.context, goal } })} onSnapshot={() => { if (!capture.current?.snapshot()) report(t("Кадр пока недоступен. Повторите через секунду."), "info"); }} onChooseWindow={phase === "idle" ? () => window.setTimeout(() => document.getElementById("meeting-window")?.focus(), 0) : undefined} />
-          {timeline && phase !== "done" && <Button variant="quiet" size="compact" onClick={openResults}>{t("meetingResults")}</Button>}
+          {timeline && phase !== "done" && <IconButton icon="results" aria-label={t("meetingResults")} title={t("meetingResults")} onClick={openResults} />}
           <AssistantLayout value={layout} onChange={changeLayout} />
         </div>
         <div className="conversation-history">
@@ -666,9 +744,11 @@ export function App() {
         <div className="transcript" ref={transcript} onScroll={readingRecap ? undefined : onTranscriptScroll}>
           <div ref={transcriptBody}>
           {readingRecap ? <>
-            <Preparation key={workspace.project?.id ?? "quick"} workspace={workspace} sourceSelected={!!sourceId}
-              projectDisabled={projectDisabled} openProject={() => projectTrigger.current?.click()} openMaterials={() => materialsTrigger.current?.click()} time={time} />
-            {workspace.project && <ProjectRecap key={"recap-" + workspace.project.id + "-" + historyRevision} projectId={workspace.project.id} time={time} />}
+            <Preparation key={workspace.project?.id ?? "quick"} workspace={workspace} openMaterials={() => materialsTrigger.current?.click()} />
+            {!setupView && <Example time={time} />}
+            {workspace.project && <ProjectRecap key={"recap-" + workspace.project.id + "-" + historyRevision} projectId={workspace.project.id} time={time}
+              onOverview={() => { if (workspace.project) browseMeetings.current?.({ id: workspace.project.id, name: workspace.project.name, overview: true }); }}
+              onOpen={(id, itemId) => void openHistory(id, true, false, itemId).catch(() => {})} disabled={disabled || followUpBusy} />}
           </> :
           lines.length === 0 && !gaps.length && !shots.frames.length && !hasInline && <div className="empty-transcript">
             <p>{phase === "live" ? t("Слушаем…") :
@@ -682,8 +762,8 @@ export function App() {
         </div>
         {!readingRecap && awayFromBottom && (lines.length > 0 || timeline) && <FollowLatest label={timeline ? t("К концу ленты") : t("К последней реплике")} onClick={follow.returnToLatest} />}
         </div>
-        {!timeline && <section className="quick-notes" aria-label={t("Заметки встречи")}><div className="quick-notes-heading"><h2>{t("Заметки")}</h2></div>
-          {noteField}<div className="quick-notes-actions">{noteStatus}</div>
+        {!timeline && <section className="quick-notes composer-surface" aria-label={t("Заметки встречи")}>
+          {noteField}<div className="quick-notes-actions"><label className="composer-kind quick-notes-heading" htmlFor="meeting-notes">{t("Заметки")}</label>{noteStatus}</div>
         </section>}
       </section>
 

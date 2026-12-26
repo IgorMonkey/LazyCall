@@ -1,7 +1,7 @@
 // Actual Electron main/preload/IPC integration for projects and structured meeting results.
 // The owned fixture supplies synthetic STT and provider protocol only; no account, model, media, or user data is used.
 const { _electron: electron } = require('playwright');
-const { mkdtemp, mkdir, writeFile, readFile } = require('node:fs/promises');
+const { mkdtemp, mkdir, writeFile, readFile, rename, rmdir } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -208,6 +208,29 @@ const rejected = async task => {
     const restoredWorkspace = await page.evaluate(() => window.callme.workspace());
     assert.equal(restoredWorkspace.project?.id, created.a.id, 'selected active project persists across restart');
     assert.deepEqual(restoredWorkspace.context.files.map(file => file.name), ['Проект-A.md']);
+    // Browsing another project must not change the active files. Opening a meeting must.
+    await page.locator('.project-picker-trigger').click();
+    await page.getByRole('button', { name: /Встречи — FIXTURE_PROJECT_B/ }).click();
+    const other = page.locator('.meetings-dialog .meeting-item').filter({ hasText: 'FIXTURE_GOAL_B' }).first();
+    await other.waitFor();
+    assert.equal((await page.evaluate(() => window.callme.workspace())).project?.id, created.a.id);
+    await other.click();
+    await page.locator('.meetings-dialog').waitFor({state:'hidden'});
+    const openedB = await page.evaluate(() => window.callme.workspace());
+    assert.equal(openedB.project?.id, created.b.id);
+    assert.deepEqual(openedB.context.files.map(file => file.name), workspaceB.files.map(file => file.name));
+    // A failed switch must not put one project’s journal behind another project’s UI.
+    const stateFile = path.join(data, "projects", "state.json");
+    await rename(stateFile, stateFile + ".original");
+    try {
+      await mkdir(stateFile);
+      assert(await rejected(() => page.evaluate(id => window.callme.openMeeting(id), sessionA)));
+      assert.equal((await page.evaluate(() => window.callme.meetingResults())).sessionId, sessionB);
+      assert.deepEqual(await page.evaluate(() => window.callme.workspace()), openedB);
+    } finally {
+      await rmdir(stateFile);
+      await rename(stateFile + ".original", stateFile);
+    }
     const restoredA = await page.evaluate(id => window.callme.openMeeting(id), sessionA);
     assert.equal(restoredA.meeting.projectId, created.a.id);
     assert(restoredA.results.items.some(value => value.id === prepItem.id && value.evidenceIds.length === 0 && value.status === 'confirmed'));

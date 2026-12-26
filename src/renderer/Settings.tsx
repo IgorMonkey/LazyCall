@@ -12,12 +12,14 @@ import { applyTheme } from "./theme";
 import { Updates } from "./Updates";
 import { CodexRuntime } from "./CodexRuntime";
 import { useI18n } from "./i18n";
+import "./settings.css";
 
 const tabs = ["recording", "assistant", "data", "appearance", "updates"] as const;
 type Tab = typeof tabs[number];
 const effortLabel = (value: string, english: boolean) => ({ low: english ? "Low" : "Небольшое", medium: english ? "Medium" : "Среднее", high: english ? "High" : "Высокое", xhigh: english ? "Very high" : "Очень высокое", max: english ? "Maximum" : "Максимальное" }[value] || value);
 
-export function Settings({ busy, status, agent, onSaved, layout, savedLayout, onLayoutChange }: {
+export function Settings({ openMeetings, busy, status, agent, onSaved, layout, savedLayout, onLayoutChange }: {
+  openMeetings?: () => void;
   layout: Layout; savedLayout: Layout; onLayoutChange: (layout: Layout, preview?: boolean) => void;
   busy: boolean; status: WhisperStatus; agent: AgentStatus; onSaved: (values: AppSettings) => void }) {
   const { locale, setPreference, t } = useI18n();
@@ -146,7 +148,15 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
             className={tab === key ? "is-active" : ""} variant="quiet" type="button" onClick={() => setTab(key)}>{t(key)}</Button>)}
         </nav>
         <div className="settings-body" key={tab} aria-busy={loading || saving}>
-          {loading && <div role="status" className="settings-group"><h3>{t("Загрузка…")}</h3><div className="settings-card settings-loading" aria-hidden="true"><span /><span />{(tab === "assistant" || tab === "data") && <><span /><span /><span /></>}{tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}</div>{tab === "recording" && <div aria-hidden="true" className="settings-card settings-loading"><span /><span /><span /></div>}</div>}
+          {loading && <div role="status" className="settings-group">
+            <h3>{t("Загрузка…")}</h3>
+            <div className="settings-card settings-loading" aria-hidden="true">
+              <span />{tab !== "assistant" && <span />}
+              {tab === "data" && <><span /><span /><span /></>}
+              {tab === "appearance" && <div className="layout-choices"><span /><span /><span /></div>}
+            </div>
+            {(tab === "recording" || tab === "assistant") && <div aria-hidden="true" className="settings-card settings-loading"><span /><span /><span /></div>}
+          </div>}
           {loaded && <>
           {tab === "updates" && <div id="settings-panel-updates" role="tabpanel" aria-labelledby="settings-tab-updates"><Updates busy={busy} /></div>}
           {tab === "recording" && <section id="settings-panel-recording" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-recording"><SettingsPanelTitle title={t("recognition")} />
@@ -159,7 +169,7 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
               }))} />
             {status.state === "ready" && <dl className="settings-facts settings-card"><div><dt>{t("Движок")}</dt><dd>Whisper</dd></div><div><dt>{t("Устройство")}</dt><dd>{status.backend === "CUDA" ? t("Видеокарта NVIDIA") : t("Процессор")}</dd></div></dl>}
           </section>}
-          {tab === "assistant" && <section id="settings-panel-assistant" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-assistant"><SettingsPanelTitle title={t("assistant")} description={!!values.useApi === !!agent.api ? t(agent.label) : undefined} />
+          {tab === "assistant" && <section id="settings-panel-assistant" className="settings-group" role="tabpanel" aria-labelledby="settings-tab-assistant"><SettingsPanelTitle title={t("assistant")} description={values.useApi && agent.api && !settingsChanged ? t(agent.label) : undefined} />
             <Field id="provider" label={t("Источник ответов")} layout="inline"><Select id="provider" value={values.useApi ? "api" : "codex"} disabled={disabled || agentBusy} onChange={event => {
               const api = event.target.value === "api";
               setError(""); setApiKey("");
@@ -169,18 +179,28 @@ export function Settings({ busy, status, agent, onSaved, layout, savedLayout, on
               <ApiSettings profile={values.api} disabled={disabled} secret={apiKey} setSecret={setApiKey} onChange={api => { setError(""); setValues({ ...values, api }); }} />
               <Checkbox checked={values.enterToSend} disabled={disabled} onChange={event => setValues({ ...values, enterToSend: event.target.checked })}>{t("enterToSend")}</Checkbox>
             </> : agent.api ? <p className="settings-help">{t("Сохраните изменения, чтобы настроить Codex.")}</p> : <>
-            <CodexRuntime busy={busy} />
-            <div className="settings-card"><Field id="agent-model" label={t("model")} layout="inline"><Select id="agent-model" disabled={disabled || (agent.state === "ready" && modelsLoading) || (!availableModels.length && !values.model)} value={values.model} onChange={event => changeModel(event.target.value)}><option value="">{t("default")}</option>{values.model && !selectedModel && <option value={values.model}>{values.model}</option>}{availableModels.map(model => <option value={model.id} key={model.id}>{model.name}</option>)}</Select></Field>
+            <CodexRuntime busy={busy || agentBusy} agent={agent} accountAction={
+              agent.state === "ready"
+                ? <Button variant="quiet" size="compact" loading={agentBusy} onClick={() => void agentAction("logout")}>{t("signOut")}</Button>
+                : <Button loading={agentBusy || agent.state === "connecting"} onClick={() => void agentAction(agent.state === "login" ? "login" : "connect")}>{t("signInChatGPT")}</Button>
+            }>
+            {agent.state === "ready" && <div className="settings-card"><Field id="agent-model" label={t("model")} layout="inline"><Select id="agent-model" disabled={disabled || modelsLoading || (!availableModels.length && !values.model)} value={values.model} onChange={event => changeModel(event.target.value)}><option value="">{t("default")}</option>{values.model && !selectedModel && <option value={values.model}>{values.model}</option>}{availableModels.map(model => <option value={model.id} key={model.id}>{model.name}</option>)}</Select></Field>
             {modelsLoading && <p className="settings-help" role="status">{t("Загрузка…")}</p>}
             {selectedModel && <p className="settings-help settings-field-help">{selectedModel.description}</p>}
-            {agent.state === "ready" && modelsError && <div><p className="settings-error" role="alert">{t(modelsError)}</p><Button type="button" variant="text" onClick={() => setModelRetry(n => n + 1)}>{t("Загрузить снова")}</Button></div>}
-            <Field id="agent-reasoning" label={t("reasoning")} layout="inline"><Select id="agent-reasoning" disabled={disabled || agent.state !== "ready" || modelsLoading || !!modelsError || !selectedModel} value={values.reasoningEffort} onChange={event => setValues({ ...values, reasoningEffort: event.target.value })}><option value="default">{t("default")}</option>{!selectedModel && values.reasoningEffort !== "default" && <option value={values.reasoningEffort}>{effortLabel(values.reasoningEffort, locale === "en")}</option>}{selectedModel?.reasoningEfforts.map(effort => <option key={effort} value={effort}>{effortLabel(effort, locale === "en")}</option>)}</Select></Field></div>
+            {modelsError && <div><p className="settings-error" role="alert">{t(modelsError)}</p><Button type="button" variant="text" onClick={() => setModelRetry(n => n + 1)}>{t("Загрузить снова")}</Button></div>}
+            <Field id="agent-reasoning" label={t("reasoning")} layout="inline"><Select id="agent-reasoning" disabled={disabled || modelsLoading || !!modelsError || !selectedModel} value={values.reasoningEffort} onChange={event => setValues({ ...values, reasoningEffort: event.target.value })}><option value="default">{t("default")}</option>{!selectedModel && values.reasoningEffort !== "default" && <option value={values.reasoningEffort}>{effortLabel(values.reasoningEffort, locale === "en")}</option>}{selectedModel?.reasoningEfforts.map(effort => <option key={effort} value={effort}>{effortLabel(effort, locale === "en")}</option>)}</Select></Field></div>}
+            </CodexRuntime>
             <div className="settings-card settings-toggles"><Checkbox checked={values.autoSummary} disabled={disabled} onChange={event => setValues({ ...values, autoSummary: event.target.checked })}>{t("autoSummary")}</Checkbox><Checkbox checked={values.autoHints} disabled={disabled} onChange={event => setValues({ ...values, autoHints: event.target.checked })}>{t("autoHints")}</Checkbox><Checkbox checked={values.screenContext} disabled={disabled} onChange={event => setValues({ ...values, screenContext: event.target.checked })}>{t("screenContext")}</Checkbox><Checkbox checked={values.enterToSend} disabled={disabled} onChange={event => setValues({ ...values, enterToSend: event.target.checked })}>{t("enterToSend")}</Checkbox></div>
-            <p className="settings-help agent-data-notice">{t("Для подсказок Codex получает фрагменты встречи, заметки и нужные материалы. Кадр окна передаётся, если это включено. Расшифровка работает без входа.")}</p>
-            <div className="settings-agent-actions">{agent.state === "ready" ? <Button loading={agentBusy} type="button" onClick={() => void agentAction("logout")}>{t("signOut")}</Button> : <Button loading={agentBusy || agent.state === "connecting"} type="button" onClick={() => void agentAction(agent.state === "login" ? "login" : "connect")}>{t("signInChatGPT")}</Button>}</div>
             </>}
           </section>}
-          {tab === "data" && <section id="settings-panel-data" className="settings-group settings-data" role="tabpanel" aria-labelledby="settings-tab-data"><SettingsPanelTitle title={t("Сохранённые встречи")} /><div className="settings-card">{loaded && <MeetingStorage />}<p className="settings-help settings-path" title={directory}>{directory || t("Загрузка…")}</p><Button type="button" disabled={!loaded || saving} onClick={() => { void window.callme.openDataFolder().catch(() => setError(t("Не удалось открыть папку встреч."))); }}>{t("Открыть папку")}</Button></div><CodexConnection />
+          {tab === "data" && <section id="settings-panel-data" className="settings-group settings-data" role="tabpanel" aria-labelledby="settings-tab-data"><SettingsPanelTitle title={t("Сохранённые встречи")} /><div className="settings-card">{loaded && <MeetingStorage />}<p className="settings-help settings-path" title={directory}>{directory || t("Загрузка…")}</p><div className="settings-runtime-actions">
+            <Button icon="history" disabled={disabled || !openMeetings || dirty || speech.pending}
+              onClick={() => { cancel(); openMeetings?.(); }}>{t("Открыть встречи")}</Button>
+            <Button type="button" variant="quiet" icon="folder" disabled={!loaded || saving} onClick={() => { void window.callme.openDataFolder().catch(() => setError(t("Не удалось открыть папку встреч."))); }}>{t("Открыть папку")}</Button>
+            </div>
+            {dirty && <p className="settings-help">{t("Чтобы открыть встречи, сохраните или отмените изменения.")}</p>}
+            {!dirty && !openMeetings && <p className="settings-help">{t("Завершите текущую операцию")}</p>}
+          </div><CodexConnection />
             <SupportReport />
             <WeeklyReport snapshot={weekly} checked={values.weeklyReport === true} disabled={disabled} onChange={weeklyReport => setValues({ ...values, weeklyReport: weeklyReport || undefined })} />
           </section>}

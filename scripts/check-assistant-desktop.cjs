@@ -101,7 +101,7 @@ async function clipboardGuard() {
     assert(copied.startsWith('FIXTURE_ONLY_CALLME_ОТВЕТ'));
     await restoreClipboard(); restoreClipboard = null;
     await page.getByRole('button', { name: 'В заметки', exact: true }).first().click();
-    await page.waitForFunction(() => document.querySelector('.note-state').textContent === 'Сохранено');
+    await page.waitForFunction(() => document.querySelector('.note-state').textContent === 'Заметки сохранены');
     assert((await page.getByRole('textbox', { name: 'Заметки', exact: true }).inputValue()).includes('FIXTURE_ONLY_CALLME_ОТВЕТ'));
     await page.getByRole('button', { name: 'Итоги встречи', exact: true }).click();
     await page.getByRole('heading', { name: 'Итоги встречи', exact: true }).waitFor();
@@ -115,7 +115,7 @@ async function clipboardGuard() {
     await page.getByRole('button', { name: 'Остановить', exact: true }).click();
     await page.locator('.message-assistant.message-error').last().waitFor();
     await page.getByRole('button', { name: 'Ещё', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Экспорт', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Экспорт встречи', exact: true }).click();
     await page.getByText('Встреча сохранена в Markdown.', { exact: true }).waitFor();
     const markdown = await readFile(exported, 'utf8');
     assert(markdown.includes('FIXTURE_NOTE_A')); assert(markdown.includes('FIXTURE_ONLY_CALLME_ИТОГИ')); assert(markdown.includes('Запрос отменён'));
@@ -152,7 +152,7 @@ async function clipboardGuard() {
     const rejected = await page.evaluate(async id => { try { await window.callme.note('STALE_NOTE_MUST_NOT_PERSIST', id); return false; } catch { return true; } }, secondId);
     assert(rejected, 'Wrong-session note IPC must reject');
     await page.getByRole('textbox', { name: 'Вопрос по записи', exact: true }).fill('FIXTURE_FOLLOWUP_A');
-    await page.getByRole('button', { name: 'Спросить по записи', exact: true }).click();
+    await page.getByRole('button', { name: 'Отправить', exact: true }).click();
     await until(async () => (await prompts()).at(-1)?.startsWith('ЗАДАНИЕ ПОЛЬЗОВАТЕЛЯ\nFIXTURE_FOLLOWUP_A\n'), 'follow-up reached owned child');
     await until(async () => (await page.evaluate(() => window.callme.agentMessages())).at(-1)?.state === 'done', 'follow-up persisted');
     sent = await prompts();
@@ -202,10 +202,29 @@ async function clipboardGuard() {
     await until(async () => (await page.evaluate(() => window.callme.agentMessages())).some(m => m.id === reply.requestId && m.state === 'done'), 'anchored reply completed');
     const anchored = (await prompts()).at(-1);
     const seriesTurn = (await readProtocol()).filter(request => request.method === 'turn/start').at(-1);
-    assert(!seriesTurn.params.input.some(item => item.type === 'localImage'), 'A local series is never live assistant context');
+    assert(!seriesTurn.params.input.some(item => ['localImage', 'image'].includes(item.type)), 'A local series is never live assistant context');
     assert(anchored.includes(reply.first.text) && anchored.includes(reply.target.text));
     assert(!anchored.includes(later.text));
     assert(!anchored.includes('FIXTURE_CONTEXT_A'), 'An unrelated document cannot supply missing project evidence');
+    // Explicit analysis must transmit only the requested crop, even with live context available.
+    const visual = await page.evaluate(async ({ old, next }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 48; canvas.height = 24;
+      const copy = await window.callme.saveStill(next, 1205300, canvas.toDataURL('image/jpeg'));
+      const crop = { [copy.id]: { x: .5, y: 0, width: .5, height: .5 } };
+      const rejected = await window.callme.analyzeFrames(old, [copy.id], crop).then(() => false, () => true);
+      const { requestId } = await window.callme.analyzeFrames(next, [copy.id], crop);
+      return { rejected, requestId };
+    }, frameSessions);
+    assert(visual.rejected);
+    await until(async () => (await page.evaluate(() => window.callme.agentMessages())).some(m => m.id === visual.requestId && m.state === 'done'), 'screenshot analysis');
+    const payload = (await readProtocol()).filter(request => request.method === 'turn/start').at(-1).params.input;
+    assert.deepEqual(payload.map(item => item.type), ['text', 'image']);
+    assert(!payload[0].text.includes('FRAME_SESSION_D_NOTE') && !payload[0].text.includes(reply.target.text));
+    assert.deepEqual(await page.evaluate(async url => {
+      const image = new Image(); image.src = url; await image.decode();
+      return [image.width, image.height];
+    }, payload[1].url), [24, 12]);
     await page.evaluate(() => window.callme.stop());
     await instance.close(); instance = null;
     const journals = [];
@@ -222,7 +241,7 @@ async function clipboardGuard() {
         assert((await readFile(path.join(data, 'sessions', id, frame.payload.file))).length > 20);
       }
       if (id === frameSessions.next) {
-        assert.deepEqual(rows.filter(row => row.type === 'frame.selected').map(row => row.payload.burst), ['local-series'],
+        assert.deepEqual(rows.filter(row => row.type === 'frame.selected').map(row => row.payload.still ? 'still' : row.payload.burst), ['local-series', 'still'],
           'New journal must own its local series without inheriting the old frame');
         const answer = rows.find(row => row.type === 'assistant.message' && row.payload.id === reply.requestId && row.payload.state === 'done');
         assert.deepEqual(answer.payload.replyToLine, reply.target);
@@ -236,6 +255,7 @@ async function clipboardGuard() {
     const report = { status: 'passed', fixture: 'Synthetic owned stdio provider and STT-start stub; no auth/network/model/media', data, journals, checks: ['untrusted window IPC rejection', 'goal and selected file copied into request', 'streaming and terminal persistence', 'clipboard copy and restoration', 'append notes', 'summary', 'cancellation', 'Markdown export', 'close/relaunch/history', 'session context isolation', 'stale note rejection', 'clean preparation session closure', 'pending frame written before stop in original journal', 'frame context does not cross next session'], errors };
     report.syntheticUiTiming = syntheticUiTiming;
     report.checks.push('split question stays anchored during a later question');
+    report.checks.push('only the selected crop reaches visual analysis, stale session rejected');
     await writeFile('test-results/assistant-desktop-report.json', JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report));
   } finally {

@@ -13,18 +13,18 @@ const content: Record<"ru" | "en", Copy> = {
     trigger: "Как пользоваться", skip: "Пропустить", back: "Назад", next: "Дальше", done: "Готово",
     progress: step => `Шаг ${step} из 3`,
     steps: [
-      { eyebrow: "Первый созвон", title: "Выберите микрофон и окно созвона", body: "Нажмите «Начать встречу». LazyCall расшифрует речь с микрофона и системный звук на этом компьютере.", aside: "Для расшифровки и заметок не нужны аккаунт и папка проекта." },
-      { eyebrow: "Во время встречи", title: "Нужна подсказка?", body: "Выберите Codex или совместимый API и нажмите «Подсказать ответ». Codex может читать подключённые материалы. API получает только вопрос и фрагменты расшифровки.", action: "Открыть настройки помощника" },
-      { eyebrow: "После встречи", title: "Соберите задачу из договорённостей", body: "Нажмите на время, чтобы сверить решение с репликой. Отметьте нужные пункты и нажмите «Подготовить задачу». Проверьте текст и скопируйте его в чат или трекер." }
+      { eyebrow: "До встречи", title: "Выберите микрофон и окно созвона", body: "Проверьте звук и нажмите «Начать встречу». LazyCall расшифрует речь с микрофона и системный звук на этом компьютере.", aside: "Для расшифровки и заметок не нужны аккаунт и папка проекта." },
+      { eyebrow: "Во время встречи", title: "Получите подсказку по реплике", body: "Нажмите «Подсказать ответ» или задайте свой вопрос. Codex может читать подключённые материалы. Совместимый API получает только вопрос и фрагменты расшифровки.", action: "Настроить помощника" },
+      { eyebrow: "После встречи", title: "Соберите задачу из договорённостей", body: "Нажмите на время, чтобы сверить решение с репликой. Отметьте нужные пункты и нажмите «Подготовить задачу».", aside: "К черновику можно вернуться через историю встреч." }
     ]
   },
   en: {
     trigger: "How it works", skip: "Skip", back: "Back", next: "Next", done: "Done",
     progress: step => `Step ${step} of 3`,
     steps: [
-      { eyebrow: "First call", title: "Choose a microphone and meeting window", body: "Click Start meeting. LazyCall transcribes microphone and system audio on this computer as you talk.", aside: "Transcription and notes work without an account or project folder." },
-      { eyebrow: "During the meeting", title: "Need a suggested reply?", body: "Choose Codex or a compatible API and click Suggest an answer. Codex can read connected materials. The API only receives the question and transcript excerpts.", action: "Open assistant settings" },
-      { eyebrow: "After the meeting", title: "Turn decisions into a task", body: "Click a timestamp to check a decision against the transcript. Select the items you need and click Prepare task. Review the text and copy it into a chat or issue tracker." }
+      { eyebrow: "Before the meeting", title: "Choose a microphone and meeting window", body: "Check your audio and click Start meeting. LazyCall transcribes microphone and system audio on this computer.", aside: "Transcription and notes work without an account or project folder." },
+      { eyebrow: "During the meeting", title: "Get a reply to the latest question", body: "Click Suggest an answer or ask your own question. Codex can read connected materials. A compatible API only receives the question and transcript excerpts.", action: "Set up the assistant" },
+      { eyebrow: "After the meeting", title: "Turn decisions into a task", body: "Click a timestamp to check a decision against the transcript. Select the items you need and click Prepare task.", aside: "You can return to the draft from your meeting history." }
     ]
   }
 };
@@ -73,7 +73,7 @@ export function Onboarding({ requestOpen = 0, showTrigger = true }: { requestOpe
   };
   useEffect(() => { if (requestOpen > 0) show(); }, [requestOpen]);
   const move = (next: number) => {
-    if (next < 0 || next > 2 || leavingStep !== null) return;
+    if (next < 0 || next >= copy.steps.length) return;
     setDirection(next > step ? 1 : -1);
     setLeavingStep(step);
     setStep(next);
@@ -83,20 +83,26 @@ export function Onboarding({ requestOpen = 0, showTrigger = true }: { requestOpe
     window.setTimeout(() => window.dispatchEvent(new CustomEvent("callme:open-settings", { detail: { tab: "assistant" } })), 0);
   };
   const current = copy.steps[step];
+  const last = step === copy.steps.length - 1;
 
   return <>
     {showTrigger && <Button ref={trigger} variant="quiet" size="compact" className="onboarding-trigger" onClick={show}>{copy.trigger}</Button>}
     <dialog ref={dialog} className="onboarding-dialog" aria-labelledby="onboarding-title" aria-describedby="onboarding-description" data-testid="onboarding-dialog" onCancel={event => { event.preventDefault(); dismiss(); }}>
       <div className="onboarding-shell">
-        <div className="onboarding-topline"><span>{copy.progress(step + 1)}</span><Button variant="quiet" size="compact" data-testid="onboarding-skip" onClick={dismiss}>{copy.skip}</Button></div>
-        <div className="onboarding-progress" aria-hidden="true">{copy.steps.map((_, index) => <i key={index} className={index === step ? "is-active" : index < step ? "is-complete" : ""} />)}</div>
+        <div className="onboarding-topline">
+          <strong>{current.eyebrow}</strong><span>{copy.progress(step + 1)}</span>
+          {!last && <Button variant="quiet" size="compact" data-testid="onboarding-skip" onClick={dismiss}>{copy.skip}</Button>}
+        </div>
         <div className="onboarding-stage" aria-live="polite">
           {leavingStep !== null && <Slide key={`leaving-${leavingStep}`} copy={copy.steps[leavingStep]} step={leavingStep} direction={direction} leaving />}
           <Slide key={`current-${step}`} copy={current} step={step} direction={direction} />
         </div>
         <div className="onboarding-actions">
-          <Button variant="quiet" data-testid="onboarding-back" onClick={() => move(step - 1)} disabled={step === 0 || leavingStep !== null}>{copy.back}</Button>
-          <div className="onboarding-actions-main">{current.action && <Button variant="secondary" data-testid="onboarding-open-assistant" onClick={openAssistantSettings}>{current.action}</Button>}<Button variant="primary" data-testid={step === 2 ? "onboarding-done" : "onboarding-next"} onClick={() => step === 2 ? dismiss() : move(step + 1)} disabled={leavingStep !== null}>{step === 2 ? copy.done : copy.next}</Button></div>
+          {step > 0 && <Button variant="quiet" data-testid="onboarding-back" onClick={() => move(step - 1)}>{copy.back}</Button>}
+          <div className="onboarding-actions-main">
+            {current.action && <Button variant="secondary" data-testid="onboarding-open-assistant" onClick={openAssistantSettings}>{current.action}</Button>}
+            <Button variant="primary" data-testid={last ? "onboarding-done" : "onboarding-next"} onClick={() => last ? dismiss() : move(step + 1)}>{last ? copy.done : copy.next}</Button>
+          </div>
         </div>
       </div>
     </dialog>
@@ -105,6 +111,6 @@ export function Onboarding({ requestOpen = 0, showTrigger = true }: { requestOpe
 
 function Slide({ copy, step, direction, leaving = false }: { copy: StepCopy; step: number; direction: 1 | -1; leaving?: boolean }) {
   return <section className={`onboarding-slide ${leaving ? "is-leaving" : "is-entering"} ${direction > 0 ? "is-forward" : "is-backward"}`} aria-hidden={leaving || undefined} data-testid={`onboarding-step-${step + 1}`}>
-    <div className="onboarding-copy"><p className="onboarding-eyebrow">{copy.eyebrow}</p><h2 id={leaving ? undefined : "onboarding-title"}>{copy.title}</h2><p id={leaving ? undefined : "onboarding-description"}>{copy.body}</p>{copy.aside && <p className="onboarding-aside">{copy.aside}</p>}</div>
+    <div className="onboarding-copy"><h2 id={leaving ? undefined : "onboarding-title"}>{copy.title}</h2><p id={leaving ? undefined : "onboarding-description"}>{copy.body}</p>{copy.aside && <p className="onboarding-aside">{copy.aside}</p>}</div>
   </section>;
 }

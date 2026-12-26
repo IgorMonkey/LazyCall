@@ -1,5 +1,6 @@
 .project-recap { container-type: inline-size; padding-block: 12px 18px; color: var(--secondary); overflow-wrap: anywhere; }
-.project-recap h3 { margin: 0 0 8px; color: var(--ink); font-size: 20px; line-height: 1.35; }
+.recap-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.project-recap h3 { margin: 0; color: var(--ink); font-size: 20px; line-height: 1.35; }
 .project-recap p { margin: 0; line-height: 1.5; }
 .project-recap [role=status] p { margin-bottom: 12px; }
 .recap-row {
@@ -7,12 +8,18 @@
   gap: 10px 12px; padding-block: 14px; font-size: 13px; line-height: 20px;
 }
 .recap-copy { display: grid; gap: 4px; }
-.recap-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.recap-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
+.recap-meta .button {
+  --control-padding: 6px; --control-gap: 5px; --control-height: 28px; --control-icon: 14px;
+  white-space: normal; text-align: left; min-width: 0; font-size: inherit; font-weight: var(--weight-regular);
+}
+.recap-row .recap-copy { min-width: 0; }
 .recap-meta b { color: var(--ink); }
 .recap-copy strong { font-size: 16px; line-height: 23px; color: var(--ink); font-weight: var(--weight-regular); }
 .recap-row .review-quotes { margin: 0; font-size: 15px; color: var(--ink); }
 .recap-row [role=alert] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--error); }
-.recap-row .review-row-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.recap-row .review-row-actions { flex-direction: row-reverse; align-items: center; flex-wrap: wrap; }
+.recap-row .review-row-actions .button-text { min-width: 62px; font-variant-numeric: tabular-nums; }
 .recap-row .review-row-actions:empty { display: none; }
 @container (max-width: 580px) {
   .recap-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -20,7 +27,7 @@
 .recap-placeholder { padding-block: 18px; }
 .recap-placeholder .recap-copy { gap: 10px; }
 .recap-placeholder :is(span, strong) { background: var(--surface-muted); height: 12px; border-radius: 4px; }
-.recap-placeholder .recap-copy span { width: 35%; }
+.recap-placeholder .recap-copy span { width: 35%; margin-block: 8px; }
 .recap-placeholder strong { width: 80%; height: 17px; }
 .recap-placeholder > span { width: 124px; height: 28px; }
 .recap-placeholder:first-child > span { width: 48px; }
