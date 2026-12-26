@@ -1,7 +1,8 @@
-import { lstat, opendir, readdir, rmdir, unlink } from "node:fs/promises";
+import { lstat, open, opendir, readdir, rmdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { readJournal, sessionPath, UUID_PATTERN } from "./meeting-store";
 import type { MeetingDeletion, MeetingStorageUsage } from "./shared";
+import type { Journal } from "./journal";
 
 async function inspect(location: string, directory: boolean) {
   const stat = await lstat(location, { bigint: true });
@@ -16,6 +17,37 @@ async function verify(entry: Entry) {
       (!entry.directory && (entry.modified !== current.modified || entry.size !== current.size))) {
     throw new Error("Meeting data changed");
   }
+}
+
+// Bound each read even if the file grows. Check the opened handle and parent
+// identities before returning anything to preview or task export.
+export async function readMeetingFrame(journal: Journal, id: string) {
+  const frame = journal.frames.get(id);
+  if (!frame) throw new Error("Кадр отсутствует в журнале");
+  const root = await inspect(path.dirname(journal.directory), true);
+  const session = await inspect(journal.directory, true);
+  const folder = await inspect(path.join(session.location, "frames"), true);
+  const entry = await inspect(path.join(folder.location, frame.id), false);
+  if (entry.size < 5 || entry.size > 1_500_000) throw new Error("Некорректный размер кадра");
+  const handle = await open(entry.location, "r");
+  try {
+    const current = await handle.stat({ bigint: true });
+    if (current.dev !== entry.device || current.ino !== entry.inode || current.nlink !== 1n || !current.isFile()) {
+      throw new Error("Файл кадра изменён");
+    }
+    const bytes = Buffer.alloc(entry.size);
+    for (let offset = 0; offset < bytes.length;) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (!bytesRead) throw new Error("Файл кадра обрезан");
+      offset += bytesRead;
+    }
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff || bytes.at(-2) !== 0xff || bytes.at(-1) !== 0xd9) {
+      throw new Error("Файл кадра повреждён");
+    }
+    await verify(root); await verify(session); await verify(folder); await verify(entry);
+    if (journal.frames.get(id) !== frame) throw new Error("Встреча изменилась");
+    return { atMs: frame.atMs, bytes };
+  } finally { await handle.close(); }
 }
 
 // Only enumerate the two levels owned by the recorder. Never follow links or

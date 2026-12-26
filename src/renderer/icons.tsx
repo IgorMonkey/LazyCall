@@ -1,4 +1,9 @@
 const artwork = {
+  frames: <>
+    <rect x="6" y="3" width="16" height="13" rx="3" />
+    <path d="M2 8v9a3 3 0 0 0 3 3h12M7 14l4-4 3 3 3-3 4 4" />
+    <circle cx="16.5" cy="7" r="1.25" fill="currentColor" stroke="none" />
+  </>,
   assistant: <>
     <path d="M4 17C-1 12 5 5 12 6c7 0 11 5 8 10-3 4-8 4-12 3l-5 2 2-4Z" strokeWidth="1.5" />
     <path d="M7 12q1.5 2.5 3 0m3 0q1.5 2.5 3 0M16 4l3-3h-3m5 4h2l-2 2h2" strokeWidth="1.5" />

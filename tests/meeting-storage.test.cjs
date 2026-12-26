@@ -7,7 +7,7 @@ const path = require("node:path");
 const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
 const { Journal } = require(path.join(build, "journal"));
 const { MeetingStore } = require(path.join(build, "meeting-store"));
-const { deleteMeeting, meetingStorage } = require(path.join(build, "meeting-storage"));
+const { deleteMeeting, meetingStorage, readMeetingFrame } = require(path.join(build, "meeting-storage"));
 
 async function fixture(t) {
   const base = await mkdtemp(path.join(tmpdir(), "lazycall-meeting-storage-"));
@@ -24,24 +24,36 @@ async function fixture(t) {
   return { base, root, id, directory, frames, file };
 }
 
-test("deletion rejects aliases and unexpected contents before touching any journal or frame", async t => {
+test("frame reads and deletion reject aliases and unexpected contents before exposing or removing data", async t => {
   const { base, root, id, directory, frames, file } = await fixture(t);
   const original = await fs.readFile(file);
   const external = path.join(base, "project");
   await fs.mkdir(external);
-  await fs.writeFile(path.join(external, "frame-0001.jpg"), "private");
+  const image = Buffer.from([0xff, 0xd8, 0xff, 0xde, 0xad, 0xff, 0xd9]);
+  const privateImage = Buffer.from([0xff, 0xd8, 0xff, 0xbe, 0xef, 0xff, 0xd9]);
+  await fs.writeFile(path.join(external, "frame-0001.jpg"), privateImage);
+  const journal = new Journal();
+  await journal.open(root, id);
+  t.after(() => journal.close());
   await fs.symlink(external, frames, "junction");
+  await assert.rejects(readMeetingFrame(journal, "frame-0001.jpg"), "Never read through a junction");
   assert.equal(await deleteMeeting(root, id), "unsafe");
   assert.deepEqual(await meetingStorage(root), { journalBytes: 0, frameBytes: 0, skipped: 1 });
   await fs.unlink(frames);
   await fs.mkdir(frames);
   const frame = path.join(frames, "frame-0001.jpg");
   await fs.link(path.join(external, "frame-0001.jpg"), frame);
+  await assert.rejects(readMeetingFrame(journal, "frame-0001.jpg"), "Never expose a hard-linked image");
   assert.equal(await deleteMeeting(root, id), "unsafe");
   await fs.unlink(frame);
   await fs.writeFile(frame, "local");
   const extra = path.join(frames, "frame-0002.jpg");
-  await fs.writeFile(extra, "not in journal");
+  await fs.writeFile(extra, image);
+  await assert.rejects(readMeetingFrame(journal, "frame-0002.jpg"), "An unjournaled frame must stay inaccessible");
+  await assert.rejects(readMeetingFrame(journal, "frame-0001.jpg"), "Reject corrupt local images");
+  await fs.writeFile(frame, image);
+  assert.deepEqual(await readMeetingFrame(journal, "frame-0001.jpg"), { atMs: 2000, bytes: image });
+  await journal.close();
   assert.equal(await deleteMeeting(root, id), "unsafe");
   await fs.unlink(extra);
   await fs.writeFile(path.join(directory, "export.md"), "export");
@@ -60,8 +72,8 @@ test("deletion rejects aliases and unexpected contents before touching any journ
   assert.equal(await deleteMeeting(root, id), "unsafe");
   await fs.unlink(directory);
   assert.deepEqual(await fs.readFile(path.join(moved, "events.jsonl")), original);
-  assert.equal(await fs.readFile(path.join(moved, "frames", "frame-0001.jpg"), "utf8"), "local");
-  assert.equal(await fs.readFile(path.join(external, "frame-0001.jpg"), "utf8"), "private");
+  assert.deepEqual(await fs.readFile(path.join(moved, "frames", "frame-0001.jpg")), image);
+  assert.deepEqual(await fs.readFile(path.join(external, "frame-0001.jpg")), privateImage);
 });
 
 test("a failed journal unlink reports partial removal, refreshes sizes and permits retry without losing a sibling", async t => {

@@ -3,6 +3,7 @@ import { captureEnglish } from "./capture-labels";
 import { handoffEnglish } from "./i18n-handoff";
 import { resultsEnglish } from "./i18n-results";
 import { reviewEnglish } from "./i18n-review";
+import { frameLabels } from "./i18n-frames";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppSettings } from "../shared";
 import { storageCatalog } from "./storage-catalog";
@@ -35,6 +36,7 @@ export const translationCatalog: Record<ResolvedLocale, Record<string, string>> 
     ...captureEnglish,
     ...resultsEnglish,
     ...reviewEnglish,
+    ...frameLabels,
     "Модель речи": "Speech model",
     "Large v3 Turbo Q5_0 (встроена)": "Large v3 Turbo Q5_0 (bundled)",
     "Обе модели Whisper распознают русскую и английскую речь офлайн. Модель помощника не изменится. Встроенная занимает 574 МБ.": "Both Whisper models transcribe Russian and English offline. This choice does not change the assistant. The bundled model takes 574 MB.",

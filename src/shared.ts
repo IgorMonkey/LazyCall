@@ -1,5 +1,8 @@
 export type SourceRole = "self" | "remote";
 export type FrameStatus = "saved" | "limit" | "skipped" | "off";
+export const MAX_TASK_FRAMES = 10;
+export const MAX_MEETING_FRAMES = 200;
+export interface MeetingFrame { id: string; atMs: number; burst?: string }
 export const FRAME_MAX_AGE_MS = 30_000;
 export interface AppSettings { language: "ru" | "en" | "auto"; locale: "system" | "ru" | "en"; compute: "auto" | "cpu"; autoHints: boolean; autoSummary: boolean; screenContext: boolean; enterToSend: boolean; model: string; reasoningEffort: string; theme: "light" | "dark" | "system" }
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = { language: "ru", locale: "system", compute: "auto", autoHints: false, autoSummary: true, screenContext: true, enterToSend: true, model: "", reasoningEffort: "default", theme: "system" };
@@ -192,13 +195,16 @@ export interface DesktopApi {
   start(): Promise<{ sessionId: string; startedAt: string; results: MeetingResults }>;
   stop(completedSession?: string): Promise<void>;
   audio(source: SourceRole, startMs: number, endMs: number, pcm: ArrayBuffer, sessionId?: string): void;
-  frame(dataUrl: string, atMs: number, sessionId?: string): void;
-  onFrameStatus(fn: (value: { sessionId: string; atMs: number; status: FrameStatus }) => void): () => void;
+  frame(dataUrl: string, atMs: number, sessionId?: string, burst?: string): void;
+  onFrameStatus(fn: (value: { sessionId: string; atMs: number; status: FrameStatus; id?: string; burst?: string }) => void): () => void;
+  listFrames(sessionId: string): Promise<MeetingFrame[]>;
+  readFrame(sessionId: string, id: string): Promise<string>;
   health(message: string, severity?: "info" | "error"): void;
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;
   saveTaskMarkdown(text: string, reviewedSession?: string): Promise<boolean>;
-  openTaskInCodex(markdown: string, locale: "ru" | "en"): Promise<void>;
+  openTaskInCodex(markdown: string, locale: "ru" | "en", sessionId?: string, frameIds?: string[]): Promise<string>;
+  saveTaskBundle(markdown: string, locale: "ru" | "en", sessionId: string, frameIds: string[]): Promise<string | null>;
   taskTitleCollision(sessionId: string, locale: "ru" | "en"): Promise<boolean>;
   continueInCodex(request: CodexMeetingRequest): Promise<CodexMeetingDraft>;
   openCodexThread(id: string): Promise<void>;

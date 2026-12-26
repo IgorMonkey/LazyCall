@@ -2,6 +2,11 @@ import { open, mkdir, type FileHandle } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { readJournal, sessionPath } from "./meeting-store";
+import { MAX_MEETING_FRAMES, type MeetingFrame } from "./shared";
+
+export function isBurstId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
+}
 
 export class Journal {
   private handle: FileHandle | null = null;
@@ -10,6 +15,16 @@ export class Journal {
   private closing = false;
   private repair?: { validBytes: number; needsNewline: boolean; size: number };
   directory = "";
+  // Only metadata for the open journal. Never accept a path from the renderer.
+  private readonly frameIndex = new Map<string, MeetingFrame>();
+  get frames(): ReadonlyMap<string, MeetingFrame> { return this.frameIndex; }
+  private indexFrame(payload: unknown) {
+    if (this.frameIndex.size >= MAX_MEETING_FRAMES || !payload || typeof payload !== "object") return;
+    const { file, atMs, burst } = payload as Record<string, unknown>;
+    const id = typeof file === "string" && /^frames\/(frame-\d{4}\.jpg)$/.exec(file)?.[1];
+    if (!id || this.frameIndex.has(id) || typeof atMs !== "number" || !Number.isFinite(atMs) || atMs < 0) return;
+    this.frameIndex.set(id, { id, atMs, ...(isBurstId(burst) ? { burst } : {}) });
+  }
   async start(root: string): Promise<string> {
     await this.close();
     const id = randomUUID();
@@ -32,6 +47,7 @@ export class Journal {
       this.repair = { validBytes: recovered.validBytes, needsNewline: recovered.needsNewline, size };
     }
     this.directory = path.dirname(file);
+    for (const event of recovered.events) if (event.type === "frame.selected") this.indexFrame(event.payload);
     this.seq = recovered.events.at(-1)?.seq ?? 0;
     this.closing = false;
   }
@@ -63,6 +79,7 @@ export class Journal {
       }
       await handle.writeFile(row);
       await handle.datasync();
+      if (type === "frame.selected") this.indexFrame(payload);
     });
     return this.pending;
   }
@@ -72,6 +89,7 @@ export class Journal {
     try { await this.pending; } finally {
       await this.handle?.close();
       this.handle = null;
+      this.frameIndex.clear();
       this.repair = undefined;
       this.pending = Promise.resolve();
     }

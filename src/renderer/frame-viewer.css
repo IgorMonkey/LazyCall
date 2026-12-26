@@ -1,0 +1,67 @@
+.frame-viewer {
+  --inset: 24px;
+  width: min(980px, calc(100vw - 40px)); max-width: none; max-height: calc(100dvh - 40px);
+  margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 14px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 20px 80px var(--shadow);
+}
+.frame-viewer[open] { display: flex; flex-direction: column; }
+.frame-viewer .settings-heading, .frame-viewer .settings-actions {
+  align-items: center; padding-inline: var(--inset); gap: 8px 16px;
+}
+.frame-viewer .settings-heading .icon-button { margin-left: auto; margin-right: -6px; }
+.frame-viewer .settings-heading [role="status"] { display: flex; align-items: baseline; gap: 12px; }
+.frame-viewer .settings-heading time { color: var(--accent); font: 14px/22px var(--mono); }
+.frame-viewer [role="status"], .frame-caption span { color: var(--secondary); font-size: 13px; line-height: 20px; }
+.frame-viewer-body {
+  display: flex; flex-direction: column; gap: 12px; min-height: 0;
+  overflow: auto; overscroll-behavior: contain; padding: 0 var(--inset);
+}
+.frame-empty { margin: 0 var(--inset) var(--inset); }
+.frame-stage {
+  display: grid; place-items: center; background: var(--chrome); border-radius: 10px;
+  min-height: 134px; height: min(52vw, 524px, calc(100dvh - 350px)); flex: auto;
+  overflow: hidden; text-align: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.frame-stage img, .frame-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
+.frame-stage [role="alert"] { color: var(--secondary); font-size: 14px; padding: 8px; }
+.frame-stage p { margin: 0 0 12px; }
+.frame-caption {
+  display: flex; align-items: baseline; gap: 12px; min-height: 44px;
+  color: var(--ink); font-size: 14px; line-height: 22px;
+}
+.frame-caption time { margin-left: 4px; font: 13px/22px var(--mono); }
+.frame-caption p { margin: 0; overflow-wrap: anywhere; max-height: 44px; overflow-y: auto; }
+.frame-caption strong { color: var(--secondary); font-size: 13px; font-weight: var(--weight-medium); margin-right: 4px; }
+.frame-navigation { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; }
+.frame-navigation > :first-child .icon { transform: rotate(90deg); }
+.frame-navigation > :last-child .icon { transform: rotate(-90deg); }
+.frame-strip { min-width: 0; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior: contain; padding-bottom: 4px; }
+.frame-strip .button {
+  position: relative; flex: 0 0 100px; height: 80px; padding: 3px; flex-direction: column;
+  justify-content: flex-end; gap: 2px; color: var(--secondary); font: 12px/16px var(--mono);
+}
+.frame-strip .button[aria-current="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.frame-thumbnail {
+  width: 92px; aspect-ratio: 16 / 9; flex: none; display: grid; place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; border-radius: 5px;
+  background: var(--chrome); color: var(--secondary);
+}
+.frame-checked {
+  position: absolute; top: 5px; right: 5px; background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; --control-icon: 14px;
+}
+.frame-viewer .settings-actions { flex-wrap: wrap; }
+.frame-viewer .ui-checkbox { min-height: 36px; font-size: 14px; font-weight: var(--weight-medium); color: var(--ink); }
+.frame-viewer .settings-actions [role="status"] { margin-right: auto; flex: 1 1 168px; }
+@media (max-width: 700px), (max-height: 570px) {
+  .frame-viewer { --inset: 14px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+  .frame-viewer .settings-heading, .frame-viewer .settings-actions { gap: 4px 8px; padding-block: 8px; min-height: auto; }
+  .frame-viewer-body { gap: 8px; }
+  .frame-stage { height: min(52vw, calc(100dvh - 310px)); }
+  .frame-navigation { gap: 4px; }
+  .frame-strip { gap: 4px; }
+}
+@media (forced-colors: active) {
+  .frame-strip .button[aria-current="true"] time { text-decoration: underline; }
+  .frame-checked { border: 1px solid CanvasText; }
+}

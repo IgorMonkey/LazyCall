@@ -141,7 +141,15 @@ const { execFileSync } = require('node:child_process');
         openLink: async url => window.uiFixture.links.push(url),
         reviewSelection: () => {},
         taskTitleCollision: async () => false,
-        openTaskInCodex: async markdown => { window.uiFixture.taskHandoff = markdown; },
+        openTaskInCodex: async (markdown, locale, sessionId, ids) => {
+          window.uiFixture.taskHandoff = markdown;
+          window.uiFixture.attached = { sessionId, ids };
+        },
+        listFrames: async () => window.uiFixture.series || [],
+        readFrame: async (sessionId, id) => {
+          if (sessionId !== current || !window.uiFixture.images?.[id]) throw Error('Unavailable');
+          return window.uiFixture.images[id];
+        },
         saveTaskMarkdown: async text => { window.uiFixture.markdown = text; return true; },
         copyText: async text => window.uiFixture.copied.push(text),
         windows: async () => [{ id: 'window:fixture', name: window.uiFixture.windowName || (fixtureLocale === 'en' ? 'Request search review — Zoom' : fixtureLocale === 'ru' ? 'Проверка поиска заявок — Zoom' : 'Обсуждение проекта — Zoom'), thumbnail: canvas.toDataURL() }],
@@ -760,6 +768,41 @@ const { execFileSync } = require('node:child_process');
         const results = `readme-results-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${results}`, animations: 'disabled' }); screenshots.push(results);
         await page.keyboard.press('Escape');
+        // A short screen share showing how the search API handles a denied request.
+        await page.evaluate(en => {
+          const s = window.uiFixture;
+          s.images = {};
+          s.series = Array.from({ length: 5 }, (_, i) => {
+            const id = 'frame-000' + (i + 1) + '.jpg';
+            const board = document.createElement('canvas');
+            board.width = 1200; board.height = 600;
+            const ctx = board.getContext('2d');
+            const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, 22); ctx.fill(); };
+            const text = (value, x, y, font, color = '#162538') => { ctx.fillStyle = color; ctx.font = font; ctx.fillText(value, x, y); };
+            ctx.fillStyle = '#f3f6fb'; ctx.fillRect(0, 0, board.width, board.height);
+            text(en ? 'REQUEST SEARCH     /     API REVIEW' : 'ПОИСК ЗАЯВОК     /     РАЗБОР API', 62, 69, '600 20px Segoe UI', '#506581');
+            text(en ? 'What if access is denied?' : 'Что увидит менеджер без доступа?', 60, 151, 'bold 50px Segoe UI');
+            const labels = en ? ['Request', 'Access check', 'Response'] : ['Запрос', 'Проверка прав', 'Ответ'];
+            const values = ['GET /orders/42', en ? 'Other team' : 'Чужой проект', '404 Not Found'];
+            labels.forEach((label, col) => {
+              const x = 60 + col * 380;
+              const active = col === Math.min(i, 2);
+              box(x, 222, 320, 158, active ? '#254893' : '#ffffff');
+              text(label, x + 24, 277, '600 24px Segoe UI', active ? '#c1d9ff' : '#506581');
+              text(values[col], x + 24, 334, 'bold 32px Segoe UI', active ? '#ffffff' : '#132c50');
+              if (col < 2) {
+                ctx.strokeStyle = '#627da0'; ctx.lineWidth = 3; ctx.beginPath();
+                ctx.moveTo(x + 332, 301); ctx.lineTo(x + 368, 301); ctx.lineTo(x + 358, 291);
+                ctx.moveTo(x + 368, 301); ctx.lineTo(x + 358, 311); ctx.stroke();
+              }
+            });
+            text(en ? 'No customer data leaves the project.' : 'Данные клиента остаются внутри проекта.', 60, 492, '600 32px Segoe UI');
+            text(en ? 'The response matches a missing order.' : 'Такой же ответ получим, если заявки нет.', 60, 541, '26px Segoe UI', '#506581');
+            ctx.fillStyle = '#254893'; ctx.fillRect(0, 593, (i + 1) * 240, 7);
+            s.images[id] = board.toDataURL('image/jpeg', 0.94);
+            return { id, atMs: 53000 + i * 1000, burst: 'demo' };
+          });
+        }, locale === 'en');
         await page.setViewportSize({ width: 1264, height: 841 });
         await page.locator('.finish-meeting').click();
         await page.waitForFunction(() => window.uiFixture.requests.at(-1)?.mode === 'summary');
@@ -774,12 +817,44 @@ const { execFileSync } = require('node:child_process');
         await review.getByRole('checkbox').nth(1).check();
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-review-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await review.locator('.review-filmstrip button').nth(1).click();
+        const viewer = page.getByRole('dialog', { name: locale === 'en' ? 'Meeting screenshots' : 'Кадры встречи' });
+        if (locale === 'ru' && theme === 'dark') {
+          // A moved file must not cause a partial attachment or a misleading preview.
+          await page.setViewportSize({ width: 680, height: 540 });
+          await page.evaluate(() => {
+            const read = window.callme.readFrame;
+            window.callme.readFrame = async (session, id) => {
+              if (id === 'frame-0004.jpg' && !window.uiFixture.restored) throw Error('File moved');
+              return read(session, id);
+            };
+          });
+          await viewer.getByRole('button', { name: 'Добавить серию (5)' }).click();
+          await viewer.getByText('Часть кадров недоступна.', {exact: false}).waitFor();
+          assert.equal(await viewer.getByRole('checkbox').isChecked(), false);
+          await page.keyboard.press('ArrowRight');
+          await viewer.getByRole('alert').waitFor();
+          await page.evaluate(() => { window.uiFixture.restored = true; });
+          await viewer.getByRole('button', { name: 'Повторить' }).click();
+          await viewer.getByRole('img', { name: 'Кадр в 00:56' }).waitFor();
+          assert.equal(await viewer.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+          await page.keyboard.press('ArrowLeft');
+          await page.setViewportSize({ width: 1264, height: 841 });
+        }
+        await viewer.getByRole('button', { name: locale === 'en' ? 'Attach series (5)' : 'Добавить серию (5)' }).click();
+        await viewer.getByRole('button', { name: locale === 'en' ? 'Remove series (5)' : 'Убрать серию (5)' }).waitFor();
+        await viewer.locator('.frame-strip img').nth(4).waitFor();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-frames-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await page.keyboard.press('Escape');
+        await viewer.waitFor({state: 'hidden'});
         await review.getByRole('button', {name: locale === 'en' ? 'Prepare task' : 'Подготовить задачу', exact: true}).click();
         await review.locator('#task-title').waitFor();
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-task-' + locale + '-' + theme + '.png', animations: 'disabled'});
         await review.getByRole('button', { name: locale === 'en' ? 'Open in Codex' : 'Открыть в Codex', exact: true }).click();
         await review.locator('.review-handoff').waitFor();
+        assert.deepEqual(await page.evaluate(() => window.uiFixture.attached), { sessionId: 'new', ids: ['frame-0001.jpg', 'frame-0002.jpg', 'frame-0003.jpg', 'frame-0004.jpg', 'frame-0005.jpg'] });
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-handoff-' + locale + '-' + theme + '.png', animations: 'disabled'});
       }
