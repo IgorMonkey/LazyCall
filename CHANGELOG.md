@@ -1,5 +1,12 @@
 # LazyCall changelog
 
+## 0.7.0 — meeting evidence and project follow-up
+
+- Capture a screenshot, a short silent clip or the last ten seconds of the selected window with buffering enabled. Extract a still, mark a copy and review selected screenshots before asking Codex to analyze them.
+- Prepare a task from multiple results and resume it with its selected attachments. Check changed sources before replacing edited text. Save clips locally with the task.
+- Search across saved conversations, return to a match, move meetings, archive projects and link related tasks across projects. Review outstanding work before the next call.
+- Ask a question with one-time web search or suggest a reply to the latest participant without losing the question in progress.
+
 ## 0.6.0 — speech models and smaller repeat updates
 
 - Choose an optional multilingual Base model in Recording settings. The bundled offline model stays available.

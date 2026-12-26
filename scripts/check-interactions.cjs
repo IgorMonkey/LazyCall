@@ -55,6 +55,9 @@ const assert = require("node:assert/strict");
     const reduced = await language.evaluate(node => getComputedStyle(node).transitionDuration);
     assert(reduced.split(",").every(duration => Number.parseFloat(duration) <= 0.011), `Reduced motion should suppress control transitions (${reduced})`);
     await page.getByRole("tab", { name: "Помощник", exact: true }).click();
+    // The short assistant panel can fit now. Use the full data panel to exercise overflow.
+    await page.getByRole("tab", { name: "Данные", exact: true }).click();
+    await dialog.locator(".meeting-storage").waitFor();
     const scroll = await dialog.evaluate(node => {
       const body = node.querySelector(".settings-body");
       const styles = getComputedStyle(node);

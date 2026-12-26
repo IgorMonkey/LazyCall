@@ -1,0 +1,6 @@
+.live-capture { display: flex; flex: none; align-items: center; }
+.live-capture .live-capture-trigger { height: 36px; width: 32px; padding: 0; }
+.live-capture-trigger .icon-chevron { width: 16px; height: 16px; transition: transform var(--motion-control) ease-out; }
+.live-capture-trigger[aria-expanded=true] .icon-chevron { transform: rotate(180deg); }
+.live-capture .header-more-menu .button { white-space: normal; padding-block: 8px; }
+.live-capture .header-more-menu small { display: block; font-size: 12px; line-height: 17px; color: var(--secondary); font-weight: var(--weight-regular); }

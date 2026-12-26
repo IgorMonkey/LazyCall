@@ -62,9 +62,10 @@ const screens = [
   ['side-waiting-ru.png', 'Reply sidebar', 'Ожидание ответа'],
   ['side-error-ru.png', 'Reply sidebar', 'Ошибка помощника'],
   ['side-paused-ru.png', 'Reply sidebar', 'Запись на паузе'],
-  ['side-narrow-en.png', 'Reply sidebar', 'Narrow window'],
-  ['callme-idle.png', 'Idle', 'Idle meeting screen'],
-  ['callme-small.png', 'Idle', 'Meeting window selected at minimum size'],
+  ['side-wide-en.png', 'Reply sidebar', 'Side by side at 1176 px'],
+  ['side-narrow-en.png', 'Reply sidebar', 'Stacked at 904 px'],
+  ['callme-idle.png', 'Split view', 'Before the call'],
+  ['callme-small.png', 'Split view', 'Meeting window selected at minimum size'],
   ['callme-live.png', 'Live', 'Live recording'],
   ['assistant-main-done-v8.png', 'Done', 'Saved meeting with transcript, assistant reply, and outcomes'],
   ['assistant-main-done-small-v8.png', 'Done', 'Saved meeting at minimum size'],
@@ -86,8 +87,15 @@ const screens = [
   ['repository-analysis-timeout.png', 'Materials — error', 'Recoverable project overview timeout'],
   ['assistant-projects-list-v7.png', 'Projects', 'Project list'],
   ['assistant-projects-form-v7.png', 'Projects', 'New project form'],
+  ['gallery-new-meeting.png', 'Preparation', 'New meeting before window selection'],
   ['gallery-prep-example.png', 'Preparation', 'Example task with a source quote, without recording'],
   ['gallery-audio-check.png', 'Preparation', 'Optional two-channel audio check before starting'],
+  ['gallery-project-search.png', 'Projects', 'Find a meeting by a phrase from the call'],
+  ['gallery-capture-menu.png', 'Live', 'Capture a clip or series, or enable instant replay'],
+  ['gallery-web-question.png', 'Live', 'Allow web search for one question'],
+  ['gallery-project-meetings.png', 'Projects', 'Browse another project without switching'],
+  ['gallery-project-overview.png', 'Projects', 'Project results and a linked task'],
+  ['gallery-project-move.png', 'Projects', 'Move a meeting and its draft'],
   ['gallery-projects-edit.png', 'Projects', 'Edit project form'],
   ['gallery-meetings-list.png', 'Meetings', 'Saved meetings list'],
   ['gallery-meetings-long-light.png', 'Meetings', 'Long history with a persistent title in the light theme'],
@@ -99,6 +107,11 @@ const screens = [
   ...['ru', 'en'].flatMap(locale => ['dark', 'light'].flatMap(theme => [
     ['readme-review-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Выбор договорённостей' : 'Select agreements'],
     ['readme-frames-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Серия кадров с репликой' : 'Screen share with a nearby quote'],
+    ['readme-capture-' + locale + '-' + theme + '.png', 'Meeting materials', locale === 'ru' ? 'Захват выбранного окна' : 'Capture controls for the selected window'],
+    ['readme-area-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Область снимка для задачи' : 'Selecting part of a screenshot for a task'],
+    ['readme-clip-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Падение теста в записи экрана' : 'Reviewing a test failure in a clip'],
+    ['readme-markup-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Разметка стоп-кадра' : 'Annotating a still frame'],
+    ['readme-analysis-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Проверка области перед отправкой' : 'Reviewing the crop before sharing'],
     ['readme-task-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Черновик задачи' : 'Task draft'],
     ['readme-handoff-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Задача и запрос для Codex' : 'Task and Codex prompt']
   ])),
@@ -174,7 +187,7 @@ const publicScreens = new Set([
   ...comparisons.map(([file]) => file),
   ...screens.filter(([file]) => /^gallery-(api|storage|weekly)-/.test(file)).map(([file]) => file),
   ...screens.filter(([file]) => /^(capture-recovery|gallery-(diagnostics|interrupted|delay|speech))-(en|ru)-dark/.test(file)).map(([file]) => file),
-  ...screens.filter(([file]) => /^readme-(review|frames|task)-/.test(file)).map(([file]) => file),
+  ...screens.filter(([file]) => /^readme-(review|capture|frames|area|clip|markup|analysis|task|handoff)-/.test(file)).map(([file]) => file),
   'readme-recap-en-light.png', 'readme-recap-en-dark.png', 'readme-recap-ru-light.png', 'readme-recap-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',
   'readme-results-en-light.png', 'readme-results-en-dark.png', 'readme-results-ru-light.png', 'readme-results-ru-dark.png',
@@ -266,7 +279,7 @@ ${sections.join('\n')}
     return;
   }
   const activeChecks = showcaseOnly ? showcaseChecks : checks;
-  const activeScreens = showcaseOnly ? screens.filter(([file]) => file.startsWith('readme-') || file === 'side-narrow-en.png') : screens;
+  const activeScreens = showcaseOnly ? screens.filter(([file]) => file.startsWith('readme-') || file.startsWith('side-')) : screens;
   const started = Date.now();
   for (const [script, ...args] of activeChecks) {
     console.log(`fixture capture: ${script} ${args.join(' ')}`);

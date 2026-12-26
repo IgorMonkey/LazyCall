@@ -18,7 +18,7 @@ const { execFileSync } = require('node:child_process');
     } catch { res.statusCode = 404; res.end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch({ channel: process.env.CALLME_BROWSER || 'msedge', headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1264, height: 841 } });
     const fixtureUrl = 'http://127.0.0.1:' + server.address().port;
@@ -59,7 +59,7 @@ const { execFileSync } = require('node:child_process');
         interruptedMeeting: async () => new URLSearchParams(location.search).has('interrupted') && !window.uiFixture.dismissed
           ? {id:'saved', startedAt:'2026-10-25T09:30:00Z'} : null,
         dismissInterrupted: async id => { window.uiFixture.dismissed = id; },
-        codexRuntime: async () => window.uiFixture.runtimeStatus || { source: 'missing', executable: null, version: null },
+        codexRuntime: async () => window.uiFixture.runtimeStatus || { source: 'installed', executable: 'C:\\fixture\\codex.exe', version: '0.145.0' },
         refreshCodexRuntime: async () => (window.uiFixture.runtimeStatus = { source: 'installed', executable: 'C:\\fixture\\codex.exe', version: '0.145.0' }),
         chooseCodexRuntime: async () => (window.uiFixture.runtimeStatus = { source: 'installed', executable: 'C:\\fixture\\codex.exe', version: '0.145.0' }),
         installCodexInstructions: async () => { window.uiFixture.links.push('https://learn.chatgpt.com/docs/cli'); },
@@ -94,6 +94,18 @@ const { execFileSync } = require('node:child_process');
         saveProjectBrief: async text => (knowledge = { ...knowledge, brief: { text, generatedAt: new Date().toISOString(), fingerprint: 'fixture', stale: false, files: [] } }),
         agentModels: async () => [{ id: 'fixture-model', name: 'Fixture model', description: 'Модель для проверки интерфейса', isDefault: true, reasoningEfforts: ['low', 'high'], defaultReasoningEffort: 'low' }],
         listProjects: async () => structuredClone(projects),
+        archiveProject: async (id, archived) => structuredClone(Object.assign(projects.find(project => project.id === id), { archived })),
+        moveMeeting: async (id, from, to) => {
+          const meeting = window.uiFixture.savedMeetings.find(row => row.id === id);
+          if ((meeting.projectId ?? null) !== from) throw Error('Wrong project');
+          Object.assign(meeting, { projectId: to ?? undefined, projectName: projects.find(p => p.id === to)?.name });
+        },
+        projectOverview: async projectId => structuredClone(window.uiFixture.overview?.[projectId] || []),
+        setOverviewHandled: async ref => { window.uiFixture.overview[ref.projectId].find(row => row.id === ref.itemId).handled = ref.handled; },
+        linkTasks: async (a, b, linked) => {
+          const row = ref => window.uiFixture.overview[ref.projectId].find(item => item.id === ref.itemId && item.sessionId === ref.sessionId);
+          row(a).links = linked ? [{...b, projectName:projects.find(project => project.id === b.projectId).name, text:row(b).text}] : [];
+        },
         setRecapHandled: async ({sessionId, itemId, handled}) => {
           const item = window.uiFixture.recap.find(row => row.sessionId === sessionId && row.id === itemId);
           if (!item) throw Error('Missing fixture item');
@@ -101,7 +113,7 @@ const { execFileSync } = require('node:child_process');
         },
         projectRecap: async projectId => ({ projectId, items: window.uiFixture.recap || [] }),
         workspace: async () => ({ project: selectedProject ? structuredClone(projects.find(project => project.id === selectedProject)) : null, context: structuredClone(context) }),
-        createProject: async input => { const project = { id: 'project-' + (++count), ...input, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; projects.push(project); return structuredClone(project); },
+        createProject: async input => { const project = { id: 'project-' + (projects.length + 1), ...input, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; projects.push(project); return structuredClone(project); },
         updateProject: async (id, input) => { const index = projects.findIndex(project => project.id === id); projects[index] = { ...projects[index], ...input, updatedAt: new Date().toISOString() }; return structuredClone(projects[index]); },
         selectProject: async id => { selectedProject = id; context = { goal: '', files: [] }; current = ''; results = { sessionId: '', revision: 0, items: [] }; return window.callme.workspace(); },
         meetingResults: async () => structuredClone(results),
@@ -134,16 +146,18 @@ const { execFileSync } = require('node:child_process');
         },
         openMeeting: async id => {
           await new Promise(resolve => setTimeout(resolve, 60)); current = id; context.goal = 'Упростить поиск';
-          return { meeting: { id, title: 'Поиск заявки', startedAt: '2026-10-25T09:30:00.000Z', interrupted: true }, goal: context.goal,
+          return { workspace: await window.callme.workspace(), meeting: { id, title: 'Поиск заявки', startedAt: '2026-10-25T09:30:00.000Z', interrupted: true }, goal: context.goal,
             lines: [{ id: 'line-1', source: 'remote', startMs: 3000, endMs: 7000, text: 'Нужно находить заявку по номеру из письма.' }],
             note: 'Проверить права доступа', messages: [{ id: 'old-answer', role: 'assistant', text: 'Уточните формат номера.', state: 'done', kind: 'answer', createdAt: Date.now() }], results: { sessionId: id, revision: 1, items: [] } };
         },
         openLink: async url => window.uiFixture.links.push(url),
         reviewSelection: () => {},
         taskTitleCollision: async () => false,
-        openTaskInCodex: async (markdown, locale, sessionId, ids) => {
+        readTaskDraft: async id => window.uiFixture.drafts?.[id] ?? null,
+        saveTaskDraft: async (id, value) => { (window.uiFixture.drafts ??= {})[id] = structuredClone(value); },
+        openTaskInCodex: async (markdown, locale, sessionId, ids, crops) => {
           window.uiFixture.taskHandoff = markdown;
-          window.uiFixture.attached = { sessionId, ids };
+          window.uiFixture.attached = { sessionId, ids, crops };
         },
         listFrames: async () => window.uiFixture.series || [],
         readFrame: async (sessionId, id) => {
@@ -158,7 +172,7 @@ const { execFileSync } = require('node:child_process');
         start: async () => {
           current = 'new';
           results = { sessionId: current, revision: 0, items: [] };
-          return { sessionId: current, startedAt: new Date().toISOString(), results };
+          return { sessionId: current, startedAt: new Date(Date.now() - (window.uiFixture.elapsedMs || 0)).toISOString(), results };
         }, stop: async () => { if (window.uiFixture.stopLine) callbacks.transcript?.(window.uiFixture.stopLine); },
         note: async (text, sessionId) => { if (sessionId !== current) throw Error('Stale session write'); window.uiFixture.writes.push({ current, sessionId, text }); },
         export: async () => { window.uiFixture.exported = current; return true; },
@@ -184,8 +198,17 @@ const { execFileSync } = require('node:child_process');
       };
       navigator.mediaDevices.getUserMedia = async () => silentAudio();
       navigator.mediaDevices.getDisplayMedia = async () => {
+        if (window.uiFixture.share) {
+          canvas.width = 1200;
+          canvas.height = 660;
+          x.drawImage(window.uiFixture.share, 0, 0);
+        }
         const video = canvas.captureStream(3);
-        setTimeout(() => { x.fillStyle = '#25272b'; x.fillRect(0, 350, 640, 10); video.getVideoTracks()[0].requestFrame?.(); }, 50);
+        setTimeout(() => {
+          if (window.uiFixture.share) x.drawImage(window.uiFixture.share, 0, 0);
+          else x.fillRect(0, 0, 1, 1);
+          video.getVideoTracks()[0].requestFrame?.();
+        }, 50);
         return new MediaStream([...video.getTracks(), ...silentAudio().getTracks()]);
       };
       navigator.mediaDevices.enumerateDevices = async () => [];
@@ -200,7 +223,7 @@ const { execFileSync } = require('node:child_process');
       await fs.mkdir('test-results', { recursive: true });
       for (const locale of ['ru', 'en']) {
         await page.goto(fixtureUrl + '?fixtureLocale=' + locale);
-        await page.locator('.preparation').waitFor();
+        await page.locator('#meeting-window').waitFor();
         if (locale === 'en') {
           await page.locator('.header-settings-trigger').click();
           await page.locator('#settings-tab-appearance').click();
@@ -270,7 +293,7 @@ const { execFileSync } = require('node:child_process');
       for (const locale of ['ru', 'en']) for (const theme of ['light', 'dark']) {
         await page.setViewportSize({width: 1100, height: 810});
         await page.goto(fixtureUrl + '?fixtureLocale=' + locale);
-        await page.locator('.preparation').waitFor();
+        await page.locator('#meeting-window').waitFor();
         await page.evaluate(async ({ locale, theme }) => {
           const api = window.callme;
           await api.saveSettings({ ...(await api.settings()).values, locale, theme, language: locale });
@@ -348,7 +371,7 @@ const { execFileSync } = require('node:child_process');
       for (const locale of ['ru', 'en']) for (const theme of ['light', 'dark']) {
         await page.setViewportSize({width: 1100, height: 810});
         await page.goto(fixtureUrl + '?fixtureLocale=' + locale);
-        await page.locator('.preparation').waitFor();
+        await page.locator('#meeting-window').waitFor();
         await page.evaluate(async ({ locale, theme }) => {
           const api = window.callme;
           const values = { ...(await api.settings()).values, locale, theme, weeklyReport: true };
@@ -522,6 +545,75 @@ const { execFileSync } = require('node:child_process');
       await fs.mkdir('test-results', { recursive: true });
       const shot = name => page.screenshot({ path: `test-results/gallery-${name}.png`, animations: 'disabled' });
       await shot('assistant-empty');
+      await chooseLayout('Ответ сбоку');
+      await page.getByRole('heading', { name: 'Новая встреча', exact: true }).waitFor();
+      await shot('new-meeting');
+      // Browsing another project's history must not switch workspaces or mix unassigned meetings.
+      await page.evaluate(async () => {
+        await window.callme.createProject({name: 'Mobile', description: 'Проверка релиза для iOS'});
+        const item = { sessionId: 'mobile', title: 'Проверка релиза', startedAt: '2026-10-24T11:00:00Z', links: [], evidence: [], assignee: '', dueDate: '' };
+        window.uiFixture.overview = {
+          'project-1': [{...item, id:'contract', type:'task', sessionId:'saved', title:'Поиск заявки', text:'Покрыть проверку прав тестами API'}],
+          'project-2': [
+            {...item, id:'access', type:'task', text:'Проверить поиск чужой заявки на iOS', assignee:'Ира', dueDate:'до пятницы',
+              evidence: [{id:'quote', startMs: 326000, text:'Ира, проверь до пятницы, что чужие заявки не видны на iOS.'}]},
+            {...item, id:'audit', type:'question', text:'Кто проверит поведение в офлайн-режиме?'},
+            {...item, id:'message', type:'decision', sessionId:'older', title:'Тексты ошибок', startedAt:'2026-10-19T13:00:00Z', text:'Для недоступной и отсутствующей заявки показываем одно сообщение.'}
+          ]
+        };
+        window.uiFixture.savedMeetings = [
+          ...(await window.callme.listMeetings()),
+          {id: 'mobile', title: 'Проверка релиза', projectId: 'project-2', projectName: 'Mobile', startedAt: '2026-10-24T11:00:00Z', hasTaskDraft: true},
+          {id: 'loose', title: 'Знакомство', startedAt: '2026-10-23T09:00:00Z'}
+        ];
+      });
+      const projectPicker = page.locator('.projects-dialog');
+      await page.locator('.project-picker-trigger').click();
+      const browseMobile = projectPicker.getByRole('button', {name:'Встречи — Mobile'});
+      await browseMobile.click();
+      await page.locator('.meeting-item').getByText('Проверка релиза', {exact:true}).waitFor();
+      assert.equal(await page.locator('.meeting-item').count(), 1);
+      await page.mouse.move(0, 0);
+      await shot('project-meetings');
+      await page.evaluate(() => {
+        window.callme.searchMeetings = async (query, projectId) => {
+          if (projectId !== 'project-2') throw Error('Wrong search scope');
+          return [{ ...window.uiFixture.savedMeetings.find(row => row.id === 'mobile'),
+            match: 'Проверить права доступа к заявкам в мобильном приложении до пятницы.' }];
+        };
+      });
+      const query = page.locator('#meetings-search');
+      await query.click();
+      await query.fill('права доступа');
+      await page.locator('.meeting-match mark').getByText('права доступа', { exact: true }).waitFor();
+      await shot('project-search');
+      await query.fill('');
+      await page.evaluate(() => { delete window.callme.searchMeetings; });
+      const history = page.locator('.meetings-dialog');
+      await history.getByRole('button', {name:'Итоги проекта'}).click();
+      await history.getByRole('button', {name:'Связать задачи'}).click();
+      await history.getByText('Покрыть проверку прав тестами API').click();
+      await history.locator('.linked-task').waitFor();
+      await history.getByRole('button', {name:'05:26'}).click();
+      await page.mouse.move(0, 0);
+      await shot('project-overview');
+      await history.getByRole('button', {name:'Встречи', exact:true}).click();
+      await history.getByRole('button', {name:'Перенести встречу'}).click();
+      await history.locator('#move-destination').click();
+      await history.getByRole('option', {name:'Поиск заявок'}).click();
+      await shot('project-move');
+      await page.keyboard.press('Escape');
+      await history.locator('.meeting-item').waitFor();
+      await page.keyboard.press('Escape');
+      assert(await browseMobile.evaluate(button => document.activeElement === button));
+      await projectPicker.getByRole('button', {name:'Встречи — Без проекта'}).click();
+      await page.getByText('Знакомство', {exact:true}).waitFor();
+      assert.equal(await page.locator('.meeting-item').count(), 1);
+      await page.getByRole('button', {name:'К проектам'}).click();
+      await projectPicker.waitFor();
+      assert.equal((await page.evaluate(() => window.callme.workspace())).project, null);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { delete window.uiFixture.savedMeetings; });
       await page.getByRole('button', { name: 'Пример без записи' }).click();
       await page.getByRole('button', { name: '12:16' }).click();
       await shot('prep-example');
@@ -531,6 +623,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByRole('button', { name: 'Проверить звук' }).click();
       await shot('audio-check');
       await page.keyboard.press('Escape');
+      await chooseLayout('Две панели');
       await page.goto(fixtureUrl);
       await page.getByRole('button', { name: 'Настройки', exact: true }).click();
       for (const [tab, name] of [['Запись', 'settings-recording'], ['Помощник', 'settings-assistant'], ['Данные', 'settings-data'], ['Вид', 'settings-appearance'], ['Обновления', 'settings-updates-unconfigured']]) {
@@ -554,11 +647,13 @@ const { execFileSync } = require('node:child_process');
         await page.getByText('Обсуждение поиска — 40', { exact: true }).waitFor();
         const title = page.locator('.meetings-dialog .settings-heading'), list = page.locator('.meetings-list');
         const before = await title.boundingBox();
+        const field = page.locator("#meetings-search"), fieldTop = (await field.boundingBox()).y;
         assert(await list.evaluate(node => node.scrollHeight > node.clientHeight), 'Long history must scroll inside its body');
         await list.evaluate(node => { node.scrollTop = node.scrollHeight; });
         const after = await title.boundingBox();
         assert(Math.abs(before.y - after.y) <= 1, 'History title must remain visible while scrolling');
         assert(await page.getByRole('button', { name: 'Закрыть список встреч', exact: true }).evaluate(node => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }), 'History close button must stay in the viewport');
+        assert.equal((await field.boundingBox()).y, fieldTop, 'Search remains accessible at the end of the list');
         await shot('meetings-long-' + theme);
         await page.keyboard.press('Escape');
       }
@@ -570,7 +665,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByRole('button', { name: 'Без проекта', exact: true }).click();
       await page.getByRole('button', { name: 'Изменить проект Поиск заявок', exact: true }).click(); await page.getByRole('heading', { name: 'Изменить проект', exact: true }).waitFor(); await shot('projects-edit');
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Итоги встречи', exact: true }).first().click(); await page.getByText('Пока нет расшифровки.', { exact: true }).waitFor(); await page.getByRole('button', { name: 'Добавить пункт вручную', exact: true }).click(); await shot('results-empty-manual');
+      await page.getByRole('button', { name: 'Итоги встречи', exact: true }).first().click(); await page.getByText('Пока нет расшифровки.', { exact: true }).waitFor(); await page.getByRole('button', { name: 'Задача', exact: true }).click(); await page.getByRole('textbox', { name: 'Текст итога', exact: true }).waitFor(); await shot('results-empty-manual');
       await page.keyboard.press('Escape');
       assert.deepEqual(errors, []); console.log(JSON.stringify({ status: 'passed', gallery: ['assistant empty', 'five settings tabs', 'update progress/error', 'meetings list/empty', 'project edit', 'manual result'] })); return;
     }
@@ -675,6 +770,13 @@ const { execFileSync } = require('node:child_process');
       for (const locale of ['en', 'ru']) for (const theme of ['light', 'dark']) {
         const fixture = copy[locale];
         await page.goto(fixtureUrl + '?fixtureLocale=' + locale); await page.evaluate(() => document.fonts.ready);
+        const { screens, clip } = await require('./request-search-demo.cjs').screenShare(browser, locale);
+        await page.evaluate(async data => {
+          const image = new Image();
+          image.src = 'data:image/jpeg;base64,' + data;
+          await image.decode();
+          window.uiFixture.share = image;
+        }, screens[0]);
         await page.evaluate(({ result, transcript, assignee, dueDate, recapTask }) => {
           window.uiFixture.recap = result.map(([type, text], i) => ({
             id: 'item-' + i, sessionId: 'earlier', startedAt: '2026-10-19T13:00:00Z', title: '',
@@ -710,6 +812,19 @@ const { execFileSync } = require('node:child_process');
         await page.locator('.transcript').getByText(fixture.transcript.at(-1)[1], { exact: true }).waitFor();
         await page.getByText(locale === 'en' ? /Before a search,/ : /Перед поиском/).first().waitFor();
         await clearFocus(`main ${locale} ${theme}`);
+        if (locale === 'ru' && theme === 'dark') {
+          await page.locator('.live-capture-trigger').click();
+          await page.getByRole('menuitem', {name:'Клип без звука'}).waitFor();
+          await page.mouse.move(0, 0);
+          await page.screenshot({path:'test-results/gallery-capture-menu.png', animations:'disabled'});
+          await page.keyboard.press('Escape');
+          await page.locator('#assistant-question').click();
+          await page.locator('#assistant-question').fill('Какие рекомендации по проверке прав даёт OWASP?');
+          await page.getByRole('button', {name:'Веб-поиск'}).waitFor();
+          await page.screenshot({path:'test-results/gallery-web-question.png', animations:'disabled'});
+          await page.locator('#assistant-question').fill('');
+          await clearFocus('question');
+        }
         const split = `readme-split-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${split}`, animations: 'disabled' }); screenshots.push(split);
         await chooseLayout(locale === 'en' ? 'Inline replies' : 'Ответы в ленте');
@@ -727,6 +842,19 @@ const { execFileSync } = require('node:child_process');
         const pinned = `readme-pinned-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${pinned}`, animations: 'disabled' }); screenshots.push(pinned);
         await page.setViewportSize({ width: 1264, height: 841 });
+        await page.getByRole('button', { name: locale === 'en' ? 'Screen & files' : 'Экран и файлы', exact: true }).click();
+        const materials = page.locator('.materials-dialog');
+        await materials.getByRole('button', { name: locale === 'en' ? 'Silent clip' : 'Клип без звука' }).waitFor();
+        await materials.locator('.preview img').evaluate(image => image.decode());
+        await materials.locator('#meeting-goal').fill(locale === 'en' ?
+          'Check whether the orders API hides orders from other projects.' :
+          'Проверить доступ к заказу из другого проекта.');
+        await materials.getByRole('heading', { level: 2 }).first().click();
+        await materials.locator('.materials-body').evaluate(node => { node.scrollTop = 0; });
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: `test-results/readme-capture-${locale}-${theme}.png`, animations: 'disabled' });
+        await page.keyboard.press('Escape');
+        await materials.waitFor({ state: 'hidden' });
         await page.evaluate(() => window.uiFixture.emit('sttStatus', {
           state:'ready', backend:'CPU', pending:2, oldestQueuedAt:Date.now() - 11500
         }));
@@ -738,7 +866,11 @@ const { execFileSync } = require('node:child_process');
         await page.evaluate(() => window.uiFixture.emit('sttStatus', {state:'ready', backend:'CPU', pending:0}));
         await page.locator('.capture-progress').waitFor({state:'hidden'});
         if (locale === 'en' && theme === 'light') {
-          await page.setViewportSize({ width: 744, height: 800 });
+          await clearFocus('sidebar after closing materials');
+          await page.setViewportSize({ width: 1176, height: 800 });
+          await page.mouse.move(0, 0);
+          await page.screenshot({ path: 'test-results/side-wide-en.png', animations: 'disabled' });
+          await page.setViewportSize({ width: 904, height: 800 });
           await page.mouse.move(0, 0);
           await page.screenshot({ path: 'test-results/side-narrow-en.png', animations: 'disabled' });
         }
@@ -748,11 +880,11 @@ const { execFileSync } = require('node:child_process');
         await page.getByRole('button', { name: fixture.resultsButton, exact: true }).first().click();
         await page.evaluate(en => {
           const lines = en ? [
-            'Agreed. Check access first and return no customer data on denial.',
+            'Our test got a 200 and order #4812 from a different project. Return 404 instead, just like a missing order.',
             'Alex, please confirm the search API contract with the frontend team by Friday.',
             'Do we need to log denied searches for audits?'
           ] : [
-            'Договорились. Сначала проверяем доступ, при отказе не возвращаем данные клиента.',
+            'Тест получил код 200 и заказ №4812 из другого проекта. Давайте возвращать 404, как для отсутствующего заказа.',
             'Алексей, до пятницы согласуй контракт API поиска с фронтендом.',
             'Нужно ли записывать отказы в журнал аудита?'
           ];
@@ -762,63 +894,65 @@ const { execFileSync } = require('node:child_process');
           }));
         }, locale === 'en');
         await page.clock.fastForward(24_000 - 550); // Already advanced for the queue age.
-        await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['review-line-' + index], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items: fixture.result, assignee: fixture.assignee, dueDate: fixture.dueDate });
-        await page.getByText(fixture.result[0][1], { exact: true }).waitFor();
+        const decision = locale === 'en' ? 'Return 404 for orders outside the current project.' : 'Для заказа из другого проекта возвращать 404.';
+        const items = [['decision', decision], ...fixture.result.slice(1)];
+        await page.evaluate(({ items, assignee, dueDate }) => window.uiFixture.emit('results', { sessionId: 'new', revision: 1, items: items.map(([type, text], index) => ({ id: `readme-result-${index}`, type, text, evidenceIds: ['review-line-' + index], status: 'confirmed', author: 'assistant', assignee: type === 'task' ? assignee : '', dueDate: type === 'task' ? dueDate : '' })) }), { items, assignee: fixture.assignee, dueDate: fixture.dueDate });
+        await page.getByText(decision, { exact: true }).waitFor();
         await clearFocus(`results ${locale} ${theme}`);
         const results = `readme-results-${locale}-${theme}.png`;
         await page.screenshot({ path: `test-results/${results}`, animations: 'disabled' }); screenshots.push(results);
         await page.keyboard.press('Escape');
-        // A short screen share showing how the search API handles a denied request.
-        await page.evaluate(en => {
+        await page.evaluate(({ images, clip }) => {
           const s = window.uiFixture;
           s.images = {};
-          s.series = Array.from({ length: 5 }, (_, i) => {
+          s.series = images.map((image, i) => {
             const id = 'frame-000' + (i + 1) + '.jpg';
-            const board = document.createElement('canvas');
-            board.width = 1200; board.height = 600;
-            const ctx = board.getContext('2d');
-            const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, 22); ctx.fill(); };
-            const text = (value, x, y, font, color = '#162538') => { ctx.fillStyle = color; ctx.font = font; ctx.fillText(value, x, y); };
-            ctx.fillStyle = '#f3f6fb'; ctx.fillRect(0, 0, board.width, board.height);
-            text(en ? 'REQUEST SEARCH     /     API REVIEW' : 'ПОИСК ЗАЯВОК     /     РАЗБОР API', 62, 69, '600 20px Segoe UI', '#506581');
-            text(en ? 'What if access is denied?' : 'Что увидит менеджер без доступа?', 60, 151, 'bold 50px Segoe UI');
-            const labels = en ? ['Request', 'Access check', 'Response'] : ['Запрос', 'Проверка прав', 'Ответ'];
-            const values = ['GET /orders/42', en ? 'Other team' : 'Чужой проект', '404 Not Found'];
-            labels.forEach((label, col) => {
-              const x = 60 + col * 380;
-              const active = col === Math.min(i, 2);
-              box(x, 222, 320, 158, active ? '#254893' : '#ffffff');
-              text(label, x + 24, 277, '600 24px Segoe UI', active ? '#c1d9ff' : '#506581');
-              text(values[col], x + 24, 334, 'bold 32px Segoe UI', active ? '#ffffff' : '#132c50');
-              if (col < 2) {
-                ctx.strokeStyle = '#627da0'; ctx.lineWidth = 3; ctx.beginPath();
-                ctx.moveTo(x + 332, 301); ctx.lineTo(x + 368, 301); ctx.lineTo(x + 358, 291);
-                ctx.moveTo(x + 368, 301); ctx.lineTo(x + 358, 311); ctx.stroke();
-              }
-            });
-            text(en ? 'No customer data leaves the project.' : 'Данные клиента остаются внутри проекта.', 60, 492, '600 32px Segoe UI');
-            text(en ? 'The response matches a missing order.' : 'Такой же ответ получим, если заявки нет.', 60, 541, '26px Segoe UI', '#506581');
-            ctx.fillStyle = '#254893'; ctx.fillRect(0, 593, (i + 1) * 240, 7);
-            s.images[id] = board.toDataURL('image/jpeg', 0.94);
+            s.images[id] = 'data:image/jpeg;base64,' + image;
             return { id, atMs: 53000 + i * 1000, burst: 'demo' };
           });
-        }, locale === 'en');
+          s.series.push({ id: 'clip-01.webm', atMs: 58000, clipMs: 2500 });
+          window.callme.readClip = async () => Uint8Array.from(atob(clip), c => c.charCodeAt(0));
+        }, { images: screens, clip });
         await page.setViewportSize({ width: 1264, height: 841 });
         await page.locator('.finish-meeting').click();
         await page.waitForFunction(() => window.uiFixture.requests.at(-1)?.mode === 'summary');
         await page.evaluate(text => window.uiFixture.emit('assistant', {
           id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'summary', state: 'done',
           createdAt: Date.now(), text
-        }), locale === 'en' ? 'We agreed to check permissions before searching. The API contract is due Friday. Audit logging is still open.'
-          : 'Решили проверять доступ до поиска. До пятницы согласуем контракт API. Вопрос о журнале аудита пока открыт.');
+        }), locale === 'en' ? 'The test exposed order #4812 from another project. Return 404 without order details. Alex will confirm the API contract by Friday.'
+          : 'В тесте виден заказ №4812 из другого проекта. Договорились возвращать 404 без данных заказа. Алексей согласует контракт API до пятницы.');
         const review = page.locator('.meeting-review');
         await review.locator('.review-summary').waitFor();
         await review.getByRole('checkbox').nth(0).check();
         await review.getByRole('checkbox').nth(1).check();
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-review-' + locale + '-' + theme + '.png', animations: 'disabled'});
-        await review.locator('.review-filmstrip button').nth(1).click();
-        const viewer = page.getByRole('dialog', { name: locale === 'en' ? 'Meeting screenshots' : 'Кадры встречи' });
+        await review.locator('.review-filmstrip button').last().click();
+        const viewer = page.getByRole('dialog', { name: locale === 'en' ? 'Screenshots and clips' : 'Кадры и клипы' });
+        await viewer.locator('.clip-controls input').fill('1300');
+        await page.waitForFunction(() => {
+          const video = document.querySelector('.frame-clip video');
+          return video && !video.seeking && video.currentTime >= 1.1;
+        });
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-clip-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await viewer.getByRole('button', {name: locale === 'en' ? 'Still frame' : 'Стоп-кадр', exact:true}).click();
+        const surface = page.locator('.frame-markup-surface canvas');
+        if (locale === 'en' && theme === 'dark' && process.env.CALLME_DEMO_STILL) {
+          const image = await surface.evaluate(canvas => canvas.toDataURL().split(',')[1]);
+          await fs.writeFile('test-results/demo-still.png', Buffer.from(image, 'base64'));
+        }
+        await surface.waitFor();
+        const rect = await surface.boundingBox();
+        await page.mouse.move(rect.x + rect.width * .49, rect.y + rect.height * .64);
+        await page.mouse.down();
+        await page.mouse.move(rect.x + rect.width * .26, rect.y + rect.height * .755, { steps: 6 });
+        await page.mouse.up();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-markup-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await page.keyboard.press('Escape');
+        await viewer.locator('[data-frame="frame-0003.jpg"]').click();
+        await viewer.locator('.frame-stage img').waitFor();
         if (locale === 'ru' && theme === 'dark') {
           // A moved file must not cause a partial attachment or a misleading preview.
           await page.setViewportSize({ width: 680, height: 540 });
@@ -839,6 +973,7 @@ const { execFileSync } = require('node:child_process');
           await viewer.getByRole('img', { name: 'Кадр в 00:56' }).waitFor();
           assert.equal(await viewer.evaluate(el => el.scrollWidth <= el.clientWidth), true);
           await page.keyboard.press('ArrowLeft');
+          await viewer.getByRole('img', { name: 'Кадр в 00:55' }).waitFor();
           await page.setViewportSize({ width: 1264, height: 841 });
         }
         await viewer.getByRole('button', { name: locale === 'en' ? 'Attach series (5)' : 'Добавить серию (5)' }).click();
@@ -846,15 +981,47 @@ const { execFileSync } = require('node:child_process');
         await viewer.locator('.frame-strip img').nth(4).waitFor();
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-frames-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await viewer.getByRole('button', { name: locale === 'en' ? 'Remove series (5)' : 'Убрать серию (5)' }).click();
+        await viewer.getByRole('button', { name: locale === 'en' ? 'Select area' : 'Выделить область' }).click();
+        const canvas = viewer.locator('.frame-crop-canvas');
+        await canvas.waitFor();
+        const box = await canvas.boundingBox();
+        await page.mouse.move(box.x + box.width * .108, box.y + box.height * .405);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width * .53, box.y + box.height * .795, { steps: 8 });
+        await page.mouse.up();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-area-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await viewer.getByRole('button', { name: locale === 'en' ? 'Attach area' : 'Добавить область' }).click();
+        await viewer.getByRole('button', { name: locale === 'en' ? 'Analyze in Codex' : 'Анализ в Codex' }).click();
+        await page.locator('.frame-analysis canvas').waitFor();
+        await page.mouse.move(0, 0);
+        await page.screenshot({path: 'test-results/readme-analysis-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        await page.keyboard.press('Escape');
+        await page.locator('.frame-analysis').waitFor({state: 'hidden'});
         await page.keyboard.press('Escape');
         await viewer.waitFor({state: 'hidden'});
         await review.getByRole('button', {name: locale === 'en' ? 'Prepare task' : 'Подготовить задачу', exact: true}).click();
         await review.locator('#task-title').waitFor();
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-task-' + locale + '-' + theme + '.png', animations: 'disabled'});
+        if (locale === 'ru' && theme === 'dark') {
+          await page.clock.fastForward(1200);
+          const saved = await page.evaluate(() => window.uiFixture.drafts.new.attachments);
+          assert.equal(saved[0].id, 'frame-0003.jpg');
+          assert.ok(saved[0].crop.width < .51, 'The saved draft must reference the crop, not the whole frame');
+          // A cancelled markup must preserve the crop already selected for the handoff.
+          await review.getByRole('button', { name: /Разметить кадр/ }).click();
+          await page.locator('.frame-markup-surface canvas').waitFor();
+          await page.keyboard.press('Escape');
+          await viewer.waitFor({state: 'hidden'});
+        }
         await review.getByRole('button', { name: locale === 'en' ? 'Open in Codex' : 'Открыть в Codex', exact: true }).click();
         await review.locator('.review-handoff').waitFor();
-        assert.deepEqual(await page.evaluate(() => window.uiFixture.attached), { sessionId: 'new', ids: ['frame-0001.jpg', 'frame-0002.jpg', 'frame-0003.jpg', 'frame-0004.jpg', 'frame-0005.jpg'] });
+        const attached = await page.evaluate(() => window.uiFixture.attached);
+        assert.deepEqual(attached.ids, ['frame-0003.jpg']);
+        assert.equal(attached.sessionId, 'new');
+        assert.ok(attached.crops['frame-0003.jpg'].width < .51, 'handoff must retain the selected area');
         await page.mouse.move(0, 0);
         await page.screenshot({path: 'test-results/readme-handoff-' + locale + '-' + theme + '.png', animations: 'disabled'});
       }
@@ -1128,6 +1295,7 @@ const { execFileSync } = require('node:child_process');
       const motion = await page.locator('.onboarding-slide.is-entering').evaluate(node => getComputedStyle(node).animationDuration);
       assert(motion.split(',').every(value => parseFloat(value) <= 0.01), 'Reduced motion must disable slide animation');
       assert.equal(await page.locator('.onboarding-slide.is-leaving').evaluateAll(nodes => nodes.every(node => getComputedStyle(node).visibility === 'hidden')), true, 'Reduced motion must hide outgoing text');
+      await page.getByTestId('onboarding-back').click();
       await page.getByTestId('onboarding-skip').click();
       assert.equal(await page.evaluate(() => localStorage.getItem('callme.onboarding.dismissed.v1')), 'true');
       await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -1158,6 +1326,7 @@ const { execFileSync } = require('node:child_process');
       await choose('interface-locale', 'English'); await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.getByRole('button', { name: 'Start meeting', exact: true }).waitFor();
       await shot('en-light-main');
+      await page.evaluate(() => { window.uiFixture.runtimeStatus = { source: 'missing', executable:null, version:null }; });
       await settings(); await page.getByRole('tab', { name: 'Assistant', exact: true }).click();
       await page.getByText('Codex CLI is not installed', { exact: true }).waitFor();
       await shot('en-codex-missing');
@@ -1208,22 +1377,25 @@ const { execFileSync } = require('node:child_process');
       await page.getByRole('combobox', { name: 'Окно созвона', exact: true }).click();
       await page.getByRole('option', { name: /ДлинноеНазваниеОкнаБезПробелов/ }).click();
       await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'spacing-target', source: 'remote', startMs: 3000, endMs: 8000, text: 'Как в проекте устроена проверка прав доступа и что произойдёт при изменении условий? '.repeat(5) }));
+      await page.locator('.assistant-reply-target').waitFor();
       for (const theme of ['light', 'dark']) for (const width of [1264, 904]) {
         await page.setViewportSize({ width, height: width === 904 ? 641 : 841 });
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         const label = `${theme}-${width}`;
         views.push(await checkSpacing(page, `main-${label}`));
         const toolbar = await page.locator('.assistant-toolbar').evaluate(node => {
-          const button = node.querySelector('.button').getBoundingClientRect(), quote = node.querySelector('.assistant-reply-target').getBoundingClientRect();
-          return { gap: quote.top >= button.bottom ? quote.top - button.bottom : quote.left - button.right, quoteHeight: quote.height };
+          const composer = node.closest('.assistant-pane').querySelector('.assistant-composer');
+          const button = composer.querySelector('.composer-actions > .button:last-child').getBoundingClientRect();
+          const quote = node.querySelector('.assistant-reply-target').getBoundingClientRect();
+          return { gap: button.top - quote.bottom, inset: composer.getBoundingClientRect().right - button.right, quoteHeight: quote.height };
         });
-        assert(toolbar.gap >= 11, 'Reply quote must have at least 12px visual separation');
+        assert(toolbar.gap >= 11 && toolbar.inset >= 8 && toolbar.inset <= 10, 'Keep the reply action inside the composer, separate from the quote');
         assert(toolbar.quoteHeight <= 41, 'Long quote must use at most two lines');
         const materials = page.getByRole('button', { name: 'Экран и файлы', exact: true });
         await materials.hover();
         const before = await materials.boundingBox();
         await page.screenshot({ path: `test-results/spacing-main-${label}.png` });
-        await page.locator('.assistant-toolbar').screenshot({ path: `test-results/spacing-toolbar-${label}.png` });
+        await page.locator('.assistant-composer').screenshot({ path: `test-results/spacing-toolbar-${label}.png` });
         await materials.screenshot({ path: `test-results/spacing-materials-trigger-${label}.png` });
         await materials.focus();
         const focused = await materials.boundingBox();
@@ -1254,7 +1426,7 @@ const { execFileSync } = require('node:child_process');
         views.push(await checkSpacing(page, `results-${label}`));
         await page.keyboard.press('Escape');
       }
-      const result = { status: 'passed', views, checks: ['shared control bounds and icon centering', 'adjacent action spacing', '12px reply quote gap with bounded wrapping', 'focus geometry stability', 'no horizontal overflow', 'light/dark at1264 and904'] };
+      const result = { status: 'passed', views, checks: ['shared control bounds and icon centering', 'adjacent action spacing', 'bounded reply quote and inset composer action', 'focus geometry stability', 'no horizontal overflow', 'light/dark at1264 and904'] };
       await fs.writeFile('test-results/spacing-audit.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--transcript-follow')) {
@@ -1379,7 +1551,7 @@ const { execFileSync } = require('node:child_process');
       await switchProject(/^Поиск заявок/);
       assert.equal(await notes.inputValue(), '', 'never expose a loose draft in a project');
       await notes.fill('Проверить контракт');
-      await switchProject('Без проекта');
+      await switchProject(/^Без проекта$/);
       assert.equal(await notes.inputValue(), 'Личная подготовка');
       await notes.fill('');
       await switchProject(/^Поиск заявок/);
@@ -1387,6 +1559,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByRole('button', { name: /Поиск заявки/ }).click();
       await page.getByRole('button', { name: 'Новая встреча', exact: true }).click();
       assert.equal(await notes.inputValue(), 'Проверить контракт', 'history must not replace the project draft');
+      await page.evaluate(() => { window.uiFixture.elapsedMs = 32_000; });
       await start();
       assert.equal(await page.evaluate(() => window.uiFixture.writes.at(-1)?.text), 'Проверить контракт');
       // Switching layouts mid-call must not drop either draft or submit notes.
@@ -1405,14 +1578,14 @@ const { execFileSync } = require('node:child_process');
       await chooseLayout('Ответы в ленте');
       await button('Вопрос').click();
       await question.fill('');
-      await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'target', source: 'remote', startMs: 100, endMs: 450, text: 'Кто проверит права?' }));
+      await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'target', source: 'remote', startMs: 21000, endMs: 23700, text: 'Кто проверит права?' }));
       await question.press('Enter');
       const reply = page.locator('.transcript .assistant-message');
       await reply.getByText('Проверяем контекст…').waitFor();
       assert.equal(await page.evaluate(() => window.uiFixture.requests.at(-1)?.replyToLineId), 'target');
       await button('Свернуть').click();
       await page.evaluate(() => {
-        window.uiFixture.emit('transcript', { id: 'later', source: 'self', startMs: 500, endMs: 900, text: 'Я проверю права.' });
+        window.uiFixture.emit('transcript', { id: 'later', source: 'self', startMs: 26000, endMs: 28500, text: 'Я проверю права.' });
         window.uiFixture.emit('assistant', { id: window.uiFixture.requestIds.at(-1), role: 'assistant', kind: 'answer', replyToLineId: 'target', state: 'done', text: 'Проверю сегодня.', createdAt: Date.now() });
       });
       await button('Развернуть').click();
@@ -1475,7 +1648,7 @@ const { execFileSync } = require('node:child_process');
       assert.equal(await page.evaluate(() => window.uiFixture.requests.filter(request => request.mode === 'summary').length), 1, 'opening history must not auto summarize');
       await page.getByRole('button', { name: 'Новая встреча', exact: true }).click();
       assert.equal(await notes.inputValue(), '', 'a recorded draft must not resurface');
-      await switchProject('Без проекта');
+      await switchProject(/^Без проекта$/);
       assert.equal(await notes.inputValue(), '', 'a cleared draft must stay empty');
       await page.getByRole('button', { name: 'Настройки', exact: true }).click();
       await page.getByRole('tab', { name: 'Помощник', exact: true }).click();
@@ -1529,14 +1702,20 @@ const { execFileSync } = require('node:child_process');
       await review.getByRole('button', { name: 'Подтвердить и подготовить задачу' }).click();
       await page.locator('#task-title').waitFor();
       assert.deepEqual(await statuses(), ['confirmed', 'confirmed', 'draft']);
+      assert.equal(await page.evaluate(() => window.uiFixture.drafts.new.body), await page.locator('#task-description').inputValue(),
+        'The first prepared task must survive leaving without typing');
       assert.equal(await page.evaluate(() => window.uiFixture.copied.length), 0);
       await page.getByRole('button', { name: 'Скопировать задачу' }).click();
       await page.getByText('Задача скопирована').waitFor();
       const [copied] = await page.evaluate(() => window.uiFixture.copied);
       assert(copied.includes('Сверить сроки') && copied.includes('Релиз в пятницу') && !copied.includes('Устаревший срок') && !copied.includes('Реплика пришла') && !copied.includes('Уточнили сроки.'));
-      await page.getByRole('button', { name: 'Сохранить Markdown' }).click();
+      await page.getByRole('button', { name: 'Сохранить задачу' }).click();
       await page.getByText('Файл Markdown сохранён').waitFor();
       assert.equal(await page.evaluate(() => window.uiFixture.markdown), '# ' + copied, 'file and clipboard must share the same reviewed selection');
+      const description = page.locator('#task-description');
+      const longBody = await description.inputValue() + '\nПодробности проверки.'.repeat(22) + '\nФинал';
+      await description.fill(longBody);
+      const reviewedText = await page.locator('#task-title').inputValue() + '\n\n' + longBody;
       const desktop = page.getByRole('button', { name: 'Открыть в Codex', exact: true });
       await page.evaluate(() => {
         const open = window.callme.openTaskInCodex;
@@ -1544,16 +1723,57 @@ const { execFileSync } = require('node:child_process');
       });
       await desktop.click();
       await page.getByText(/Не удалось открыть Codex/).waitFor();
+      const position = () => description.evaluate(field => [field.selectionStart, field.selectionEnd, field.scrollTop]);
+      await description.evaluate(field => {
+        field.focus();
+        field.setSelectionRange(field.value.length - 5, field.value.length);
+        field.scrollTop = field.scrollHeight;
+      });
+      const lastLine = await position();
+      assert(lastLine[2] > 0);
       await desktop.click();
       await page.getByText(/LazyCall можно закрыть/).waitFor();
-      assert.equal(await page.evaluate(() => window.uiFixture.taskHandoff), '# ' + copied);
+      assert.equal(await page.evaluate(() => window.uiFixture.taskHandoff), '# ' + reviewedText);
       const handoff = page.getByRole('main', { name: 'Черновик для Codex' });
       const receipt = handoff.locator('.review-handoff');
-      assert.equal(await receipt.locator('h3').textContent() + '\n\n' + await receipt.locator(':scope > p').textContent(), copied);
+      assert.equal(await receipt.locator('h3').textContent() + '\n\n' + await receipt.locator(':scope > p').textContent(), reviewedText);
       await handoff.getByRole('button', { name: 'Вернуться к задаче' }).click();
       const editor = page.getByRole('main', { name: 'Черновик задачи' });
-      assert.equal(await editor.locator('#task-title').inputValue() + '\n\n' + await editor.locator('#task-description').inputValue(), copied);
+      assert.equal(await editor.locator('#task-title').inputValue() + '\n\n' + await editor.locator('#task-description').inputValue(), reviewedText);
+      assert.deepEqual(await position(), lastLine, 'Returning from Codex should keep the selected text and scroll offset');
+      const discard = page.getByRole('dialog', { name: 'Несохранённые правки задачи' });
+      await page.evaluate(() => {
+        window.uiFixture.saveDraft = window.callme.saveTaskDraft;
+        window.callme.saveTaskDraft = async () => { throw Error('disk full'); };
+      });
+      await description.fill('После экспорта проверим два срока.');
+      await page.getByText('Не удалось сохранить черновик на устройстве.').waitFor();
+      await button('Новая встреча').click();
+      await discard.waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.');
+      await button('К выбору пунктов').click();
+      await review.getByText('Реплика пришла во время остановки.').waitFor();
+      await include.uncheck();
+      await button('Подготовить задачу').click();
+      await button('Остаться').click();
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.');
+      assert(await button('Сохранить задачу').isEnabled(), 'Returning to an edited draft must restore its original selection');
+      await page.locator('.project-picker-trigger').click();
+      await page.locator('.projects-dialog').getByRole('button', { name: /^Поиск заявок/ }).click();
+      await button('Остаться').click();
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.');
       await page.getByRole('button', { name: 'К записи', exact: true }).click();
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Продолжить задачу');
+      await button('Встречи').click();
+      await page.getByRole('button', { name: /Поиск заявки/ }).click();
+      await button('Остаться').click();
+      await button('Продолжить задачу').click();
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.');
+      await page.evaluate(() => { window.callme.saveTaskDraft = window.uiFixture.saveDraft; });
+      await button('Повторить').click();
+      await page.getByText('Текст сохранён в этой встрече.').waitFor();
+      await button('К записи').click();
       await page.evaluate(() => {
         for (let index = 0; index < 30; index++) window.uiFixture.emit('assistant', { id: 'follow-assistant-' + index, role: 'assistant', text: 'Строка помощника '.repeat(18) + index, state: 'done', kind: 'answer', createdAt: Date.now() + index });
       });
@@ -1568,7 +1788,43 @@ const { execFileSync } = require('node:child_process');
       assert(Math.abs((await assistantArea.evaluate(area => area.scrollTop)) - pausedTop) <= 2, 'assistant updates must not pull a paused reader');
       await page.getByRole('button', { name: 'К последнему ответу', exact: true }).click();
       await page.waitForFunction(() => { const area = document.querySelector('.assistant-messages'); return area.scrollHeight - area.scrollTop - area.clientHeight < 25; });
-      const result = { status: 'passed', checks: ['timeline draft isolation, anchored stream and proposed task', 'auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'inline evidence and opt-in task copy', 'assistant stream follows, pauses, and resumes'] };
+      await page.evaluate(() => window.uiFixture.emit('assistant', { id: 'follow-grow', role: 'assistant', text: 'Новый поток завершён.', state: 'done', kind: 'answer', createdAt: Date.now() }));
+      const savedResults = await page.evaluate(() => window.callme.meetingResults());
+      await button('Новая встреча').click();
+      await button('Начать встречу').waitFor();
+      await page.evaluate(results => {
+        const open = window.callme.openMeeting;
+        window.uiFixture.savedMeetings = [{ id: 'new', title: 'Проверка сроков', startedAt: new Date().toISOString(), hasTaskDraft: !!window.uiFixture.drafts.new }];
+        // Simulate a result correction while the reviewed task was closed.
+        results.revision++;
+        results.items.find(item => item.id === 'second').text = 'Релиз в среду';
+        window.callme.openMeeting = async id => ({ ...await open(id), results });
+      }, savedResults);
+      await button('Встречи').click();
+      await button('Продолжить задачу').click();
+      await description.waitFor();
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.', 'A remounted editor must restore manual edits');
+      await description.fill('Ненужная правка');
+      await button('Отменить правки').click();
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.');
+      await button('Скопировать черновик').click();
+      await page.getByText('Черновик скопирован').waitFor();
+      assert.equal(await page.evaluate(() => window.uiFixture.copied.at(-1)), await page.locator('#task-title').inputValue() + '\n\nПосле экспорта проверим два срока.');
+      assert(await desktop.isDisabled() && await button('Сохранить задачу').isDisabled(), 'Old evidence must not transfer as a reviewed task');
+      const replaceFromResults = async () => {
+        await button('К выбору пунктов').click();
+        await review.getByRole('checkbox', { name: /Релиз в среду/ }).check();
+        await button('Подготовить задачу').click();
+      };
+      await replaceFromResults();
+      await button('Оставить черновик').click();
+      assert.equal(await description.inputValue(), 'После экспорта проверим два срока.');
+      assert.equal(await page.evaluate(() => window.uiFixture.drafts.new.body), 'После экспорта проверим два срока.', 'Cancellation must preserve the saved draft');
+      await replaceFromResults();
+      await button('Заменить текст').click();
+      assert.match(await description.inputValue(), /Релиз в среду/);
+      assert(await desktop.isEnabled(), 'Reviewing the new source unblocks handoff');
+      const result = { status: 'passed', checks: ['timeline draft isolation, anchored stream and proposed task', 'auto summary once', 'history no auto summary', 'auto summary opt-out', 'silent stop clears pending state', 'drained stop line summarized', 'inline evidence and opt-in task copy', 'unsaved task edits on rebuild, project, history and new meeting', 'assistant stream follows, pauses, and resumes'] };
       await fs.mkdir('test-results', { recursive: true }); await fs.writeFile('test-results/workflow-ui.json', JSON.stringify(result, null, 2)); console.log(JSON.stringify(result)); return;
     }
     if (process.argv.includes('--project-context')) {
@@ -1692,8 +1948,8 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Идёт встреча', { exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Заметки', exact: true }).fill('Заметка для передачи в Codex');
       await page.getByRole('button', { name: 'Завершить', exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Включить заметки в задачу' }).check();
       await page.getByRole('button', { name: 'Создать из заметок', exact: true }).click();
+      assert.match(await page.locator('#task-description').inputValue(), /Заметка для передачи в Codex/);
       await page.locator('#task-title').fill('Контракт API');
       await page.locator('#task-description').fill('Проверить ответ 404');
       await page.locator('.project-picker-trigger').click();
@@ -1768,7 +2024,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByText('Пока нет расшифровки.', { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Составить итоги', exact: true }).count(), 0, 'empty recording must not show a disabled generation action');
       await page.screenshot({ path: 'test-results/results-empty-light-1264.png' });
-      await page.getByRole('button', { name: 'Готово', exact: true }).click();
+      await page.getByRole('button', { name: 'К встрече', exact: true }).click();
       await page.getByRole('button', { name: 'Настройки', exact: true }).click();
       await page.getByRole('tab', { name: 'Помощник', exact: true }).click();
       const modelSelect = page.getByRole('combobox', { name: 'Модель', exact: true });
@@ -1876,7 +2132,6 @@ const { execFileSync } = require('node:child_process');
     await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
     await page.getByRole('textbox', { name: 'Заметки', exact: true }).fill('Заметка для подготовки итогов');
     await page.getByRole('button', { name: 'Итоги встречи', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Добавить пункт вручную', exact: true }).click();
     await page.getByRole('button', { name: 'Решение', exact: true }).click();
     await page.getByRole('textbox', { name: 'Текст итога', exact: true }).fill('Подготовить критерии поиска');
     await page.getByRole('button', { name: 'Сохранить', exact: true }).last().click();
@@ -1898,7 +2153,7 @@ const { execFileSync } = require('node:child_process');
     assert.equal(await page.getByRole('button', { name: 'Убрать файл Описание проекта.md', exact: true }).count(), 0);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.materials-dialog').open);
-    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Экран и файлы');
+    assert.ok(await page.getByRole('button', { name: 'Экран и файлы', exact: true }).evaluate(button => document.activeElement === button), 'Focus returns to the materials trigger');
     assert.equal((await page.evaluate(() => window.callme.projectContext())).goal, 'Понять сценарий поиска');
     await page.getByRole('button', { name: 'Встречи', exact: true }).click();
     await page.getByRole('button', { name: /Поиск заявки/ }).click();
@@ -1919,7 +2174,7 @@ const { execFileSync } = require('node:child_process');
       await page.getByRole('button', { name: 'Остановить', exact: true }).click();
       await page.getByText('Ответ остановлен.', { exact: true }).last().waitFor();
     };
-    assert.equal(await page.getByRole('button', { name: 'Спросить по записи', exact: true }).getAttribute('title'), 'Enter');
+    assert.equal(await page.getByRole('button', { name: 'Отправить', exact: true }).getAttribute('title'), 'Enter');
     const initialRequestCount = await requestCount();
     await composer.fill('Первая строка');
     await composer.press('Shift+Enter');
@@ -1940,17 +2195,16 @@ const { execFileSync } = require('node:child_process');
     await page.getByRole('checkbox', { name: 'Enter отправляет вопрос', exact: true }).uncheck();
     await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
     assert.equal((await page.evaluate(() => window.callme.settings())).values.enterToSend, false);
-    assert.equal(await page.getByRole('button', { name: 'Спросить по записи', exact: true }).getAttribute('title'), 'Ctrl+Enter');
+    assert.equal(await page.getByRole('button', { name: 'Отправить', exact: true }).getAttribute('title'), 'Ctrl+Enter');
     const ctrlRequestCount = await requestCount();
     await composer.fill('Отправить с Ctrl+Enter');
     await composer.press('Control+Enter');
     await page.waitForFunction(count => window.uiFixture.requests.length === count + 1, ctrlRequestCount);
     assert.equal((await page.evaluate(() => window.uiFixture.requests.at(-1))).text, 'Отправить с Ctrl+Enter');
     await cancelAssistant();
-    await page.getByRole('checkbox', { name: 'Загуглить', exact: true }).check();
     await composer.fill('Найди рекомендации по поиску');
     const researchRequestCount = await requestCount();
-    await page.getByRole('button', { name: 'Спросить по записи', exact: true }).click();
+    await page.getByRole('button', { name: 'Веб-поиск', exact: true }).click();
     await page.waitForFunction(count => window.uiFixture.requests.length === count + 1, researchRequestCount);
     assert.deepEqual((await page.evaluate(() => window.uiFixture.requests.at(-1))), { text: 'Найди рекомендации по поиску', mode: 'research', webSearch: true, note: 'Новая заметка сохранённой встречи' });
     const researchRequestId = await page.evaluate(() => window.uiFixture.requestIds.at(-1));
@@ -2043,18 +2297,20 @@ const { execFileSync } = require('node:child_process');
     await page.waitForFunction(() => window.uiFixture.requests.length === 1);
     assert.equal((await page.evaluate(() => window.uiFixture.requests[0])).note, 'Подготовить вопросы о правах доступа');
     await page.getByRole('button', { name: 'Ещё', exact: true }).click();
-    assert(await page.getByRole('menuitem', { name: 'Экспорт', exact: true }).isEnabled());
+    assert(await page.getByRole('menuitem', { name: 'Экспорт встречи', exact: true }).isEnabled());
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Остановить', exact: true }).click();
     const meetingWindow = page.getByRole('combobox', { name: 'Окно созвона', exact: true });
     if (await page.locator('select.ui-select').count()) await meetingWindow.selectOption('window:fixture');
     else { await meetingWindow.click(); await page.getByRole('option', { name: /Обсуждение проекта/ }).click(); }
+    await page.evaluate(() => { window.uiFixture.elapsedMs = 72_000; });
     await page.getByRole('button', { name: 'Новая встреча', exact: true }).click();
     await page.getByText('Идёт встреча', { exact: true }).waitFor();
     assert.equal((await page.evaluate(() => window.uiFixture.writes.at(-1))).text, 'Подготовить вопросы о правах доступа');
     assert.equal(await page.locator('.assistant-message').count(), 0);
     await page.evaluate(() => window.uiFixture.emit('transcript', { id: 'live-target', source: 'remote', startMs: 65000, endMs: 68000, text: 'Кто проверит доступ к заявке?' }));
     await page.getByRole('button', { name: 'Подсказать ответ', exact: true }).waitFor();
+    await page.locator('.timer').filter({ hasText: /01:1[2-9]/ }).waitFor();
     await page.screenshot({ path: 'test-results/assistant-live-target-v8.png' });
     await page.getByRole('button', { name: 'Экран и файлы', exact: true }).click();
     await page.getByRole('button', { name: 'Кадр сейчас', exact: true }).click();
@@ -2087,6 +2343,7 @@ const { execFileSync } = require('node:child_process');
     await page.evaluate(() => window.uiFixture.emit('assistant', { id: 'request-2', role: 'assistant', text: 'Обсудили критерии поиска и проверку доступа.', state: 'done', kind: 'summary', createdAt: Date.now() }));
     await page.setViewportSize({ width: 1264, height: 841 });
     await page.waitForTimeout(200);
+    await page.mouse.move(0, 0);
     await page.screenshot({ path: 'test-results/assistant-main-done-v8.png' });
     await page.setViewportSize({ width: 904, height: 641 });
     await page.screenshot({ path: 'test-results/assistant-main-done-small-v8.png' });

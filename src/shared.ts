@@ -2,7 +2,32 @@ export type SourceRole = "self" | "remote";
 export type FrameStatus = "saved" | "limit" | "skipped" | "off";
 export const MAX_TASK_FRAMES = 10;
 export const MAX_MEETING_FRAMES = 200;
-export interface MeetingFrame { id: string; atMs: number; burst?: string }
+export const MAX_MEETING_CLIPS = 10;
+export const MAX_CLIP_BYTES = 8 * 1024 * 1024;
+export const MAX_CLIP_MS = 10_000;
+export const CLIP_SHORTCUT = "Ctrl+Alt+F9";
+export interface MeetingFrame { id: string; atMs: number; burst?: string; clipMs?: number; still?: true }
+export interface FrameCrop { x: number; y: number; width: number; height: number }
+
+// Normalized edges refer to the source JPEG, never to the letterboxed viewer.
+export function validatedFrameCrop(crop: FrameCrop): FrameCrop {
+  const { x, y, width: w, height: h } = crop;
+  if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || x >= 1 || y >= 1 ||
+      w <= 0 || h <= 0 || x + w > 1 + Number.EPSILON || y + h > 1 + Number.EPSILON) {
+    throw new Error("Проверьте выделенную область кадра");
+  }
+  return { x, y, width: w, height: h };
+}
+export function frameCropPixels(crop: FrameCrop, width: number, height: number): FrameCrop {
+  const { x, y, width: w, height: h } = validatedFrameCrop(crop);
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
+    throw new Error("Проверьте выделенную область кадра");
+  }
+  const left = Math.min(width - 1, Math.round(x * width));
+  const top = Math.min(height - 1, Math.round(y * height));
+  return { x: left, y: top, width: Math.max(1, Math.round((x + w) * width) - left),
+    height: Math.max(1, Math.round((y + h) * height) - top) };
+}
 export const FRAME_MAX_AGE_MS = 30_000;
 export interface AppSettings { language: "ru" | "en" | "auto"; locale: "system" | "ru" | "en"; compute: "auto" | "cpu"; autoHints: boolean; autoSummary: boolean; screenContext: boolean; enterToSend: boolean; model: string; reasoningEffort: string; theme: "light" | "dark" | "system" }
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = { language: "ru", locale: "system", compute: "auto", autoHints: false, autoSummary: true, screenContext: true, enterToSend: true, model: "", reasoningEffort: "default", theme: "system" };
@@ -54,11 +79,21 @@ export interface ContextFile { id: string; name: string; bytes: number; relative
 export interface ContextFolderFile { id: string; name: string; bytes: number; recommended?: boolean; reason?: string; changed?: boolean }
 export interface ContextFolderPreview { id: string; name: string; files: ContextFolderFile[]; maxFiles: number; maxBytes: number; truncated: boolean; selectedIds?: string[]; requiresConfirmation?: boolean }
 export interface ProjectContext { goal: string; files: ContextFile[] }
-export interface Project { id: string; name: string; description: string; createdAt: string; updatedAt: string }
+export interface Project { id: string; name: string; description: string; createdAt: string; updatedAt: string; archived?: boolean }
 export interface ProjectInput { name: string; description: string }
 export interface WorkspaceSnapshot { project: Project | null; context: ProjectContext }
 export interface ResultItem { id: string; type: "decision" | "task" | "question"; text: string; evidenceIds: string[]; status: "draft" | "confirmed" | "rejected"; author: "user" | "assistant"; assignee: string; dueDate: string; evidenceStale?: boolean }
 export interface MeetingResults { sessionId: string; revision: number; items: ResultItem[]; transcriptStale?: boolean }
+/** Local editor text and references only. Never include these in meeting or assistant exports. */
+export interface DraftAttachment { id: string; crop?: FrameCrop }
+export interface SavedTaskDraft {
+  title: string;
+  body: string;
+  revision: number;
+  itemIds: string[];
+  note: string;
+  attachments?: DraftAttachment[];
+}
 export interface ProjectRecapItem extends Pick<ResultItem, "id" | "type" | "text" | "assignee" | "dueDate"> {
   sessionId: string;
   revision?: number;
@@ -68,8 +103,13 @@ export interface ProjectRecapItem extends Pick<ResultItem, "id" | "type" | "text
   evidence: Pick<TranscriptLine, "id" | "text" | "startMs">[];
 }
 export interface ProjectRecap { projectId: string; items: ProjectRecapItem[] }
+export interface TaskRef { projectId: string; sessionId: string; itemId: string }
+export interface ProjectOverviewItem extends ProjectRecapItem {
+  links: (TaskRef & { projectName: string; text: string })[];
+}
 export interface RecapChange { projectId: string; sessionId: string; itemId: string; revision: number; handled: boolean }
-export interface MeetingSummary { id: string; startedAt: string; endedAt?: string; title: string; interrupted: boolean; projectId?: string; projectName?: string }
+export interface MeetingSummary { id: string; startedAt: string; endedAt?: string; title: string; interrupted: boolean; projectId?: string; projectName?: string; hasTaskDraft?: boolean }
+export interface MeetingSearchResult extends MeetingSummary { match?: string }
 export interface MeetingStorageUsage { journalBytes: number; frameBytes: number; skipped: number }
 export type MeetingDeletion = "deleted" | "busy" | "unsafe" | "partial";
 export const captureInterruptions = ["microphone", "audio", "window", "output", "sleep"] as const;
@@ -146,11 +186,20 @@ export interface DesktopApi {
   disconnectCodexIntegration(): Promise<CodexIntegration>;
   agentModels(): Promise<AgentModel[]>;
   listProjects(): Promise<Project[]>;
+  archiveProject(id: string, archived: boolean): Promise<Project>;
+  moveMeeting(id: string, from: string | null, to: string | null): Promise<void>;
+  projectOverview(projectId: string): Promise<ProjectOverviewItem[]>;
+  setOverviewHandled(change: RecapChange): Promise<void>;
+  linkTasks(a: TaskRef, b: TaskRef, linked: boolean): Promise<void>;
   workspace(): Promise<WorkspaceSnapshot>;
   createProject(input: ProjectInput): Promise<Project>;
   updateProject(id: string, input: ProjectInput): Promise<Project>;
   selectProject(id: string | null): Promise<WorkspaceSnapshot>;
   meetingResults(): Promise<MeetingResults>;
+  readTaskDraft(sessionId: string): Promise<(SavedTaskDraft & { unavailable?: string[] }) | null>;
+  saveTaskDraft(sessionId: string, value: SavedTaskDraft | null): Promise<void>;
+  onTaskDraftCloseFailed(fn: (sessionId: string) => void): () => void;
+  discardTaskDraftFailure(sessionId: string): Promise<void>;
   saveMeetingResults(value: MeetingResults): Promise<MeetingResults>;
   onMeetingResults(fn: (value: MeetingResults) => void): () => void;
   agentStatus(): Promise<AgentStatus>;
@@ -169,11 +218,12 @@ export interface DesktopApi {
   importContextFolder(previewId: string, fileIds: string[], confirmed?: boolean): Promise<ProjectContext>;
   removeContextFile(id: string): Promise<ProjectContext>;
   listMeetings(): Promise<MeetingSummary[]>;
+  searchMeetings(query: string, projectId?: string | null): Promise<MeetingSearchResult[]>;
   interruptedMeeting(): Promise<Pick<MeetingSummary, "id" | "startedAt"> | null>;
   dismissInterrupted(id: string): Promise<void>;
   meetingStorage(): Promise<MeetingStorageUsage>;
   deleteMeeting(id: string): Promise<MeetingDeletion>;
-  openMeeting(id: string): Promise<MeetingSnapshot>;
+  openMeeting(id: string): Promise<MeetingSnapshot & { workspace: WorkspaceSnapshot }>;
   openLink(url: string): Promise<void>;
   copyText(text: string, reviewedSession?: string): Promise<void>;
   reviewSelection(sessionId: string): void;
@@ -199,12 +249,19 @@ export interface DesktopApi {
   onFrameStatus(fn: (value: { sessionId: string; atMs: number; status: FrameStatus; id?: string; burst?: string }) => void): () => void;
   listFrames(sessionId: string): Promise<MeetingFrame[]>;
   readFrame(sessionId: string, id: string): Promise<string>;
+  saveClip(sessionId: string, atMs: number, durationMs: number, data: Uint8Array): Promise<MeetingFrame>;
+  /** null means the meeting reached its JPEG limit while the editor was open. */
+  saveStill(sessionId: string, atMs: number, dataUrl: string): Promise<MeetingFrame | null>;
+  analyzeFrames(sessionId: string, ids: string[], crops: Record<string, FrameCrop>): Promise<{ requestId: string; sessionId: string }>;
+  readClip(sessionId: string, id: string): Promise<Uint8Array>;
+  registerClipShortcut(sessionId: string): Promise<boolean>;
+  onClipShortcut(fn: (sessionId: string) => void): () => void;
   health(message: string, severity?: "info" | "error"): void;
   note(text: string, sessionId: string): Promise<void>;
   export(): Promise<boolean>;
   saveTaskMarkdown(text: string, reviewedSession?: string): Promise<boolean>;
-  openTaskInCodex(markdown: string, locale: "ru" | "en", sessionId?: string, frameIds?: string[]): Promise<string>;
-  saveTaskBundle(markdown: string, locale: "ru" | "en", sessionId: string, frameIds: string[]): Promise<string | null>;
+  openTaskInCodex(markdown: string, locale: "ru" | "en", sessionId?: string, frameIds?: string[], crops?: Record<string, FrameCrop>): Promise<string>;
+  saveTaskBundle(markdown: string, locale: "ru" | "en", sessionId: string, frameIds: string[], crops?: Record<string, FrameCrop>): Promise<string | null>;
   taskTitleCollision(sessionId: string, locale: "ru" | "en"): Promise<boolean>;
   continueInCodex(request: CodexMeetingRequest): Promise<CodexMeetingDraft>;
   openCodexThread(id: string): Promise<void>;

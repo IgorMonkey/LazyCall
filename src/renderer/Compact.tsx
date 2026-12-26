@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import type { CompactSnapshot, TranscriptLine } from "../shared";
 import { MessageText } from "./MessageText";
-import { ReplyText } from "./ReplyText";
+import { ReplyActivity, ReplyText } from "./ReplyText";
 import { Button, FollowLatest } from "./ui";
 import { useTheme } from "./theme";
 import { useTranscriptFollow } from "./useTranscriptFollow";
-import { assistantActivity } from "./assistant-activity";
 import { useI18n } from "./i18n";
 import { BrandMark, BrandWordmark } from "./BrandMark";
 import { interruptionLabel } from "./capture-labels";
@@ -89,7 +88,7 @@ export function Compact() {
         {!state ? <p className="compact-state">{t("Connecting meeting state…")}</p> : <>
         {state.target && <Quote line={state.target} title={t("lastMessage")} live={state.phase === "live" || state.phase === "paused"} />}
         {state.answer && <section className="compact-answer" aria-live={state.answer.state === "streaming" ? "polite" : undefined}>
-          <div className="compact-answer-heading"><p className="compact-eyebrow">{state.answerTarget ? t("Answer at {time}", { time: timestamp(state.answerTarget.startMs) }) : t("assistantAnswer")}</p>{state.answer.state === "streaming" && <span className="activity-label" role="status">{assistantActivity(state.answer, t)}</span>}</div>
+          <div className="compact-answer-heading"><p className="compact-eyebrow">{state.answerTarget ? t("Answer at {time}", { time: timestamp(state.answerTarget.startMs) }) : t("assistantAnswer")}</p>{state.answer.state === "streaming" && <ReplyActivity message={state.answer} />}</div>
           {state.answerTarget && state.answerTarget.id !== state.target?.id && <Quote line={state.answerTarget} title={t("replyForThis")} />}
           <ReplyText key={state.answer.id} message={state.answer}>
             {state.answer.text ? <MessageText text={state.answer.text} openLink={url => api().openLink(url)} /> : state.answer.state === "streaming" ? null : <p>{t("Ответ без текста.")}</p>}
@@ -104,6 +103,6 @@ export function Compact() {
     <div className="compact-actions">
       {canCancel ? <Button size="compact" icon="stop" onClick={() => void cancel()}>{t("stop")}</Button> : <Button size="compact" variant="primary" disabled={!actionEnabled} loading={requesting || !!state?.busy} onClick={() => void ask()}>{state?.busy ? t("Assistant is busy") : t("suggestAnswer")}</Button>}
     </div>
-    {state && <footer className="compact-shortcuts">{state.shortcuts.toggleRegistered ? t("{key} — show or hide", { key: state.shortcuts.toggle }) : t("{key} — unavailable or occupied", { key: state.shortcuts.toggle })}; {state.shortcuts.replyRegistered ? t("{key} — suggest answer", { key: state.shortcuts.reply }) : t("{key} — unavailable or occupied", { key: state.shortcuts.reply })}. {t("Escape — hide window.")}</footer>}
+    {state && <footer className="compact-shortcuts"><span>{state.shortcuts.toggleRegistered ? t("{key} — show or hide", { key: state.shortcuts.toggle }) : t("{key} — unavailable or occupied", { key: state.shortcuts.toggle })}</span><span>{state.shortcuts.replyRegistered ? t("{key} — suggest answer", { key: state.shortcuts.reply }) : t("{key} — unavailable or occupied", { key: state.shortcuts.reply })}</span><span>{t("Escape — hide window.")}</span></footer>}
   </main>;
 }

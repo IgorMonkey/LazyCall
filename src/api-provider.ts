@@ -107,7 +107,7 @@ export class ApiProvider implements AssistantProvider {
   }
 
   async run(turn: AgentTurn): Promise<void> {
-    if (turn.images.length || turn.webSearch || turn.repositoryRoot || turn.repositoryIdentity || turn.onRepositoryRead ||
+    if (turn.images.length || turn.imageData?.length || turn.webSearch || turn.repositoryRoot || turn.repositoryIdentity || turn.onRepositoryRead ||
         turn.onSource || turn.purpose || (turn.reasoningEffort && turn.reasoningEffort !== "default")) throw this.error("unsupported");
     if (turn.model !== undefined && turn.model !== this.model) throw this.error("model");
     const { id, text, onText } = turn;

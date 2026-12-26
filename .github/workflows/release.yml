@@ -122,7 +122,7 @@ jobs:
             test-results/packaged-smoke.png
 
   migrate:
-    name: Upgrade from 0.5.0 (${{ matrix.installer }})
+    name: Upgrade from 0.6.0 (${{ matrix.installer }})
     needs: prepare
     runs-on: windows-2022
     timeout-minutes: 30

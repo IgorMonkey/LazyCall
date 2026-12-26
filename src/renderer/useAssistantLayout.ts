@@ -10,8 +10,8 @@ function initialLayout(): Layout {
   try {
     const saved = localStorage.getItem(layoutKey);
     if (saved === "side" || saved === "timeline" || saved === "split") return saved;
-    return localStorage.getItem(ONBOARDING_DISMISSED_KEY) ? "split" : "timeline";
-  } catch { return "timeline"; }
+    return localStorage.getItem(ONBOARDING_DISMISSED_KEY) ? "split" : "side";
+  } catch { return "side"; }
 }
 
 export function useAssistantLayout(assistantMessages: AssistantMessage[], lines: TranscriptLine[], sessionEpoch: number, preparing: boolean) {

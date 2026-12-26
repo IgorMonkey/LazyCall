@@ -52,12 +52,14 @@ to checking a source next to a follow-up.
   [Disclose details](https://www.nngroup.com/articles/progressive-disclosure/) when needed.
   Expand the screen preview by default during capture and pause.
 - While recording, emphasize Suggest an answer until the user types a question.
-  Then emphasize Send and keep the suggestion available as a secondary action.
+  Then emphasize Send. In split view, keep Suggest an answer beside the participant quote.
+  Web search sends the typed question once. Keep its label beside the globe.
+  Animate the assistant icon briefly while waiting for the first words. Respect reduced motion.
   Keep cancellation neutral in both windows.
 - Use [motion](https://fluent2.microsoft.design/motion/) to signal a change.
   While recording, pulse the halo around the steady timer dot every two seconds.
-  Pause and stop remove the halo. Keep the outlines on Pause and Finish subtle
-  until hover or keyboard focus. Enabled action and icon buttons compress to
+  Pause and stop remove the halo. Use equal filled surfaces for Pause and Finish.
+  Reserve the outline for keyboard focus and high contrast. Enabled action and icon buttons compress to
   98% while held without moving adjacent controls. Show the assistant's current step
   once per window, with two quiet pulses on entry. Keep the text visible
   after the pulses stop. Keep saved status and results in place. New lines and
@@ -95,24 +97,38 @@ to checking a source next to a follow-up.
 - Like [meeting preparation in Outlook](https://support.microsoft.com/en-us/outlook/prepare-for-your-meeting-with-copilot?preview=true),
   surface previous context before a repeat call. LazyCall shows items the user confirmed
   and lets them inspect the original quote in place.
-- In Split view the panes share grid rows for their headings, histories, field labels,
-  text areas and actions. Each history scrolls independently. A longer answer,
+- In Split view both panes share rows for headings, histories, text fields and
+  inset actions. Place labels or tools on the left and the main action at the right edge. Each history scrolls independently. A longer answer,
   follow button or reconnection notice must not move the input controls.
 - Dialog titles and footer actions stay visible while body content scrolls.
   Avoid nesting dialogs or adding a modal for a passive status update.
 - Preserve visible keyboard focus, meaningful labels and native text selection.
   Use synthetic content when producing public screenshots.
 
+Use [Fluent spacing and alignment](https://fluent2.microsoft.design/layout) to group
+related controls. Align the timeline heading, sidebar and shared input to the same
+outer guides. On narrow, tall windows, move the reply above the input. Preserve
+room for the transcript on short windows.
+
+In a group of actions, put the next step last in both reading and keyboard order.
+Keep secondary actions quiet. Let the status and action group share one row while
+they fit. Check the actual screens before and after each action, including pending,
+empty and failed states. Inspect emphasis, duplicated actions, realistic times,
+and where the pointer or focus lands after a transition.
+
+Keep [switching projects](https://slack.com/help/articles/1500002200741-Switch-between-workspaces) one click away in the list. Keep [editing project details](https://linear.app/docs/projects) separate. Show scoped history on demand so the picker does not need to read every meeting journal.
+
+Before the first answer, keep the sidebar out of the way. A single window picker and optional audio check lead into the call. Keep preparation and notes available without a blank transcript. This applies [progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) to the meeting screen.
+
 During capture, keep the selected window, levels, timer and recording controls in
 one row when space allows. On narrow screens the levels sit below the window name.
 Reveal the speaker action on hover or keyboard focus. Use the same names in
 [meeting controls](https://support.microsoft.com/en-us/teams/meetings/customize-your-meeting-view-in-microsoft-teams)
-and Appearance. Show the [selected value](https://fluent2.microsoft.design/components/web/react/core/dropdown/usage)
-when space allows. Inline replies and Reply sidebar share one composer. When a new
+and Appearance. Use compact [command bar](https://learn.microsoft.com/en-us/windows/apps/design/controls/command-bar) icons with accessible names and tooltips. Show the selected layout in the menu. Inline replies and Reply sidebar share one composer. When a new
 answer starts, return the previous answer to its source. Preserve the active
 draft and keyboard focus. On narrow screens the card sits above the composer.
 Choosing a layout never requests a suggestion. Show the search scope when retrying
-a web request. Split view keeps separate notes and questions.
+a web request. Split view keeps separate notes and questions. Both enabled fields use the same fill for their [clickable labels](https://www.w3.org/WAI/tutorials/forms/labels/) as the selected timeline mode. Search appears alongside the question label without replacing it.
 
 In Appearance, show the three layouts as labeled, static previews. Use the
 accent for the answer and show one or two input fields. Reserve
@@ -167,8 +183,8 @@ Check the Data, Assistant and Appearance tabs at 125% zoom with forced colors an
 - Keep focus on the trigger when a dialog closes. Pointer dismissal should leave
   no ring on buttons. Keyboard navigation must immediately show focus, including
   in menus and compact mode. Keep native forced-colour support.
-- Draw one focus outline over the existing border. Use the same rule for fields,
-  buttons and checkboxes. Clicking into a text field changes its border color.
+- Draw one inset outline for keyboard focus. Use the same rule for fields,
+  buttons and checkboxes. Pointer hover and focus change the fill.
   Multiline fields scroll internally and have no browser resize grip.
 - Use `FollowLatest` with a translated label. Keep the reading area stable
   when the button appears. Leave space beside the text or use the compact header.
@@ -201,12 +217,28 @@ also covers settings, materials, projects, outcomes, onboarding and the compact 
 
 [Otter's desktop workflow](https://help.otter.ai/hc/en-us/articles/44255228081559-Desktop-Automatic-Screenshots) places images near speech. [Teams recap](https://support.microsoft.com/en-us/teams/meetings/recap-in-microsoft-teams) uses time markers for shared content. In LazyCall a marker opens the saved images for the selected window or display. It does not imply that another participant started sharing. Keep one marker per burst, show both timestamps and leave the quote empty when speech is more than five seconds away.
 
+[Windows Snipping Tool](https://support.microsoft.com/en-us/windows/apps/use-snipping-tool-to-capture-screenshots) distinguishes stills from video and uses corner handles for a crop. Keep reversible cropping next to the source quote. Apply the established [visibility and user control heuristics](https://media.nngroup.com/media/articles/attachments/Heuristic_Summary1_Letter-compressed.pdf) to avoid accidental sharing. Show the countdown and stop action during capture, preview the selected region before export and preserve the previous selection on cancel. See the [walkthrough](JOURNEYS.md).
+
+[Otter](https://help.otter.ai/hc/en-us/articles/44255228081559-Desktop-Automatic-Screenshots) pairs screenshots with a conversation. In LazyCall, users choose a source and opt in separately to buffering the last few seconds. Hide live previews on pause. Before analysis, show the selected regions in the same viewer and keep sending disabled until every preview loads. Preserve the originals locally. Use an opaque mask for sensitive details.
+
 Apply the older [progressive disclosure principle](https://www.nngroup.com/articles/progressive-disclosure/) to the long transcript. Keep capture and stop within reach. Show the filmstrip, limits and attachment controls on demand. A missing file must leave the existing selection intact. Check arrow keys, Escape, retry, and returning to the draft at narrow widths.
 
 ## Reviewing a saved meeting
+
+The checkmark beside “Meeting saved” confirms local storage. Use plain text for informational notices and the warning icon for errors. A draft that still needs review must not look like a sent message.
 
 Keep the summary, source messages and editor in one place. [Teams recap](https://support.microsoft.com/en-us/teams/meetings/recap-in-microsoft-teams) groups the meeting record with follow-up work. [Otter export](https://help.otter.ai/hc/en-us/articles/39503855767191-Export-Summary) and [summary regeneration](https://help.otter.ai/hc/en-us/articles/25846455610263-Regenerate-the-summary) serve different needs. In LazyCall, export saves the full meeting locally. Regeneration requests another assistant pass over the transcript.
 
 Use [batch selection](https://carbondesignsystem.com/components/data-table/usage/) for long lists. Only explicit confirmation changes project memory. Keep corrected sources out of bulk selection and show notes separately. While the assistant works, keep existing results readable and show placeholders only on the first pass.
 
 Use the [documented Codex links](https://learn.chatgpt.com/docs/reference/commands?shortcut-platform=windows&surface=web#local-plugin). An existing chat requires its local thread ID. Opening a plugin page does not confirm installation. Always offer a path without a plugin.
+
+## Moving between discussions
+
+Use one icon for one purpose within a panel. The meeting results icon opens the current call. A text action opens all project results from the recent recap. Keep project tabs visible as the list scrolls. A source link focuses the matching result without checking its box.
+
+Use [Todoist's reversible archive](https://www.todoist.com/help/todoist/features/introduction-to-projects-TLTjNftLM) for list visibility and [Linear's related items](https://linear.app/docs/issue-properties-home) for explicit references. The [NN/g user control heuristic](https://www.nngroup.com/articles/user-control-and-freedom/) applies to returning to the same selection and reopening closed items. Warn about broken links before moving a meeting. Keep setup help [optional](https://developer.apple.com/design/human-interface-guidelines/onboarding) and [explain recovery](https://fluent2.microsoft.design/components/web/react/core/messagebar/usage) where a provider is unavailable.
+
+Keep search and its scope above long lists. As in [Slack search](https://slack.com/help/articles/202528808-Search-in-Slack), show enough context to identify a match. Follow [Windows back navigation](https://learn.microsoft.com/en-us/windows/apps/design/basics/navigation-history-and-backwards-navigation) to restore the previous query, expanded quotes, focus and scroll position. A fresh visit clears the text.
+
+Use field, hover and active fills for text inputs and pickers. Use [recognizable controls and visible focus](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) in both themes. Limit [translucent material](https://developer.apple.com/design/human-interface-guidelines/materials) to narrow edges between scrolling content and a fixed action. Keep labels opaque, respect contrast and transparency preferences and leave the last row fully reachable.

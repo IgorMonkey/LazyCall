@@ -66,7 +66,7 @@ export const TranscriptRows = memo(function TranscriptRows({ frames, openFrame, 
     const list: { first: MeetingFrame; count: number; index: number }[] = [];
     for (const frame of frames) {
       const last = list.at(-1);
-      if (last && last.first.burst === frame.burst && (frame.burst || frame.atMs - last.first.atMs < 30000)) last.count++;
+      if (last && !last.first.still && !frame.still && !last.first.clipMs && !frame.clipMs && last.first.burst === frame.burst && (frame.burst || frame.atMs - last.first.atMs < 30000)) last.count++;
       else list.push({ first: frame, count: 1, index: precedingLine(lines, frame.atMs) });
     }
     return list;
@@ -77,9 +77,10 @@ export const TranscriptRows = memo(function TranscriptRows({ frames, openFrame, 
   const groups = new Map<number, ReactNode[]>();
   for (const { first, count, index } of markers) {
     const group = groups.get(index) ?? [];
-    group.push(<Button key={"frame-" + first.id} className="frame-marker" icon="frames" size="compact" variant="quiet"
+    group.push(<Button key={"frame-" + first.id} className="frame-marker" icon={first.clipMs ? "clip" : "frames"} size="compact" variant="quiet"
       disabled={blocked} onClick={() => openFrame(first.id)}>
-      {first.burst ? t("Серия кадров ({count})", { count }) : count > 1 ? t("Кадры ({count})", { count }) : t("Кадр экрана")}
+      {first.clipMs ? t("Клип ({seconds} с)", { seconds: Math.ceil(first.clipMs / 1000) }) :
+        first.burst && count > 1 ? t("Серия кадров ({count})", { count }) : count > 1 ? t("Кадры ({count})", { count }) : t("Кадр экрана")}
       <time>{time(first.atMs)}</time>
     </Button>);
     groups.set(index, group);

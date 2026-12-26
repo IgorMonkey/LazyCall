@@ -55,10 +55,18 @@
 .materials-dialog .materials-screen .screen-caption { margin: 0 0 0 auto; font-size: 13px; font-weight: var(--weight-regular); }
 .materials-dialog .materials-screen .ui-disclosure > .button { padding-inline: 8px; }
 .materials-dialog .materials-screen .ui-disclosure > .button > span:first-child { flex-shrink: 0; }
-.materials-dialog .materials-screen .preview { height: min(220px, 29dvh); border-color: var(--control-border); background: var(--surface-muted); }
+.materials-dialog .materials-loading .preview,
+.materials-dialog .materials-screen .preview {
+  height: min(248px, 30dvh); grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  background: var(--surface-muted);
+}
 .materials-dialog .materials-screen .materials-help { margin: 0; }
 .materials-dialog .materials-screen .button { justify-self: start; }
 .materials-dialog .materials-screen .capture-scope { margin-top: 4px; }
+.screen-replay { display: grid; gap: 4px; }
+.screen-replay .ui-checkbox { justify-self: start; font-size: 14px; }
+.screen-replay .materials-help { padding-inline-start: 24px; }
+.materials-screen .preview video { width: 100%; height: 100%; object-fit: contain; }
 .materials-dialog .materials-screen-empty { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .materials-dialog .materials-screen-empty > div { display: grid; gap: 4px; }
 .materials-dialog .settings-error { margin: 0; }

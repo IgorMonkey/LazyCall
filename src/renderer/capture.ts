@@ -1,4 +1,5 @@
 import type { CaptureInterruption, SourceRole } from "../shared";
+import { bufferScreen, recordScreenClip } from "./screen-clip";
 
 export const speechRms = 0.008;
 export const minimumSpeechSeconds = 0.18;
@@ -27,9 +28,14 @@ export class Capture {
   private streams: MediaStream[] = [];
   private contexts: AudioContext[] = [];
   private nodes: AudioWorkletNode[] = [];
+  // Keep the entire input chain alive while suspended, including the per-source
+  // MediaStream (its underlying tracks alone do not retain the Web Audio source).
+  private inputs: { source: MediaStreamAudioSourceNode; mute: GainNode }[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private video: HTMLVideoElement | null = null;
   private lastSeriesMs: number | null = null;
+  private clip?: ReturnType<typeof recordScreenClip>;
+  private replay?: ReturnType<typeof bufferScreen>;
   private readonly listeners = new AbortController();
   private ready = false;
   private failed?: CaptureInterruption;
@@ -51,9 +57,16 @@ export class Capture {
     return stream;
   }
   get interruption() { return this.failed; }
+  // Preview borrows the existing screen track. Never pass the loopback track
+  // to a playback element or request an additional screen capture.
+  get previewTrack() {
+    if (!this.ready || this.stopped || this.paused || this.pausing || this.failed) return;
+    return (this.video?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+  }
   private interrupt(reason: CaptureInterruption) {
     if (this.stopped || this.failed) return;
     this.failed = reason;
+    this.clearReplay();
     this.paused = true;
     if (this.ready) this.callbacks.interrupted(reason);
   }
@@ -184,8 +197,10 @@ export class Capture {
       // MVP: phrase chunks after a pause, or at 8 seconds; no fake word-by-word partials.
       if (silence > context.sampleRate * 0.6 || count >= context.sampleRate * 8) send();
     };
-    context.createMediaStreamSource(stream).connect(node);
+    const input = context.createMediaStreamSource(stream);
+    input.connect(node);
     const mute = context.createGain();
+    this.inputs.push({ source: input, mute });
     mute.gain.value = 0;
     node.connect(mute).connect(context.destination);
     await context.resume();
@@ -201,7 +216,7 @@ export class Capture {
     this.lastSeriesMs = null;
     this.timer = setInterval(() => {
       const video = this.video;
-      if (this.stopped || this.paused || !video || !video.videoWidth || this.callbacks.burstActive?.() || !this.callbacks.framesEnabled()) return;
+      if (this.stopped || this.paused || this.clip || this.replay || !video || !video.videoWidth || this.callbacks.burstActive?.() || !this.callbacks.framesEnabled()) return;
       tinyCtx.drawImage(video, 0, 0, 32, 18);
       const pixels = tinyCtx.getImageData(0, 0, 32, 18).data;
       // Start automatic change detection from the screen at the end of the
@@ -225,9 +240,50 @@ export class Capture {
       this.callbacks.frame(canvas.toDataURL("image/jpeg", 0.75), atMs);
     }, 500);
   }
+  enableReplay(onSeconds: (value: number) => void, onError: () => void) {
+    const video = this.video;
+    if (this.replay || this.clip || this.paused || this.pausing || this.stopped || !this.ready || !video || this.callbacks.burstActive?.()) throw Error();
+    this.replay = bufferScreen(video, onSeconds, () => { this.clearReplay(); onError(); });
+    const track = (video.srcObject as MediaStream).getVideoTracks()[0];
+    void track.applyConstraints({ frameRate: 20 }).catch(() => {});
+  }
+  clearReplay() {
+    if (!this.replay) return;
+    this.replay.close();
+    this.replay = undefined;
+    this.lastSeriesMs = performance.now() - this.anchor;
+    const track = (this.video?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+    if (track?.readyState === "live") void track.applyConstraints({ frameRate: 3 }).catch(() => {});
+  }
+  async saveReplay() {
+    if (!this.replay || this.paused || this.pausing || this.stopped || this.failed) throw Error();
+    const { data, start, durationMs } = this.replay.save();
+    return window.callme.saveClip(this.sessionId, start - this.anchor, durationMs, data);
+  }
+  async recordClip(onFinalizing: () => void) {
+    const video = this.video;
+    if (this.replay || this.clip || this.paused || this.pausing || this.stopped || !this.ready || !video || this.callbacks.burstActive?.()) throw Error();
+    const atMs = performance.now() - this.anchor;
+    const track = (video.srcObject as MediaStream).getVideoTracks()[0];
+    const clip = recordScreenClip(video, onFinalizing);
+    this.clip = clip;
+    // Keep the low-rate display capture outside explicit clips. A platform
+    // may refuse a higher rate, in which case the clip uses the available fps.
+    void track.applyConstraints({ frameRate: 20 }).catch(() => {});
+    try {
+      const { data, durationMs } = await clip.done;
+      if (this.failed) throw Error();
+      return await window.callme.saveClip(this.sessionId, atMs, durationMs, data);
+    } finally {
+      this.lastSeriesMs = performance.now() - this.anchor;
+      this.clip = undefined;
+      if (track.readyState === "live") void track.applyConstraints({ frameRate: 3 }).catch(() => {});
+    }
+  }
+  stopClip() { this.clip?.stop(); }
   snapshot(burst?: string): boolean {
     const video = this.video;
-    if (!this.ready || this.stopped || this.pausing || this.paused || !video?.videoWidth || !this.callbacks.framesEnabled()) return false;
+    if (this.replay || this.clip || !this.ready || this.stopped || this.pausing || this.paused || !video?.videoWidth || !this.callbacks.framesEnabled()) return false;
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1280 / video.videoWidth);
     canvas.width = Math.round(video.videoWidth * scale);
@@ -260,6 +316,7 @@ export class Capture {
   }
   async pause(): Promise<void> {
     if (this.stopped || this.paused || this.pausing) return;
+    this.clearReplay();
     this.pausing = true;
     try {
       if (this.timer) clearInterval(this.timer);
@@ -308,6 +365,8 @@ export class Capture {
   }
   async stop(discardPending = false) {
     if (this.stopped) return;
+    this.clearReplay();
+    this.stopClip();
     this.stopped = true;
     if (discardPending) this.paused = true;
     this.listeners.abort();
@@ -317,6 +376,8 @@ export class Capture {
     else await this.flushNodes();
     this.ready = false;
     this.nodes.forEach(node => { node.port.onmessage = null; node.port.close(); node.disconnect(); });
+    for (const { source, mute } of this.inputs) { source.disconnect(); mute.disconnect(); }
+    this.inputs = [];
     this.streams.forEach(s => s.getTracks().forEach(t => t.stop()));
     await Promise.all(this.contexts.map(c => c.close().catch(() => {})));
     this.streams = []; this.nodes = []; this.contexts = []; this.resetters = [];

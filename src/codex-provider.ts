@@ -17,7 +17,7 @@ interface Running {
   touch(): void; progress?: (value: ProjectAnalysisProgress) => void; onRepositoryRead?(input: { path: string; startLine?: number; limit?: number }): void; filesRead: number; readPaths: Set<string>;
   reportedProgress?: ProjectAnalysisProgress;
 }
-export interface AgentTurn { id: string; text: string; images: string[]; webSearch: boolean; model?: string; reasoningEffort?: string; repositoryRoot?: string; repositoryIdentity?: string; onSource?(relative: string, digest: string): boolean; purpose?: "project-overview"; onProgress?(value: ProjectAnalysisProgress): void; onRepositoryRead?(input: { path: string; startLine?: number; limit?: number }): void; onText(text: string): void }
+export interface AgentTurn { id: string; text: string; images: string[]; imageData?: string[]; webSearch: boolean; model?: string; reasoningEffort?: string; repositoryRoot?: string; repositoryIdentity?: string; onSource?(relative: string, digest: string): boolean; purpose?: "project-overview"; onProgress?(value: ProjectAnalysisProgress): void; onRepositoryRead?(input: { path: string; startLine?: number; limit?: number }): void; onText(text: string): void }
 export interface AssistantProvider {
   status: AgentStatus;
   onStatus: (status: AgentStatus) => void;
@@ -285,7 +285,8 @@ export class CodexProvider implements AssistantProvider {
       this.update("ready", "Codex подключён");
       if (run.cancelled) throw new Error("Запрос отменён");
       const result = await this.rpc("turn/start", { threadId: run.threadId, input: [
-        { type: "text", text: input.text }, ...input.images.map(image => ({ type: "localImage", path: image }))
+        { type: "text", text: input.text }, ...input.images.map(image => ({ type: "localImage", path: image })),
+        ...(input.imageData ?? []).map(url => ({ type: "image", url }))
       ] });
       run.turnId = result.turn.id;
       if (!run.cancelled) this.reportProgress(run, "analyzing");

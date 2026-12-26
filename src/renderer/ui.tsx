@@ -1,5 +1,5 @@
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { ButtonHTMLAttributes, ComponentPropsWithRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { ComponentPropsWithRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 import { Icon, type IconName } from "./icons";
 export { Icon, type IconName };
@@ -15,7 +15,7 @@ export function Button({ variant = "secondary", size = "normal", icon, loading =
     {loading ? <span className="spinner" aria-hidden="true" /> : icon ? <Icon name={icon} /> : null}{children}
   </button>;
 }
-type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+type IconButtonProps = Omit<ComponentPropsWithRef<"button">, "children"> & {
   icon: IconName;
   "aria-label": string;
   size?: "normal" | "small";
@@ -63,7 +63,7 @@ function optionsFromChildren(children: ReactNode): SelectOption[] {
 }
 
 /** A select-shaped control without the platform popup, preserving select's value/onChange API. */
-export function Select({ className = "", children, disabled = false, value, defaultValue, onChange, onOpen, id, icon, title, autoFocus, tabIndex, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }: SelectHTMLAttributes<HTMLSelectElement> & { onOpen?: () => void; icon?: IconName }) {
+export function Select({ className = "", children, disabled = false, value, defaultValue, onChange, onOpen, id, icon, iconOnly, title, autoFocus, tabIndex, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }: SelectHTMLAttributes<HTMLSelectElement> & { onOpen?: () => void; icon?: IconName; iconOnly?: boolean }) {
   const options = optionsFromChildren(children);
   const controlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(String(defaultValue ?? options[0]?.value ?? ""));
@@ -179,14 +179,14 @@ export function Select({ className = "", children, disabled = false, value, defa
   return <div className={`select-wrap ${className}`}>
     <button id={id} ref={trigger} type="button" title={title} autoFocus={autoFocus} tabIndex={tabIndex} disabled={disabled} className="ui-select" role="combobox" aria-label={ariaLabel} aria-describedby={ariaDescribedBy} aria-controls={listboxId} aria-expanded={open} aria-activedescendant={open ? optionId(activeIndex) : undefined} onClick={() => open ? close() : show()} onKeyDown={onKeyDown}>
       {icon && <Icon name={icon} />}
-      <span className="ui-select-value" title={selected?.label}>{selected?.label}</span><Icon name="chevron" />
+      {!(iconOnly && icon) && <><span className="ui-select-value" title={selected?.label}>{selected?.label}</span><Icon name="chevron" /></>}
     </button>
     <div ref={popup} className="ui-select-popover" popover="manual" id={listboxId} role="listbox" aria-label={ariaLabel} onToggle={event => { if (event.newState === "closed") setOpen(false); }}>
       {options.map((option, index) => <button key={`${option.value}-${index}`} id={optionId(index)} type="button" role="option" tabIndex={-1} aria-selected={index === selectedIndex} disabled={option.disabled} className={`ui-select-option${index === activeIndex ? " is-active" : ""}`} onMouseDown={event => event.preventDefault()} onMouseMove={() => { if (!option.disabled) setActiveIndex(index); }} onClick={() => choose(index)}>{option.label}{index === selectedIndex && <Icon name="check" />}</button>)}
     </div>
   </div>;
 }
-export function TextArea({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({ className = "", ...props }: ComponentPropsWithRef<"textarea">) {
   return <textarea {...props} className={"ui-textarea " + className} />;
 }
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {

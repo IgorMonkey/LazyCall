@@ -1,0 +1,36 @@
+.settings-dialog .settings-agent-actions,
+.settings-runtime-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-dialog .settings-agent-actions {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.settings-runtime .ui-disclosure > .button {
+  padding-inline: 8px;
+  color: var(--secondary);
+}
+.settings-runtime .ui-disclosure { margin-inline: -8px; }
+.settings-runtime .ui-disclosure > div:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  padding-inline: 8px;
+}
+
+@media (min-width: 781px) {
+  #settings-panel-assistant .settings-card .field-inline {
+    grid-template-columns: 144px minmax(0, 1fr);
+  }
+}
+@media (max-width: 780px) {
+  #settings-panel-assistant .settings-card .field-inline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

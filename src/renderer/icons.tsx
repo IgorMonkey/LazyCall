@@ -1,4 +1,10 @@
 const artwork = {
+  search: <><circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" /></>,
+  globe: <><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c-5.3 4-5.3 15 0 19 5.3-4 5.3-15 0-19Z" strokeWidth="1.6" /></>,
+  archive: <path d="M4 4h16q1 0 1 1v3H3V5q0-1 1-1ZM5 8v10q0 2 2 2h10q2 0 2-2V8M10 12h4" />,
+  move: <path d="M12 7h-1L8 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-1M11 11h11m-4-4 4 4-4 4" />,
+  link: <path d="M9 10l5-5a4 4 0 1 1 6 6l-3 3M15 14l-5 5a4 4 0 1 1-6-6l3-3M8 16l8-8" />,
+  clip: <><rect x="2" y="5" width="14" height="14" rx="3" /><path d="M16 10l5-3q1-1 1 1v8q0 2-1 1l-5-3" /></>,
   frames: <>
     <rect x="6" y="3" width="16" height="13" rx="3" />
     <path d="M2 8v9a3 3 0 0 0 3 3h12M7 14l4-4 3 3 3-3 4 4" />
@@ -10,6 +16,11 @@ const artwork = {
   </>,
   panels: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M12 4v16" /></>,
   sidebar: <><rect x="2.5" y="4" width="19" height="16" rx="3" /><path d="M6 9h5m-5 4h3m5-5h4v8h-4z" /></>,
+  trash: <path d="M3 6h18M9 6V3h6v3M5 6l1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7" />,
+  edit: <path d="m4 15 11.5-11.5a2.8 2.8 0 0 1 4 4L8 19l-5 1 1-5Zm9-9 4 4" />,
+  back: <path d="M20 12H4m7-7-7 7 7 7" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 6.5V12l3.5 2" /></>,
+  results: <><rect x="3.5" y="3" width="17" height="18" rx="3" /><path d="m7 9 1.5 1.5 3-3M14 9h3M7 15h10" /></>,
   timeline: <path d="M4 5h16M4 12h16M4 19h11" />,
   history: <>
     <path d="M21.5 11.5a9.5 9.5 0 0 1-12.8 8.9L3 22l1.5-5a9.5 9.5 0 1 1 17-5.5Z" />

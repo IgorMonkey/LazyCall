@@ -7,7 +7,8 @@ const path = require("node:path");
 const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-electron");
 const { Journal } = require(path.join(build, "journal"));
 const { MeetingStore } = require(path.join(build, "meeting-store"));
-const { deleteMeeting, meetingStorage, readMeetingFrame } = require(path.join(build, "meeting-storage"));
+const { deleteMeeting, meetingStorage, readMeetingFrame, unavailableAttachments } = require(path.join(build, "meeting-storage"));
+const { TaskDraftStore } = require(path.join(build, "task-drafts"));
 
 async function fixture(t) {
   const base = await mkdtemp(path.join(tmpdir(), "lazycall-meeting-storage-"));
@@ -23,6 +24,28 @@ async function fixture(t) {
   const file = path.join(directory, "events.jsonl");
   return { base, root, id, directory, frames, file };
 }
+
+test("reopening a task keeps the exact crop and flags a missing annotated copy without substituting the original", async t => {
+  const { root, id, frames } = await fixture(t);
+  const journal = new Journal();
+  await journal.open(root, id);
+  t.after(() => journal.close());
+  await journal.append("frame.selected", { file: "frames/frame-0002.jpg", atMs: 2000, still: true });
+  await journal.append("clip.saved", { file: "frames/clip-0001.webm", atMs: 3000, clipMs: 9500 });
+  await fs.mkdir(frames);
+  await fs.writeFile(path.join(frames, "frame-0001.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xff, 0xd9]));
+  const crop = { x: .12, y: .2, width: .56, height: .8 };
+  const attachments = [{ id: "frame-0001.jpg", crop }, { id: "frame-0002.jpg" }, { id: "clip-0001.webm" }];
+  const draft = { title: "Test", body: "Check result", revision: 1, itemIds: [], note: "", attachments };
+  const drafts = new TaskDraftStore(root);
+  const saved = drafts.save(id, draft);
+  await drafts.flush();
+  await saved;
+  await assert.rejects(drafts.save(id, { ...draft, attachments: [{ id: "frame-0001.jpg", crop: { ...crop, width: 1 } }] }));
+  const restored = await new TaskDraftStore(root).read(id);
+  assert.deepEqual(restored, draft);
+  assert.deepEqual(await unavailableAttachments(journal, restored.attachments), ["frame-0002.jpg", "clip-0001.webm"]);
+});
 
 test("frame reads and deletion reject aliases and unexpected contents before exposing or removing data", async t => {
   const { base, root, id, directory, frames, file } = await fixture(t);
@@ -80,6 +103,16 @@ test("a failed journal unlink reports partial removal, refreshes sizes and permi
   const { root, id, file, frames } = await fixture(t);
   await fs.mkdir(frames);
   await fs.writeFile(path.join(frames, "frame-0001.jpg"), "jpeg");
+  await fs.writeFile(path.join(frames, "clip-0001.webm"), "webm");
+  assert.equal(await deleteMeeting(root, id), "unsafe", "Unjournaled videos do not belong to LazyCall");
+  const journal = new Journal();
+  await journal.open(root, id);
+  await journal.append("clip.saved", { file: "frames/clip-0001.webm", atMs: 3000, clipMs: 2500 });
+  await journal.close();
+  await journal.open(root, id);
+  assert.deepEqual(journal.frames.get("clip-0001.webm"), { id: "clip-0001.webm", atMs: 3000, clipMs: 2500 });
+  await assert.rejects(readMeetingFrame(journal, "clip-0001.webm"), "Reject corrupt local clips after reopening");
+  await journal.close();
   const other = new Journal();
   const sibling = await other.start(root);
   await other.append("session.started", { id: sibling, startedAt: "2026-10-26T10:00:00Z" });
@@ -87,7 +120,7 @@ test("a failed journal unlink reports partial removal, refreshes sizes and permi
   const siblingFile = path.join(root, sibling, "events.jsonl");
   const original = await fs.readFile(siblingFile);
   const total = original.length + (await fs.stat(file)).size;
-  assert.deepEqual(await meetingStorage(root), { journalBytes: total, frameBytes: 4, skipped: 0 });
+  assert.deepEqual(await meetingStorage(root), { journalBytes: total, frameBytes: 8, skipped: 0 });
   const unlink = fs.unlink;
   const failure = t.mock.method(fs, "unlink", async location => {
     if (location === file) throw new Error("locked");

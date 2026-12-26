@@ -1,7 +1,8 @@
 /* Graphite surfaces, coral actions, and separate semantic status colours. */
 :root, :root[data-theme="light"] {
   color-scheme: light;
-  --ink: #1e2430; --secondary: #535d6b; --muted: #657081;
+  --ink: #1e2430; --secondary: #535d6b; --muted: #535f70;
+  --field: #e8edf4; --field-hover: #dfe6ef; --field-active: #d9e2ef;
   --chrome: #f1f3f6; --surface: #ffffff; --surface-raised: #f8f9fc; --surface-muted: #e8edf3;
   --line: #dce2ea; --control-border: #7e8b9e; --control-border-hover: #556477;
   --accent: #c44438; --accent-hover: #aa372e; --accent-ink: #ffffff; --accent-soft: #fff0ed;
@@ -12,7 +13,8 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #f0f3f8; --secondary: #b7c1d0; --muted: #a1afc2;
+  --ink: #f0f3f8; --secondary: #b7c1d0; --muted: #b6c3d6;
+  --field: #2b3442; --field-hover: #323e4e; --field-active: #374557;
   --chrome: #12151b; --surface: #1b2029; --surface-raised: #252c37; --surface-muted: #303a49;
   --line: #394454; --control-border: #718198; --control-border-hover: #a6b6cc;
   --accent: #ff897a; --accent-hover: #ffa295; --accent-ink: #251b20; --accent-soft: #3b282c;
@@ -22,24 +24,24 @@
   --warning: #f0c078; --meter: #4e5d72; --scroll-thumb: #61728a;
 }
 html, body, .app { color: var(--ink); background: var(--chrome); }
-.workspace, .settings-dialog, .materials-dialog, .meetings-dialog, .projects-dialog, .results-dialog, .transcript-edit-dialog, .result-item, .project-item, .assistant-composer, .post-recording {
+.workspace, .settings-dialog, .materials-dialog, .meetings-dialog, .projects-dialog, .results-dialog, .transcript-edit-dialog, .result-item, .project-item, .post-recording {
   background: var(--surface); color: var(--ink); border-color: var(--line);
 }
 .settings-dialog, .materials-dialog, .meetings-dialog, .projects-dialog, .results-dialog, .transcript-edit-dialog { box-shadow: 0 20px 80px var(--shadow); }
 .context, .assistant-pane { background: var(--surface); }
 .button-primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 .button-primary:hover:not(:disabled) { color: var(--accent-ink); background: var(--accent-hover); border-color: var(--accent-hover); }
-.button-secondary, .ui-select, .ui-input, .ui-textarea, .ui-select-popover {
-  color: var(--ink); background: var(--surface-raised); border-color: var(--control-border); box-shadow: none;
+.button-secondary, .ui-select, .ui-input, .ui-textarea {
+  color: var(--ink); background: var(--field); border-color: transparent; box-shadow: none;
 }
-.button-secondary:hover:not(:disabled), .ui-select:hover:not(:disabled), .ui-select[aria-expanded="true"] { background: var(--surface-muted); border-color: var(--control-border-hover); }
-@media (forced-colors: none) {
-  .live-controls .start-control .button-secondary:enabled:not(:hover) {
-    border-color: color-mix(in srgb, var(--control-border) 48%, var(--surface-raised));
+:is(.button-secondary, .ui-select, .ui-input, .ui-textarea):hover:enabled:where(:not(:active)) { background: var(--field-hover); }
+.ui-select[aria-expanded="true"]:enabled, :is(.ui-input, .ui-textarea):enabled:focus { background: var(--field-active); }
+@media (forced-colors: active), (prefers-contrast: more) {
+  .button-secondary, .ui-select, .ui-input, .ui-textarea, .ui-select-popover, .composer-surface, .button-stop {
+    border-color: var(--control-border);
   }
 }
 .button-quiet:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
-.icon-button:hover:not(:disabled) { border-color: var(--control-border); }
 .button-primary:disabled, .button-secondary:disabled, .button-stop:disabled, .ui-select:disabled, .ui-input:disabled, .ui-textarea:disabled { color: var(--disabled-ink); background: var(--disabled); border-color: var(--disabled); box-shadow: none; }
 .icon-button:disabled, .button-quiet:disabled, .button-text:disabled { color: var(--disabled-ink); }
 .settings-tabs .is-active { background: var(--surface-muted); color: var(--ink); box-shadow: none; }
@@ -61,8 +63,8 @@ html, body, .app { color: var(--ink); background: var(--chrome); }
 .assistant-message-text code, .folder-preview, .result-evidence { background: var(--surface-muted); border-color: var(--line); }
 .alert { color: var(--error); background: var(--error-soft); border-color: var(--error-border); }
 .alert.info { color: var(--ink); background: var(--surface-raised); border-color: var(--line); }
-.button-stop { color: var(--error); background: var(--error-soft); border-color: var(--error-border); }
-.button-stop:hover:not(:disabled) { background: var(--error-soft); border-color: var(--error); }
+.button-stop { color: var(--error); background: var(--error-soft); }
+.button-stop:hover:not(:disabled) { background: color-mix(in srgb, var(--error-soft) 93%, var(--error)); }
 .button-primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent-hover) 88%, var(--accent-ink)); }
 .button-secondary:active:not(:disabled), .button-quiet:active:not(:disabled), .icon-button:active:not(:disabled) {
   background: color-mix(in srgb, var(--surface-muted) 88%, var(--ink));

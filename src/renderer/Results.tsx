@@ -216,12 +216,13 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
     finally { setRequesting(false); }
   };
   const hasTranscript = lines.length > 0;
+  const empty = !hasTranscript && !value.items.length && !summaryText;
   const interim = phase === "live" || phase === "paused";
   const blocked = saving || !!editing || requesting || generating;
   const assistantDrafts = value.items.some(item => item.author === "assistant" && item.status === "draft");
   const refreshSummary = !!summaryText || !!value.transcriptStale;
   const emptyTitle = interim ? t("Речь ещё не распознана.") : t("Пока нет расшифровки.");
-  const emptyDetail = phase === "paused" ? t("Возобновите запись в основном окне, чтобы распознать речь.") : phase === "live" ? t("Реплики появятся по ходу разговора. После этого можно составить итог.") : t("Запишите разговор, чтобы составить итог.");
+  const emptyDetail = phase === "paused" ? t("Возобновите запись в основном окне, чтобы распознать речь.") : phase === "live" ? t("Реплики появятся по ходу разговора. После этого можно составить итог.") : t("Пока можно добавить пункт вручную.");
 
   return <dialog ref={dialog} className="results-dialog" aria-labelledby="results-title" onClose={() => setVisible(false)}
     onCancel={event => { event.preventDefault(); close(); }}>
@@ -235,9 +236,8 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
       onInputCapture={() => { if (editing && error) setError(""); }}
       onClickCapture={() => { if (editing && error) setError(""); }}>
       {value.transcriptStale && <p className="results-stale-notice" role="status">{t("Расшифровка исправлена: прежние итоги устарели. Обновите краткий итог и проверьте отмеченные пункты.")}</p>}
-      {!hasTranscript && !value.items.length && !editing && <section className="results-empty" aria-label={emptyTitle}>
+      {empty && !editing && <section className="results-empty" aria-label={emptyTitle}>
         <p><strong>{emptyTitle}</strong></p><p>{emptyDetail}</p>
-        <Button variant="primary" onClick={close}>{t("Вернуться к записи")}</Button>
       </section>}
       {hasTranscript && !editing && <div className="results-actions">
         {generating ? <>
@@ -291,14 +291,15 @@ export function Results({ value, lines, summaryText, generating, canGenerate, ha
       {editing && !value.items.some(item => item.id === editing.item?.id) &&
         <ResultEditor item={editing.item} results={value} lines={lines} initialType={editing.type} onSave={onSave} onClose={finishEdit} />}
       {!editing && <div className="results-manual">
-        <Button size="compact" variant="quiet" aria-expanded={manualOpen} disabled={blocked} onClick={() => setManualOpen(!manualOpen)}>{t("Добавить пункт вручную")}</Button>
-        {manualOpen && <span className="results-manual-types">{groups.map(group =>
-          <Button key={group.type} size="compact" disabled={blocked} onClick={() => edit({ type: group.type })}>{t(group.add)}</Button>)}</span>}
+        {!empty &&
+          <Button size="compact" variant="quiet" aria-expanded={manualOpen} disabled={blocked} onClick={() => setManualOpen(!manualOpen)}>{t("Добавить пункт вручную")}</Button>}
+        {(empty || manualOpen) && <span className="results-manual-types">{groups.map(group =>
+          <Button key={group.type} size="compact" disabled={blocked} onClick={() => edit({ type: group.type })}>{t(empty ? group.label : group.add)}</Button>)}</span>}
       </div>}
     </div>}
     {(!editing || error) && <div className="settings-actions">
       {error && <p className="settings-error" role="alert">{t(error)}</p>}
-      {!editing && <Button disabled={saving} onClick={close}>{t("Готово")}</Button>}
+      {!editing && <Button variant={empty ? "primary" : "secondary"} disabled={saving} onClick={close}>{empty ? t(interim ? "Вернуться к записи" : "К встрече") : t("Готово")}</Button>}
     </div>}
   </dialog>;
 }

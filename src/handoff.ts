@@ -10,7 +10,7 @@ export interface HandoffSnapshot {
   project: Project | null; context: string;
 }
 
-export interface TaskFrame { atMs: number; bytes: Buffer }
+export interface TaskFrame { atMs: number; bytes: Buffer; clipMs?: number }
 type BundleFiles = Record<string, string | Buffer>;
 
 async function handoffRoot(dataRoot: string) {
@@ -56,7 +56,7 @@ function draftUrl(directory: string, prompt: string) {
 
 const time = (ms: number) => String(Math.floor(ms / 60000)).padStart(2, "0") + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
 
-// Only reviewed text and the selected, journal-verified JPEGs enter this folder.
+// Only reviewed text and the selected, journal-verified files enter this folder.
 function taskBundle(markdown: string, locale: TaskLocale, frames: TaskFrame[]) {
   if (typeof markdown !== "string" || markdown.length > 100_000 || markdown.includes("\0") || !/^# [^\r\n]+\n\n\s*\S/.test(markdown)) {
     throw new Error("Некорректный текст задачи");
@@ -65,9 +65,18 @@ function taskBundle(markdown: string, locale: TaskLocale, frames: TaskFrame[]) {
   if (frames.length > MAX_TASK_FRAMES) throw new Error("Слишком много кадров");
   const files: BundleFiles = { "task.md": markdown };
   if (frames.length) {
-    const heading = locale === "en" ? "Meeting screenshots" : "Кадры встречи";
-    const links = [...frames].sort((a, b) => a.atMs - b.atMs).map((frame, index) => {
-      const name = taskFrameName(index);
+    const heading = frames.some(frame => frame.clipMs !== undefined)
+      ? (locale === "en" ? "Meeting attachments" : "Вложения встречи")
+      : (locale === "en" ? "Meeting screenshots" : "Кадры встречи");
+    let images = 0, clips = 0;
+    const links = [...frames].sort((a, b) => a.atMs - b.atMs).map(frame => {
+      if (frame.clipMs !== undefined) {
+        const name = "clip-" + String(++clips).padStart(2, "0") + ".webm";
+        files[name] = frame.bytes;
+        const label = locale === "en" ? "Screen clip (no audio)" : "Клип экрана без звука";
+        return `### ${time(frame.atMs)}–${time(frame.atMs + frame.clipMs)}\n\n[${label}](${name})`;
+      }
+      const name = taskFrameName(images++);
       files[name] = frame.bytes;
       const label = (locale === "en" ? "Screenshot at " : "Кадр в ") + time(frame.atMs);
       return `### ${time(frame.atMs)}\n\n![${label}](${name})`;
@@ -84,6 +93,7 @@ export async function saveTaskBundle(parent: string, markdown: string, locale: T
 }
 
 export async function openCodexTask(dataRoot: string, markdown: string, locale: TaskLocale, launch: (url: string) => Promise<void>, frames: TaskFrame[] = []) {
+  if (frames.some(frame => frame.clipMs !== undefined)) throw new Error("Клипы доступны только при локальном сохранении задачи");
   const { title, kind, files } = taskBundle(markdown, locale, frames);
   return withBundle(await handoffRoot(dataRoot), title, kind, files, async directory => {
     await launch(draftUrl(directory, codexTaskPrompt(locale, frames.length)));

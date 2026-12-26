@@ -5,25 +5,25 @@ import { ResultEvidence, resultDetails } from "./ResultEvidence";
 import { Button } from "./ui";
 import "./project-recap.css";
 
-// Keep the last action reversible without hiding the next outstanding item.
+const recapKey = (item: ProjectRecapItem) => item.sessionId + ":" + item.id;
+
+// Keep the last action reversible, even if another meeting uses the same item ID.
 function highlights(items: ProjectRecapItem[], lastChanged: string) {
-  const seen = new Set<ProjectRecapItem["type"]>();
-  return items.filter(item => {
-    if (item.handled) return item.id === lastChanged;
-    if (seen.has(item.type)) return false;
-    seen.add(item.type);
-    return true;
-  });
+  const decision = items.find(item => item.type === "decision");
+  return items.filter(item => item === decision || (item.type !== "decision" && (!item.handled || recapKey(item) === lastChanged)));
 }
 
-export function ProjectRecap({ projectId, time }: {
+export function ProjectRecap({ projectId, time, onOpen, onOverview, disabled }: {
+  onOverview: () => void;
+  onOpen: (sessionId: string, itemId: string) => void;
+  disabled: boolean;
   projectId: string;
   time: (ms: number) => string;
 }) {
   const { t, locale } = useI18n();
   const [items, setItems] = useState<ProjectRecapItem[] | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+
   const [saving, setSaving] = useState("");
   const [failed, setFailed] = useState("");
   const [lastChanged, setLastChanged] = useState("");
@@ -43,23 +43,26 @@ export function ProjectRecap({ projectId, time }: {
   }
   async function toggle(item: ProjectRecapItem) {
     if (saving || !Array.isArray(items)) return;
-    setSaving(item.id);
+    const key = recapKey(item);
+    setSaving(key);
     setFailed("");
     try {
       const handled = !item.handled;
       await window.callme.setRecapHandled({
         projectId, sessionId: item.sessionId, itemId: item.id, revision: item.revision ?? 0, handled
       });
-      setItems(items.map(entry => entry.id === item.id ? { ...entry, handled } : entry));
-      setLastChanged(item.id);
-    } catch { setFailed(item.id); }
+      setItems(items.map(entry => recapKey(entry) === key ? { ...entry, handled } : entry));
+      setLastChanged(key);
+    } catch { setFailed(key); }
     finally { setSaving(""); }
   }
 
   const labels = { decision: t("Решение"), task: t("Задача"), question: t("Открытый вопрос") };
   const visible = Array.isArray(items) ? highlights(items, lastChanged) : [];
   return <section className="project-recap" aria-labelledby="recap-heading">
-    <h3 id="recap-heading">{t("С прошлых встреч")}</h3>
+    <div className="recap-heading"><h3 id="recap-heading">{t("С прошлых встреч")}</h3>
+      {Array.isArray(items) && !!items.length && <Button variant="quiet" size="compact" disabled={disabled || !!saving} onClick={onOverview}>{t("Все итоги проекта")}</Button>}
+    </div>
     {items === "loading" ? <div role="status" aria-label={t("Загружаем итоги прошлых встреч…")}>
       {[0, 1, 2].map(key => <div key={key} className="recap-row recap-placeholder" aria-hidden="true">
         <div className="recap-copy"><span /><strong /></div><span />
@@ -68,35 +71,39 @@ export function ProjectRecap({ projectId, time }: {
       <p>{t("Не удалось загрузить прошлые итоги. Можно начать встречу без них.")}</p>
       <Button size="compact" icon="refresh" onClick={reload}>{t("Загрузить снова")}</Button>
     </div> : items.length === 0 ? <p>{t("Здесь появятся подтверждённые итоги встреч проекта.")}</p> : <>
-      {!expanded && !visible.length && <p>{t("Нет открытых задач и вопросов.")}</p>}
-      {(expanded ? items : visible).map(item => {
+      {!visible.length && <p>{t("Нет открытых задач и вопросов.")}</p>}
+      {visible.map(item => {
         const date = new Date(item.startedAt);
         const stamp = Number.isFinite(date.getTime()) ? date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) : t("Дата неизвестна");
         const label = !item.handled ? labels[item.type] : item.type === "task" ? t("Выполненная задача") : t("Закрытый вопрос");
         const action = item.type === "task" ? (item.handled ? t("Вернуть в работу") : t("Отметить выполненной")) :
           item.handled ? t("Открыть снова") : t("Закрыть вопрос");
-        return <article className="recap-row" key={item.sessionId + ":" + item.id}>
+        const key = recapKey(item);
+        const meeting = item.title ? stamp + " — " + item.title : stamp;
+        return <article className="recap-row" key={key}>
           <div className="recap-copy">
-            <div className="recap-meta"><b aria-live="polite">{label}</b><span>{stamp}{item.title && " — " + item.title}</span></div>
-            <strong id={"recap-" + item.id}>{item.text}</strong>
+            <div className="recap-meta">
+              <b aria-live="polite">{label}</b>
+              <Button icon="history" size="compact" variant="quiet" disabled={disabled || !!saving}
+                aria-label={t("Открыть встречу") + " — " + meeting} title={t("Открыть встречу")}
+                onClick={() => onOpen(item.sessionId, item.id)}>{meeting}</Button>
+            </div>
+            <strong id={"recap-" + key}>{item.text}</strong>
             {resultDetails(item) && <span>{resultDetails(item)}</span>}
           </div>
           <ResultEvidence quotes={item.evidence} time={time}>
-            {item.type !== "decision" && <Button size="compact" variant="quiet" aria-describedby={"recap-" + item.id}
-              aria-disabled={!!saving} aria-busy={saving === item.id} onClick={() => toggle(item)}>
-              {saving === item.id ? t("Сохраняем…") : action}
+            {item.type !== "decision" && <Button size="compact" variant="quiet" aria-describedby={"recap-" + key}
+              aria-disabled={!!saving} aria-busy={saving === key} onClick={() => toggle(item)}>
+              {saving === key ? t("Сохраняем…") : action}
             </Button>}
           </ResultEvidence>
-          {failed === item.id && <div role="alert">
+          {failed === key && <div role="alert">
             {t("Не удалось изменить статус. Обновите список и попробуйте ещё раз.")}
             <Button size="compact" variant="quiet" icon="refresh" onClick={reload}>{t("Обновить список")}</Button>
           </div>}
         </article>;
       })}
-      {(expanded || items.length > visible.length) && <Button size="compact" variant="quiet" aria-expanded={expanded} disabled={!!saving}
-        onClick={() => { setExpanded(!expanded); setLastChanged(""); }}>
-        {expanded ? t("Скрыть остальные") : t("Показать все пункты ({count})", { count: items.length })}
-      </Button>}
+
     </>}
   </section>;
 }

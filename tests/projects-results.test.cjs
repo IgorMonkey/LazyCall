@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { mkdtemp, writeFile, mkdir, symlink, rmdir } = require("node:fs/promises");
+const { mkdtemp, writeFile, mkdir, symlink, rmdir, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 
@@ -8,7 +8,8 @@ const build = process.env.CALLME_TEST_BUILD || path.join(__dirname, "../dist-ele
 const { ProjectStore } = require(path.join(build, "project-store"));
 const { MeetingStore } = require(path.join(build, "meeting-store"));
 const { deleteMeeting } = require(path.join(build, "meeting-storage"));
-const { setRecapHandled } = require(path.join(build, "recap"));
+const { setRecapHandled, setOverviewHandled, linkTasks, moveMeeting } = require(path.join(build, "recap"));
+const { TaskDraftStore } = require(path.join(build, "task-drafts"));
 const { Journal } = require(path.join(build, "journal"));
 const { validateResults, parseGeneratedResults, mergeGeneratedResults, formatResultsMarkdown } = require(path.join(build, "results"));
 const temporary = () => mkdtemp(path.join(tmpdir(), "callme-projects-results-"));
@@ -25,7 +26,11 @@ test("projects persist selection and keep contexts isolated", async () => {
   await projects.context(alpha.id).setGoal("Цель Альфы");
   await projects.context(beta.id).setGoal("Цель Беты");
   await projects.select(alpha.id);
+  await projects.archive(alpha.id, true);
   const reloaded = new ProjectStore(path.join(root, "projects"));
+  assert.equal((await reloaded.list()).find(project => project.id === alpha.id).archived, true);
+  await reloaded.archive(alpha.id, false);
+  assert.ok(!(await projects.get(alpha.id)).archived);
   assert.equal(await reloaded.selected(), alpha.id);
   assert.equal((await reloaded.get(alpha.id)).description, "Первый проект");
   assert.equal((await reloaded.context(alpha.id).load()).goal, "Цель Альфы");
@@ -33,6 +38,68 @@ test("projects persist selection and keep contexts isolated", async () => {
   await assert.rejects(reloaded.get("../outside"), /идентификатор/);
   await assert.rejects(reloaded.create({ name: " ", description: "" }), /данные/);
   await assert.rejects(reloaded.update(alpha.id, { name: "x".repeat(101), description: "" }), /данные/);
+});
+
+test("linked tasks are bidirectional local references that stop resolving when either meeting leaves its project", async t => {
+  const dir = await temporary();
+  const root = path.join(dir, "sessions");
+  const projects = new ProjectStore(path.join(dir, "projects"));
+  const meetings = new MeetingStore(root);
+  const drafts = new TaskDraftStore(root);
+  const journal = new Journal();
+  t.after(async () => {
+    await journal.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+  const names = new Map();
+  async function create(name) {
+    const project = await projects.create({ name, description: "" });
+    names.set(project.id, project.name);
+    const id = await journal.start(root);
+    const task = item({ type: "task", text: "Task for " + name, evidenceIds: [] });
+    const draft = item({ type: "task", status: "draft", id: session, evidenceIds: [] });
+    await journal.append("session.started", { id, startedAt: "2026-10-25T10:00:00.000Z" });
+    await journal.append("session.project", { id: project.id, name });
+    await journal.append("results.edited", { sessionId: id, revision: 1, items: [task, draft] });
+    await journal.close();
+    return { projectId: project.id, sessionId: id, itemId: task.id };
+  }
+  const [a, b] = [await create("Alpha"), await create("Beta")].sort((a, b) => a.sessionId.localeCompare(b.sessionId));
+  const overview = ref => meetings.projectOverview(ref.projectId, names);
+  const task = async ref => (await overview(ref))[0];
+  await journal.open(root, a.sessionId);
+  const current = { id: a.sessionId, journal };
+  await assert.rejects(linkTasks(root, a, { ...b, itemId: session }, true, current));
+  await linkTasks(root, a, b, true, current);
+  assert.equal((await task(b)).links[0].text, (await task(a)).text);
+  assert.equal((await task(a)).links[0].sessionId, b.sessionId);
+  await linkTasks(root, b, a, false, current);
+  assert.deepEqual((await task(a)).links, []);
+  await linkTasks(root, b, a, true, current);
+  await setOverviewHandled(root, { ...b, revision: 1, handled: true }, current);
+  await journal.append("note.edited", { text: "Still the same journal" });
+  assert.equal((await meetings.load(a.sessionId)).note, "Still the same journal");
+  await assert.rejects(moveMeeting(root, projects, a.sessionId, a.sessionId, a.projectId, null));
+  await assert.rejects(moveMeeting(root, projects, a.sessionId, b.sessionId, null, a.projectId));
+  const draft = { title: "Keep me", body: "Description", revision: 1, itemIds: [b.itemId], note: "" };
+  const saved = drafts.save(b.sessionId, draft);
+  await drafts.flush();
+  await saved;
+  const search = scope => meetings.search("TASK for", scope);
+  assert.match((await search(b.projectId))[0].match, /^Task for /);
+  await moveMeeting(root, projects, a.sessionId, b.sessionId, b.projectId, null);
+  assert.deepEqual(await search(b.projectId), []);
+  assert.deepEqual((await search(null)).map(hit => hit.id), [b.sessionId]);
+  assert.deepEqual(await overview(b), []);
+  assert.deepEqual((await task(a)).links, []);
+  await moveMeeting(root, projects, a.sessionId, b.sessionId, null, b.projectId);
+  assert.equal((await task(b)).handled, true);
+  assert.deepEqual((await task(b)).links, []);
+  assert.deepEqual(await drafts.read(b.sessionId), draft);
+  await linkTasks(root, a, b, true, current);
+  assert.equal(await deleteMeeting(root, b.sessionId, a.sessionId), "deleted");
+  assert.deepEqual((await search()).map(hit => hit.id), [a.sessionId]);
+  assert.deepEqual((await task(a)).links, []);
 });
 
 test("project metadata rejects malformed state and metadata instead of accepting it", async () => {

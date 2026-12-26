@@ -2,10 +2,24 @@ import { open, mkdir, type FileHandle } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { readJournal, sessionPath } from "./meeting-store";
-import { MAX_MEETING_FRAMES, type MeetingFrame } from "./shared";
+import { MAX_CLIP_MS, MAX_MEETING_CLIPS, MAX_MEETING_FRAMES, type MeetingFrame } from "./shared";
 
 export function isBurstId(value: unknown): value is string {
   return typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
+}
+
+export const FRAME_NAME = /^frame-\d{4}\.jpg$/;
+export const CLIP_NAME = /^clip-\d{4}\.webm$/;
+
+export function journalFrame(type: string, payload: unknown): MeetingFrame | undefined {
+  if (!payload || typeof payload !== "object") return;
+  const { file, atMs, burst, clipMs, still } = payload as Record<string, unknown>;
+  if (typeof file !== "string" || !file.startsWith("frames/") || typeof atMs !== "number" || !Number.isFinite(atMs) || atMs < 0) return;
+  const id = file.slice("frames/".length);
+  if (type === "frame.selected" && FRAME_NAME.test(id)) return { id, atMs, ...(still === true ? { still: true as const } : {}), ...(isBurstId(burst) ? { burst } : {}) };
+  if (type === "clip.saved" && CLIP_NAME.test(id) && typeof clipMs === "number" && clipMs > 0 && clipMs <= MAX_CLIP_MS) {
+    return { id, atMs, clipMs };
+  }
 }
 
 export class Journal {
@@ -17,13 +31,18 @@ export class Journal {
   directory = "";
   // Only metadata for the open journal. Never accept a path from the renderer.
   private readonly frameIndex = new Map<string, MeetingFrame>();
+  private clipCount = 0;
+  get clips() { return this.clipCount; }
   get frames(): ReadonlyMap<string, MeetingFrame> { return this.frameIndex; }
-  private indexFrame(payload: unknown) {
-    if (this.frameIndex.size >= MAX_MEETING_FRAMES || !payload || typeof payload !== "object") return;
-    const { file, atMs, burst } = payload as Record<string, unknown>;
-    const id = typeof file === "string" && /^frames\/(frame-\d{4}\.jpg)$/.exec(file)?.[1];
-    if (!id || this.frameIndex.has(id) || typeof atMs !== "number" || !Number.isFinite(atMs) || atMs < 0) return;
-    this.frameIndex.set(id, { id, atMs, ...(isBurstId(burst) ? { burst } : {}) });
+  private indexFrame(type: string, payload: unknown) {
+    if (type !== "frame.selected" && type !== "clip.saved") return;
+    const frame = journalFrame(type, payload);
+    if (!frame || this.frameIndex.has(frame.id)) return;
+    if (frame.clipMs) {
+      if (this.clipCount >= MAX_MEETING_CLIPS) return;
+      this.clipCount++;
+    } else if (this.frameIndex.size - this.clipCount >= MAX_MEETING_FRAMES) return;
+    this.frameIndex.set(frame.id, frame);
   }
   async start(root: string): Promise<string> {
     await this.close();
@@ -47,7 +66,7 @@ export class Journal {
       this.repair = { validBytes: recovered.validBytes, needsNewline: recovered.needsNewline, size };
     }
     this.directory = path.dirname(file);
-    for (const event of recovered.events) if (event.type === "frame.selected") this.indexFrame(event.payload);
+    for (const event of recovered.events) this.indexFrame(event.type, event.payload);
     this.seq = recovered.events.at(-1)?.seq ?? 0;
     this.closing = false;
   }
@@ -79,7 +98,7 @@ export class Journal {
       }
       await handle.writeFile(row);
       await handle.datasync();
-      if (type === "frame.selected") this.indexFrame(payload);
+      this.indexFrame(type, payload);
     });
     return this.pending;
   }
@@ -90,6 +109,7 @@ export class Journal {
       await this.handle?.close();
       this.handle = null;
       this.frameIndex.clear();
+      this.clipCount = 0;
       this.repair = undefined;
       this.pending = Promise.resolve();
     }

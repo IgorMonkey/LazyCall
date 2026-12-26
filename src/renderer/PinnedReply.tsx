@@ -45,7 +45,7 @@ export function PinnedReply({ reveal, message, question, line, time, onJump, onR
   return <aside ref={rail} className="pinned-rail" aria-labelledby="pinned-title">
     <div className="pinned-card">
       <div className="pinned-heading">
-        <h2 id="pinned-title"><Icon name="assistant" />{t("assistant")}</h2>
+        <h2 id="pinned-title" data-waiting={message?.state === "streaming" && !message.text || undefined}><Icon name="assistant" />{t("assistant")}</h2>
         {!expanded && stamp && <time>{stamp}</time>}
         <IconButton id="pinned-toggle" className="pinned-toggle" icon="chevron" size="small"
           title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls="pinned-answer"

@@ -2,9 +2,13 @@
 
 [Русский](ROADMAP.ru.md)
 
-The [Windows download](../README.md#download-060) is 0.6.0. Transcription,
+The [Windows download](../README.md#download-070) is 0.7.0. Transcription,
 notes, manual meeting results and Markdown export work without signing in.
 Choose Codex or an experimental text API for replies.
+
+## LazyCall 0.7.0
+
+This version adds short silent clips, annotated screenshots, task drafts with attachments and search across meetings. [Try the project workflow](JOURNEYS.md).
 
 ## [LazyCall 0.6.0](https://github.com/IgorMonkey/LazyCall/milestone/2)
 

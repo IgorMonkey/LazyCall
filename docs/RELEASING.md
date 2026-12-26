@@ -13,16 +13,18 @@ Releases are selected and published by the maintainer. The build workflow prepar
 
 The **Prepare release review artifacts** workflow requires an exact 40-character source commit SHA. Supply the release tag to verify its version and commit identity; omit the tag when reviewing dependency or build changes before a release. Untagged runs do not create tags or releases. The workflow uses pinned Yarn, runs checks, creates the public stage and web/full installers, and stores review artifacts for three days under the tag or source SHA. It has no publication permission.
 
-For 0.6.0, require both fresh Windows jobs to upgrade the published full and web installations of 0.5.0 with the candidate EXE. Check project, meeting, note, settings, speech readiness and cache. The full job also rolls back manually and reinstalls. Refresh the pinned migration versions and digests for the next release.
+Before publishing 0.7.0, require both migration jobs to pass on fresh Windows runners. Each job installs the [published 0.6.0 release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.6.0) with either the full installer or the web bootstrapper. It then runs the full candidate EXE from the review build and verifies the project, meeting, note, settings and speech readiness. The full job also checks manual rollback and reinstallation. This exercises the installer with a synthetic profile. It does not measure how many bytes the in-app updater downloads.
+
+The [migration check](../scripts/check-windows-migration.ps1) reads the candidate version from `package.json`. It checks the SHA-256 of the web payload at `%LOCALAPPDATA%\lazycall-updater\package.7z` and the full installer at `%LOCALAPPDATA%\callme-updater\installer.exe` at the corresponding stages. When advancing the baseline, refresh the published version, installer and payload digests, cache paths and workflow job name.
 
 ## Publish a draft
 
-Create a draft GitHub Release. A plain version such as `0.6.0` is a regular release; use the prerelease flag only for a deliberately suffixed version. Upload these canonical filenames for `0.6.0`:
+Create a draft GitHub Release. Publish `0.7.0` as a regular release. Use the prerelease flag only for versions with a prerelease suffix. Upload the following files with their exact names.
 
-- `LazyCall-Web-Setup-0.6.0.exe` — small bootstrap.
-- `LazyCall-Setup-0.6.0.exe` — full installer.
-- `LazyCall-Setup-0.6.0.exe.blockmap` — block map for that exact executable.
-- `lazycall-0.6.0-x64.nsis.7z` — bootstrap payload.
+- `LazyCall-Web-Setup-0.7.0.exe` — small bootstrap.
+- `LazyCall-Setup-0.7.0.exe` — full installer.
+- `LazyCall-Setup-0.7.0.exe.blockmap` — block map for that exact executable.
+- `lazycall-0.7.0-x64.nsis.7z` — bootstrap payload.
 - `latest.yml` — update metadata for the full installer.
 - `SHA256SUMS.txt` — hashes using those exact asset names.
 
