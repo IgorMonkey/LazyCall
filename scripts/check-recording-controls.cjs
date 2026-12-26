@@ -72,6 +72,17 @@ const until = async (check, message, timeout = 30000) => {
     await page.getByRole("button", { name: "Экран и файлы", exact: true }).click();
     await page.getByText(/Сохранён кадр .*Codex/).waitFor();
     await page.keyboard.press("Escape");
+    const sessionsDirectory = initialSettings.dataDirectory;
+    const session = (await readdir(sessionsDirectory))[0];
+    const listFrames = () => page.evaluate(id => window.callme.listFrames(id), session);
+    await page.getByRole("button", { name: "Начать серию кадров", exact: true }).click();
+    await until(async () => (await listFrames()).filter(frame => frame.burst).length >= 2,
+      "A manual series must capture consecutive frames on a stable screen");
+    const marker = page.getByRole("button", { name: /Серия кадров \(/ });
+    await marker.click();
+    await page.locator(".frame-stage img").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".frame-viewer").waitFor({ state: "hidden" });
     await until(async () => (await instance.evaluate(() => global.__captureCounts)).audio > 0, "Initial synthetic PCM was not delivered", 90000);
     const beforePause = await instance.evaluate(() => ({ ...global.__captureCounts }));
     await page.getByRole("button", { name: "Пауза", exact: true }).click();
@@ -83,8 +94,6 @@ const until = async (check, message, timeout = 30000) => {
     await page.waitForTimeout(500);
     const settledPaused = await instance.evaluate(() => ({ ...global.__captureCounts }));
     await until(async () => !(await page.evaluate(() => window.callme.whisperStatus())).pending, "Pre-pause queue did not drain");
-    const sessionsDirectory = initialSettings.dataDirectory;
-    const session = (await readdir(sessionsDirectory))[0];
     const eventsFile = path.join(sessionsDirectory, session, "events.jsonl");
     const countEvents = async () => {
       const events = (await readFile(eventsFile, "utf8")).trim().split("\n").filter(Boolean).map(JSON.parse);
@@ -134,6 +143,24 @@ const until = async (check, message, timeout = 30000) => {
     assert(types.includes("capture.paused") && types.includes("capture.resumed"), "Native journal must acknowledge pause and resume");
     assert(types.includes("session.stopped"), "Stop while paused must close the same session");
     const restored = await page.evaluate(id => window.callme.openMeeting(id), session);
+    const series = (await listFrames()).filter(frame => frame.burst);
+    assert(series.length >= 2 && series.length <= 10 && series.every(frame => frame.burst === series[0].burst),
+      "A reopened meeting must preserve the bounded series");
+    const readShot = id => page.evaluate(([meeting, frame]) => window.callme.readFrame(meeting, frame), [id, series[0].id]);
+    assert.match(await readShot(session), /^data:image\/jpeg;base64,\/9j\//);
+    // Exercise the real picker bridge with a synthetic destination and one explicit image.
+    await instance.evaluate(({ dialog }, folder) => {
+      const original = dialog.showOpenDialog;
+      dialog.showOpenDialog = async () => {
+        dialog.showOpenDialog = original;
+        return { canceled: false, filePaths: [folder] };
+      };
+    }, data);
+    const bundle = await page.evaluate(([meeting, frame]) =>
+      window.callme.saveTaskBundle("# Review access\n\nCheck the selected screen.", "en", meeting, [frame]), [session, series[0].id]);
+    assert.deepEqual((await readdir(bundle)).sort(), ["frame-01.jpg", "task.md"]);
+    assert.equal("data:image/jpeg;base64," + (await readFile(path.join(bundle, "frame-01.jpg"))).toString("base64"), await readShot(session));
+    await assert.rejects(readShot("stale-session"), "A frame ID must never resolve against another meeting");
     assert(!events.some(event => event.type === "frame.selected" && event.payload.atMs === 999000),
       "A late frame from a previous session must never become the current screen");
     assert.deepEqual(restored.gaps.map(gap => gap.reason), ["microphone", "sleep"], "Paired sleep events must save only one gap");

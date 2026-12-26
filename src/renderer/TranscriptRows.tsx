@@ -1,5 +1,5 @@
 import { memo, useMemo, type ComponentProps, type ReactNode } from "react";
-import type { AssistantMessage, CaptureGap, TranscriptLine } from "../shared";
+import type { AssistantMessage, CaptureGap, MeetingFrame, TranscriptLine } from "../shared";
 import { interruptionLabel } from "./capture-labels";
 import { useI18n } from "./i18n";
 import { LineMark, Speaker } from "./LineMark";
@@ -51,8 +51,8 @@ function precedingLine(lines: TranscriptLine[], elapsed: number) {
   return lo - 1;
 }
 
-export const TranscriptRows = memo(function TranscriptRows({ lines, gaps, messages, pinnedId, questionId, onPin, startedAt, phase, blocked, onEdit, time,
-  results, onSave, onError, onOpenResults, onAddNote }: Props) {
+export const TranscriptRows = memo(function TranscriptRows({ frames, openFrame, lines, gaps, messages, pinnedId, questionId, onPin, startedAt, phase, blocked, onEdit, time,
+  results, onSave, onError, onOpenResults, onAddNote }: Props & { frames: MeetingFrame[]; openFrame: (id: string) => void }) {
   const { t } = useI18n();
   const timeline = !!messages;
   // Keep the transcript elements stable while assistant tokens arrive.
@@ -61,10 +61,29 @@ export const TranscriptRows = memo(function TranscriptRows({ lines, gaps, messag
     results={results} onSave={onSave} onError={onError} onOpenResults={onOpenResults} />),
     [lines, phase, blocked, onEdit, time, results, onSave, onError, onOpenResults]);
   const positions = useMemo(() => timeline ? new Map(lines.map((line, i) => [line.id, i])) : null, [lines, timeline]);
-  if (!gaps?.length && !messages?.length) return rows;
+  // Keep each burst together even when several speakers talk across it.
+  const markers = useMemo(() => {
+    const list: { first: MeetingFrame; count: number; index: number }[] = [];
+    for (const frame of frames) {
+      const last = list.at(-1);
+      if (last && last.first.burst === frame.burst && (frame.burst || frame.atMs - last.first.atMs < 30000)) last.count++;
+      else list.push({ first: frame, count: 1, index: precedingLine(lines, frame.atMs) });
+    }
+    return list;
+  }, [frames, lines]);
+  if (!gaps?.length && !messages?.length && !markers.length) return rows;
 
   const start = Date.parse(startedAt);
   const groups = new Map<number, ReactNode[]>();
+  for (const { first, count, index } of markers) {
+    const group = groups.get(index) ?? [];
+    group.push(<Button key={"frame-" + first.id} className="frame-marker" icon="frames" size="compact" variant="quiet"
+      disabled={blocked} onClick={() => openFrame(first.id)}>
+      {first.burst ? t("Серия кадров ({count})", { count }) : count > 1 ? t("Кадры ({count})", { count }) : t("Кадр экрана")}
+      <time>{time(first.atMs)}</time>
+    </Button>);
+    groups.set(index, group);
+  }
   messages?.forEach((message, i) => {
     const previous = messages[i - 1];
     // The generated instruction arrives before its reply in a separate event.

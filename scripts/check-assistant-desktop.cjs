@@ -184,8 +184,11 @@ async function clipboardGuard() {
       for (const ms of [1200000, 1203000]) window.callme.audio('remote', ms, ms + 2000, new ArrayBuffer(320));
     });
     await page.waitForFunction(() => window.fixtureLines.length === 2);
-    const reply = await page.evaluate(async () => {
+    const reply = await page.evaluate(async sessionId => {
       const [first, target] = window.fixtureLines;
+      const canvas = document.createElement('canvas');
+      canvas.width = 32; canvas.height = 18;
+      window.callme.frame(canvas.toDataURL('image/jpeg'), 1205000, sessionId, 'local-series');
       const unsubscribe = window.callme.onAssistantMessage(message => {
         if (message.replyToLineId !== target.id || message.state !== 'streaming') return;
         unsubscribe();
@@ -193,11 +196,13 @@ async function clipboardGuard() {
       });
       const { requestId } = await window.callme.agentAsk({ text: '', replyToLineId: target.id, mode: 'answer', webSearch: false });
       return { requestId, first, target };
-    });
+    }, frameSessions.next);
     await page.waitForFunction(() => window.fixtureLines.length === 3);
     const later = await page.evaluate(() => { window.unsubscribeLines(); return window.fixtureLines[2]; });
     await until(async () => (await page.evaluate(() => window.callme.agentMessages())).some(m => m.id === reply.requestId && m.state === 'done'), 'anchored reply completed');
     const anchored = (await prompts()).at(-1);
+    const seriesTurn = (await readProtocol()).filter(request => request.method === 'turn/start').at(-1);
+    assert(!seriesTurn.params.input.some(item => item.type === 'localImage'), 'A local series is never live assistant context');
     assert(anchored.includes(reply.first.text) && anchored.includes(reply.target.text));
     assert(!anchored.includes(later.text));
     assert(!anchored.includes('FIXTURE_CONTEXT_A'), 'An unrelated document cannot supply missing project evidence');
@@ -217,7 +222,8 @@ async function clipboardGuard() {
         assert((await readFile(path.join(data, 'sessions', id, frame.payload.file))).length > 20);
       }
       if (id === frameSessions.next) {
-        assert(!rows.some(row => row.type === 'frame.selected'), 'New journal cannot inherit frame event');
+        assert.deepEqual(rows.filter(row => row.type === 'frame.selected').map(row => row.payload.burst), ['local-series'],
+          'New journal must own its local series without inheriting the old frame');
         const answer = rows.find(row => row.type === 'assistant.message' && row.payload.id === reply.requestId && row.payload.state === 'done');
         assert.deepEqual(answer.payload.replyToLine, reply.target);
         assert.equal(answer.payload.replyToLineId, reply.target.id);

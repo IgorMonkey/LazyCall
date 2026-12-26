@@ -16,19 +16,19 @@ Choose a layout from the meeting header or under **Settings → Appearance**. La
 
 Read each suggestion below the question it answers. Use the same input for questions and notes.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=a5aae72fc03e"><img src="screenshots/readme-main-en-light.png?v=7a33f1ee4570" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-main-en-dark.png?v=e7bae4ec8348"><img src="screenshots/readme-main-en-light.png?v=d91cd3e18520" alt="Synthetic English order-search transcript and access-check reply" width="960"></picture>
 
 ### Reply sidebar
 
 The latest reply appears beside the transcript. Select its quote to return to the original line. Questions and notes still share one input.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=0ef63300a594"><img src="screenshots/readme-pinned-en-light.png?v=242c479a4d85" alt="Assistant reply next to its source message" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-pinned-en-dark.png?v=6ecefc9a4c25"><img src="screenshots/readme-pinned-en-light.png?v=9f4cf0f70f83" alt="Assistant reply next to its source message" width="960"></picture>
 
 ### Split view
 
 The transcript and assistant scroll independently, with a notes field on the left and a question field on the right.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=692a8e77c30b"><img src="screenshots/readme-split-en-light.png?v=3ed59222f9fe" alt="The same conversation in two panes" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-split-en-dark.png?v=00d048c8a97a"><img src="screenshots/readme-split-en-light.png?v=7ba06be9dc66" alt="The same conversation in two panes" width="960"></picture>
 
 ## Project context
 
@@ -40,11 +40,15 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 ### Choosing agreements after the meeting
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-en-dark.png?v=9102aebf3c78"><img src="screenshots/readme-review-en-light.png?v=7a0b821a5513" alt="Choosing agreements after the meeting" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-review-en-dark.png?v=726dd3e43c11"><img src="screenshots/readme-review-en-light.png?v=c4d188d5ff66" alt="Choosing agreements after the meeting" width="960"></picture>
+
+### Meeting screenshots
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-frames-en-dark.png?v=19298363e31a"><img src="screenshots/readme-frames-en-light.png?v=86fe0cb9f05d" alt="Five screenshots of an API walkthrough with a nearby quote and a task selection" width="960"></picture>
 
 ### Task draft for a chat or tracker
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-en-dark.png?v=b884eca69957"><img src="screenshots/readme-task-en-light.png?v=cdf73048b9ee" alt="Task draft for a chat or tracker" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/readme-task-en-dark.png?v=0ad09db33a98"><img src="screenshots/readme-task-en-light.png?v=27e6a83ce5f1" alt="Task draft for a chat or tracker" width="960"></picture>
 
 ## Compact window
 
@@ -72,7 +76,7 @@ The transcript and assistant scroll independently, with a notes field on the lef
 
 [Speech model settings](screenshots/gallery-speech-en-dark.png?v=e3c466dd990d) and [offline model guide](SPEECH_MODELS.md)
 
-[Check audio sources](screenshots/capture-recovery-en-dark.png?v=43a1ff7ac442) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=a50dbba55253) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=9812695e2c84) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=34ccb1af9978)
+[Check audio sources](screenshots/capture-recovery-en-dark.png?v=43a1ff7ac442) | [Recognition delay](screenshots/gallery-delay-en-dark.png?v=f8e4ec0b1ab9) | [After a crash](screenshots/gallery-interrupted-en-dark.png?v=9812695e2c84) | [Report preview](screenshots/gallery-diagnostics-en-dark.png?v=34ccb1af9978)
 
 <details>
 <summary>Fixture coverage and regeneration</summary>

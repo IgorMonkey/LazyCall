@@ -5,7 +5,10 @@ import { ProjectContext as ProjectContextPanel } from "./ProjectContext";
 import { useI18n } from "./i18n";
 import "./materials.css";
 
-export function Materials({ api, trigger, onClosed, source, preview, frameTime, frameState, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+import type { useMeetingFrames } from "./useMeetingFrames";
+
+export function Materials({ shots, api, trigger, onClosed, source, preview, frameTime, frameState, phase, epoch, project, onGoalSaved, onSnapshot, onChooseWindow }: {
+  shots: ReturnType<typeof useMeetingFrames>;
   api?: boolean; trigger: React.Ref<HTMLButtonElement>; onClosed: (context: ProjectContext) => void;
   source?: WindowSource; preview: string; frameTime?: string; frameState?: FrameStatus | "saving" | "stale";
   phase: string; epoch: number; project: Project | null; onGoalSaved: (goal: string) => void; onSnapshot: () => void; onChooseWindow?: () => void;
@@ -84,12 +87,18 @@ export function Materials({ api, trigger, onClosed, source, preview, frameTime, 
             {!api && phase === "live" && <>
               <p className="materials-help" role="status">{frameState === "limit" ? t("Сохранено 200 кадров. До конца встречи помощник работает без экрана.") :
                 frameState === "off" ? t("Передача кадров выключена в настройках помощника.") :
+                shots.remaining ? t("Серия сохраняется локально. Осталось секунд: {seconds}", { seconds: shots.remaining }) :
                 frameState === "stale" ? t("Кадр устарел. Обновите его, чтобы показать окно помощнику.") :
                 frameState === "saving" ? t("Сохраняем кадр…") :
                 frameState === "skipped" ? t("Новый кадр не сохранён. Повторите через две секунды.") :
                 frameTime ? t("Сохранён кадр {time}. Codex может получить его в течение 30 секунд.", { time: frameTime }) :
+                shots.frames.at(-1)?.burst ? t("Кадры серии остаются на компьютере. Выберите их в ленте для задачи.") :
                 t("Ожидаем первый кадр выбранного окна.")}</p>
-              {frameState !== "limit" && frameState !== "off" && <Button size="compact" icon="screen" loading={frameState === "saving"} onClick={onSnapshot}>{t("Кадр сейчас")}</Button>}
+              {shots.available && <div className="snapshot-actions">
+                <Button size="compact" icon="screen" disabled={!!shots.remaining} loading={frameState === "saving"} onClick={onSnapshot}>{t("Кадр сейчас")}</Button>
+                <Button size="compact" variant="quiet" icon={shots.remaining ? "stop" : "frames"} onClick={shots.toggle}>{shots.remaining ? t("Остановить серию") : t("Серия на 10 секунд")}</Button>
+              </div>}
+              {shots.available && <p className="materials-help">{t("В серии сохраняется один кадр в секунду. Помощник автоматически их не получает.")}</p>}
             </>}
           </Disclosure> : <div className="materials-screen-empty">
             <div><h3>{t("Экран созвона")}</h3><p className="materials-help">{phase === "idle" ? t("Окно ещё не выбрано.") : t("Окно выбирается перед началом новой встречи.")}</p></div>

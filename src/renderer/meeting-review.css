@@ -1,4 +1,17 @@
 .workspace[hidden] { display: none; }
+.recorded-window .burst-action { flex: none; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.recorded-window .burst-action[aria-pressed=true] { color: var(--accent); background: var(--surface); }
+.snapshot-actions, .review-frames, .review-frames > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.review-frames { gap: 8px 16px; }
+.review-frames .review-filmstrip { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; padding: 3px; }
+.review-filmstrip .button { flex: none; height: auto; padding: 0; border-radius: 8px; overflow: hidden; position: relative; }
+.review-filmstrip time { position: absolute; right: 3px; bottom: 3px; font-size: 11px; color: white; background: #111827df; border-radius: 4px; padding: 1px 5px; font-variant-numeric: tabular-nums; }
+.review-filmstrip .button:hover { border-color: var(--secondary); }
+.transcript .frame-marker { margin: 0 0 8px 56px; gap: 8px; color: var(--secondary); background: var(--surface-raised); }
+.frame-marker time { font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 840px) {
+  .recorded-window .burst-action { min-width: 36px; padding-inline: 8px; }
+}
 .review-header { display: grid; gap: 5px 16px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .review-header .post-recording.reviewing { display: contents; }
 .post-recording > .completion-status:first-child { align-items: center; flex-wrap: wrap; gap: 4px 8px; }

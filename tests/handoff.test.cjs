@@ -4,7 +4,7 @@ const { mkdtemp } = require('./temporary.cjs');
 const { readFile, readdir, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
-const { createCodexHandoff } = require('../dist-electron/handoff');
+const { createCodexHandoff, openCodexTask, saveTaskBundle } = require('../dist-electron/handoff');
 const { taskTitle } = require('../dist-electron/task-handoff');
 const { hasTaskTitleCollision } = require('../dist-electron/task-title-collision');
 const { Journal } = require('../dist-electron/journal');
@@ -42,6 +42,31 @@ test('Codex draft URL carries owned bundle path, with complete recording data in
   const previous = await readdir(path.dirname(directory));
   await assert.rejects(() => createCodexHandoff(root, snapshot, request, async () => { throw Error('app unavailable'); }, assert.fail), /unavailable/);
   assert.deepEqual(await readdir(path.dirname(directory)), previous, 'A failed launch must not leave new meeting copies behind');
+});
+
+test('task screenshots stay paired with their timestamps in local and Codex folders', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'lazycall-task-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const task = '# Review access\n\nPRIVATE_BODY';
+  const later = { atMs: 4_440_000, bytes: Buffer.from([255, 216, 255, 128, 255, 217]) };
+  const earlier = { atMs: 12_000, bytes: Buffer.from([255, 216, 255, 0, 255, 217]) };
+  const local = await saveTaskBundle(root, task, 'en', [later, earlier]);
+  assert.equal(path.dirname(local), root);
+  const markdown = await readFile(path.join(local, 'task.md'), 'utf8');
+  assert.ok(markdown.startsWith(task));
+  assert.match(markdown, /00:12\]\(frame-01\.jpg\)[\s\S]*74:00\]\(frame-02\.jpg\)/);
+  assert.deepEqual(await readFile(path.join(local, 'frame-01.jpg')), earlier.bytes);
+  assert.deepEqual(await readFile(path.join(local, 'frame-02.jpg')), later.bytes);
+
+  let url;
+  const draft = await openCodexTask(root, task, 'en', async value => { url = new URL(value); }, [later]);
+  assert.equal(url.searchParams.get('path'), draft);
+  assert.ok(!url.href.includes('PRIVATE_BODY'));
+  assert.match(url.searchParams.get('prompt'), /frame-01\.jpg/);
+  assert.deepEqual((await readdir(draft)).sort(), ['frame-01.jpg', 'task.md']);
+  assert.deepEqual(await readFile(path.join(draft, 'frame-01.jpg')), later.bytes);
+  await assert.rejects(() => openCodexTask(root, task, 'en', async () => { throw Error('launch failed'); }, [earlier]), /launch failed/);
+  assert.deepEqual(await readdir(path.dirname(draft)), [path.basename(draft)]);
 });
 
 test('same-day titles use explicit goals, never note-derived names from history', async t => {

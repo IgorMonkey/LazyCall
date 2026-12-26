@@ -3,6 +3,8 @@ import type { AssistantMessage, MeetingResults, ResultItem, TranscriptLine } fro
 import { codexTaskPrompt, taskDestinations, taskTitle } from "../task-handoff";
 import { CodexHandoff, ProjectChat } from "./CodexHandoff";
 import { ResultEditor } from "./Results";
+import { FrameThumbnail } from "./FrameViewer";
+import type { useMeetingFrames } from "./useMeetingFrames";
 import { ResultEvidence, resultDetails } from "./ResultEvidence";
 import { MessageText } from "./MessageText";
 import { useI18n } from "./i18n";
@@ -10,6 +12,7 @@ import { Button, Checkbox, Field, Icon, Input, TextArea } from "./ui";
 import "./meeting-review.css";
 
 interface ReviewProps {
+  shots: ReturnType<typeof useMeetingFrames>;
   weeklyReport?: boolean;
   completion: React.ReactNode;
   open: boolean;
@@ -38,7 +41,7 @@ const selectable = (item: ResultItem) => item.status !== "rejected" && !item.evi
 const textLimit = 100_000;
 type Transfer = keyof typeof taskDestinations | "title";
 
-export function MeetingReview({ weeklyReport, completion, open, results, lines, note, project, projectId, goal, startedAt, summary, pending, connected, busy, onSave, saved, onLock, onCancel, beforeTransfer, onRetry, time }: ReviewProps) {
+export function MeetingReview({ shots, weeklyReport, completion, open, results, lines, note, project, projectId, goal, startedAt, summary, pending, connected, busy, onSave, saved, onLock, onCancel, beforeTransfer, onRetry, time }: ReviewProps) {
   const { locale, t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const [retrying, setRetrying] = useState(false);
@@ -76,6 +79,8 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
   const [transferring, setTransferring] = useState<Transfer>();
   const [handoff, setHandoff] = useState<{ title: string; body: string; prompt: string }>();
   const [notice, setNotice] = useState("");
+  const [folder, setFolder] = useState("");
+  useEffect(() => { setNotice(""); setFolder(""); }, [shots.selected, draft]);
   const byId = useMemo(() => new Map(open ? lines.map(line => [line.id, line]) : []), [open, lines]);
   useEffect(() => {
     if (open) heading.current?.focus();
@@ -104,6 +109,29 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
   const changed = !!draft && draft.source !== source;
   const generating = pending || retrying || summary?.state === "streaming";
   const locked = busy || generating || saving || !!editing;
+  const attachments = shots.selected;
+  const illustrated = attachments.length > 0;
+  const samples = illustrated ? shots.frames.filter(frame => attachments.includes(frame.id)) :
+    shots.frames.filter((_, i, list) => i === 0 || i === Math.floor(list.length / 2) || i === list.length - 1);
+  const framePicker = shots.loadError ? <div className="review-intro">
+    <span role="alert">{t("Не удалось загрузить список кадров.")}</span>
+    <Button size="compact" onClick={shots.reload}>{t("Повторить")}</Button>
+  </div> : shots.frames.length > 0 && <section className="review-frames" aria-label={t("Кадры встречи")}>
+    <div>
+      <Button size="compact" variant="quiet" icon="frames" disabled={locked || !!transferring}
+        onClick={() => shots.open(samples[0]?.id ?? shots.frames[0].id)}>
+        {illustrated ? t("Кадры в задаче ({count})", { count: attachments.length }) : t("Выбрать кадры ({count})", { count: shots.frames.length })}
+      </Button>
+      {illustrated && <Button size="compact" variant="quiet" disabled={locked || !!transferring}
+        onClick={() => shots.setSelected([])}>{t("Убрать все кадры")}</Button>}
+    </div>
+    <div className="review-filmstrip">
+      {samples.map(frame => <Button variant="quiet" size="compact" key={frame.id} disabled={locked || !!transferring}
+        aria-label={t("Открыть кадр {time}", { time: time(frame.atMs) })} onClick={() => shots.open(frame.id)}>
+        <FrameThumbnail sessionId={results.sessionId} frame={frame} /><time>{time(frame.atMs)}</time>
+      </Button>)}
+    </div>
+  </section>;
   const retry = async () => {
     setRetrying(true);
     setSaveError("");
@@ -162,11 +190,17 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
     if (text.length > textLimit) return;
     setTransferring(target);
     setNotice("");
+    setFolder("");
     try {
       if (target === "codex") {
         await beforeTransfer();
-        await window.callme.openTaskInCodex(text, locale);
-        setHandoff({ title, body, prompt: codexTaskPrompt(locale) });
+        if (illustrated) await window.callme.openTaskInCodex(text, locale, results.sessionId, attachments);
+        else await window.callme.openTaskInCodex(text, locale);
+        setHandoff({ title, body, prompt: codexTaskPrompt(locale, attachments.length) });
+      } else if (target === "markdown" && illustrated) {
+        const path = await window.callme.saveTaskBundle(text, locale, results.sessionId, attachments);
+        if (path) setFolder(path);
+        else setNotice("Сохранение отменено");
       } else if (target === "markdown") {
         const saved = await window.callme.saveTaskMarkdown(text, reviewedSession);
         setNotice(saved ? "Файл Markdown сохранён" : "Сохранение отменено");
@@ -175,7 +209,8 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
         setNotice(target === "title" ? "Название скопировано" : "Задача скопирована");
       }
     } catch {
-      setNotice(target === "codex" ? "Не удалось открыть Codex. Проверьте установку или скопируйте задачу." :
+      setNotice(illustrated && (target === "codex" || target === "markdown") ? "Не удалось передать задачу с кадрами. Проверьте выбор кадров или скопируйте текст." :
+        target === "codex" ? "Не удалось открыть Codex. Проверьте установку или скопируйте задачу." :
         target === "markdown" ? "Не удалось сохранить файл. Попробуйте ещё раз." : "Не удалось скопировать. Попробуйте ещё раз.");
     } finally { setTransferring(undefined); }
   };
@@ -188,7 +223,7 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
       </header>
       {handoff ? <>
         <div className="review-handoff">
-          <div className="handoff-file"><Icon name="file" /><strong>task.md</strong><span>{t("Только текст задачи")}</span></div>
+          <div className="handoff-file"><Icon name="file" /><strong>task.md</strong><span>{illustrated ? t("Приложено кадров: {count}", { count: attachments.length }) : t("Только текст задачи")}</span></div>
           <h3>{handoff.title}</h3>
           <p>{handoff.body}</p>
           <div className="handoff-prompt">
@@ -215,15 +250,18 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
         {plainText.length > textLimit ? <p role="alert">{t("Сократите текст до 100 000 символов вместе с названием.")}</p> :
           markdown.length > textLimit && <p role="alert">{t("Для Markdown оставьте два символа перед названием.")}</p>}
         {changed && <p role="alert">{t("Итоги изменились. Проверьте выбор и соберите черновик заново.")}</p>}
-        <p className="review-destination" id="task-codex-help">{t("Для текущего чата скопируйте задачу и вставьте её в чат. «Открыть в Codex» создаст черновик в отдельной папке с task.md.")}</p>
-        <p className="review-destination">{t("Правки задачи хранятся в этом окне. Чтобы оставить копию, сохраните Markdown.")}</p>
+        {framePicker}
+        <p className="review-destination" id="task-codex-help">{illustrated ?
+          t("В папку задачи и в черновик Codex попадут task.md и выбранные JPEG. В буфер обмена попадёт только текст.") :
+          t("Для текущего чата скопируйте задачу и вставьте её в чат. «Открыть в Codex» создаст черновик в отдельной папке с task.md.")}</p>
+        {!illustrated && <p className="review-destination">{t("Правки задачи хранятся в этом окне. Чтобы оставить копию, сохраните Markdown.")}</p>}
         {projectId && <ProjectChat key={projectId} projectId={projectId} />}
         <div className="review-actions review-transfer">
           <Button variant="quiet" disabled={!!transferring} onClick={() => setPreview(false)}>{t("К выбору пунктов")}</Button>
-          <Button loading={transferring === "markdown"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("markdown")}>{t("Сохранить Markdown")}</Button>
+          <Button variant={illustrated ? "primary" : "secondary"} loading={transferring === "markdown"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("markdown")}>{illustrated ? t("Сохранить с кадрами") : t("Сохранить Markdown")}</Button>
           <Button aria-describedby="task-codex-help" loading={transferring === "codex"} disabled={unavailable || markdown.length > textLimit} onClick={() => void transfer("codex")}>{t("Открыть в Codex")}</Button>
-          <Button variant="primary" loading={transferring === "clipboard"} disabled={unavailable || plainText.length > textLimit} onClick={() => void transfer("clipboard")}>{t("Скопировать задачу")}</Button>
-          <p role="status">{notice && t(notice)}</p>
+          <Button variant={illustrated ? "quiet" : "primary"} loading={transferring === "clipboard"} disabled={unavailable || plainText.length > textLimit} onClick={() => void transfer("clipboard")}>{illustrated ? t("Скопировать текст") : t("Скопировать задачу")}</Button>
+          <p role="status">{folder ? t("Задача и кадры сохранены в папке {path}", { path: folder }) : notice && t(notice)}</p>
         </div>
       </> : <>
         {generating && <div className="review-progress">
@@ -251,6 +289,7 @@ export function MeetingReview({ weeklyReport, completion, open, results, lines, 
         </div>}
         {summary?.state === "done" && !results.transcriptStale && <section className="review-summary" aria-label={t("Краткий итог")}><MessageText text={summary.text} /></section>}
         {(!generating || items.length > 0) && <>
+          {framePicker}
           <div className="review-tools">
             {candidates.length > 0 && <Button size="compact" variant="text" disabled={locked}
               onClick={() => select(chosen.length === candidates.length ? [] : candidates)}>

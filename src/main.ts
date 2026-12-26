@@ -4,7 +4,7 @@ import path from "node:path";
 import { mkdir, open, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { Journal } from "./journal";
+import { isBurstId, Journal } from "./journal";
 import { Whisper } from "./whisper";
 import { SpeechModels } from "./speech-models";
 import { defaultSettings, loadSettings, storeSettings, validateSettings } from "./settings";
@@ -13,10 +13,10 @@ import { ApiProvider } from "./api-provider";
 import { CodexProvider, type AssistantProvider, type AgentTurn } from "./codex-provider";
 import { ProjectContextStore, CONTEXT_MAX_FILES, CONTEXT_MAX_TOTAL_BYTES } from "./context-store";
 import { scanContextFolder, suggestContextFiles, resolveContextSelection, type ContextFolderCandidate } from "./folder-context";
-import { createCodexHandoff, openCodexTask } from "./handoff";
+import { createCodexHandoff, openCodexTask, saveTaskBundle, type TaskFrame } from "./handoff";
 import { hasTaskTitleCollision } from "./task-title-collision";
 import { MeetingStore } from "./meeting-store";
-import { deleteMeeting, meetingStorage } from "./meeting-storage";
+import { deleteMeeting, meetingStorage, readMeetingFrame } from "./meeting-storage";
 import { setRecapHandled } from "./recap";
 import { correctTranscript, invalidateTranscriptResults } from "./transcript";
 import { CompactWindow } from "./compact-window";
@@ -35,7 +35,7 @@ import { discoverCodexRuntime, inspectCodexExecutable, type CodexRuntime } from 
 import { integrationStatus, prepareCodexPlugin, enableCodexIntegration, disableCodexIntegration } from "./codex-integration";
 import type { CodexMeetingRequest } from "./shared";
 import { codexThreadId } from "./codex-thread";
-import { FRAME_MAX_AGE_MS, type FrameStatus } from "./shared";
+import { FRAME_MAX_AGE_MS, MAX_MEETING_FRAMES, MAX_TASK_FRAMES, type FrameStatus } from "./shared";
 import { validateResults, parseGeneratedResults, mergeGeneratedResults, formatResultsMarkdown } from "./results";
 import type { AssistantMessage, AssistantRequest, MeetingState, MeetingResults, Project, SourceRole, ProjectKnowledge, ContextFolderPreview } from "./shared";
 
@@ -57,6 +57,8 @@ let frameEpoch = 0;
 let stopping: Promise<void> | null = null;
 let frames = 0;
 let lastFrameMs = -2000;
+const bursts = new Map<string, { started: number; count: number; epoch: number }>();
+let lastBurstAt = -Infinity;
 let savingFrame = false;
 let frameTask: Promise<void> | null = null;
 let preferences = { ...defaultSettings };
@@ -274,6 +276,25 @@ function fatalDisk(e: unknown) {
   accepting = false;
   emit("health", { message: "Ошибка сохранения. Захват остановлен: " + String(e), severity: "error" });
   emit("capture:stop", null);
+}
+function requireFrameSession(id: unknown) {
+  if (!meeting || id !== meeting.id || changingMeeting || path.basename(journal.directory) !== id) {
+    throw new Error("Откройте нужную встречу");
+  }
+}
+async function readSelectedFrames(sessionId: unknown, ids: unknown): Promise<TaskFrame[]> {
+  requireFrameSession(sessionId);
+  if (!Array.isArray(ids) || !ids.length || ids.length > MAX_TASK_FRAMES || new Set(ids).size !== ids.length ||
+      ids.some(id => typeof id !== "string" || !journal.frames.has(id))) {
+    throw new Error("Проверьте выбранные кадры");
+  }
+  const selected: TaskFrame[] = [];
+  for (const id of ids) {
+    try { selected.push(await readMeetingFrame(journal, id)); }
+    catch { throw new Error("Не удалось прочитать кадр встречи"); }
+    requireFrameSession(sessionId);
+  }
+  return selected;
 }
 // Gate every input here before asynchronous work. The renderer may be frozen on suspend.
 async function changeCapturePause(paused: boolean, reason?: CaptureInterruption) {
@@ -1125,7 +1146,7 @@ app.whenReady().then(async () => {
       sessionStopped = false;
       assistantMessages = []; latestFrame = ""; frameSavedAt = 0; lastAutoAt = 0;
       results = { sessionId: id, revision: 0, items: [] };
-      frames = 0; lastFrameMs = -2000;
+      frames = 0; lastFrameMs = -2000; bursts.clear(); lastBurstAt = -Infinity;
       await journal.append("session.started", { id, startedAt: meeting.startedAt, source: selectedId, mode: "live", stt: whisper.status });
       await journal.append("session.project", activeProject ? { id: activeProject.id, name: activeProject.name } : { id: null });
       await journal.append("context.goal", { goal: (await context.load()).goal });
@@ -1166,14 +1187,48 @@ app.whenReady().then(async () => {
     const current = { id: meeting.id, startedAt: meeting.startedAt, project: activeProject?.name, goal: (await context.load()).goal };
     return hasTaskTitleCollision(sessionsRoot, current, locale);
   });
-  ipcMain.handle("task:codex", async (event, markdown: unknown, locale: unknown) => {
+  ipcMain.handle("frames:list", (event, sessionId: unknown) => {
     trusted(event);
+    requireFrameSession(sessionId);
+    return [...journal.frames.values()].sort((a, b) => a.atMs - b.atMs);
+  });
+  ipcMain.handle("frames:read", async (event, sessionId: unknown, id: unknown) => {
+    trusted(event);
+    const [frame] = await readSelectedFrames(sessionId, [id]);
+    return "data:image/jpeg;base64," + frame.bytes.toString("base64");
+  });
+  ipcMain.handle("task:save-bundle", async (event, markdown: unknown, locale: unknown, sessionId: unknown, ids: unknown) => {
+    trusted(event);
+    requireFrameSession(sessionId);
+    if (accepting || stopping || contextBusy || typeof markdown !== "string" || (locale !== "ru" && locale !== "en")) {
+      throw new Error("Не удалось сохранить задачу");
+    }
+    contextBusy = true;
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+        title: locale === "en" ? "Choose where to save the task and screenshots" : "Куда сохранить задачу и кадры",
+        properties: ["openDirectory"]
+      });
+      if (canceled) return null;
+      if (!filePaths[0] || !path.isAbsolute(filePaths[0])) throw new Error("Выберите папку");
+      const selected = await readSelectedFrames(sessionId, ids);
+      const directory = await saveTaskBundle(filePaths[0], markdown, locale, selected);
+      if (sessionStopped && meeting && meeting.id === sessionId) weekly.record("exported", meeting.id);
+      return directory;
+    } finally { contextBusy = false; }
+  });
+  ipcMain.handle("task:codex", async (event, markdown: unknown, locale: unknown, sessionId?: unknown, ids?: unknown) => {
+    trusted(event);
+    if (sessionId !== undefined) requireFrameSession(sessionId);
     if (!meeting || accepting || stopping || changingMeeting || contextBusy || typeof markdown !== "string" ||
         (locale !== "ru" && locale !== "en") || !app.getApplicationNameForProtocol("codex://new")) {
       throw new Error("Не удалось открыть задачу в Codex");
     }
     contextBusy = true;
-    try { await openCodexTask(dataRoot, markdown, locale, url => shell.openExternal(url)); }
+    try {
+      const selected = ids === undefined || (Array.isArray(ids) && !ids.length) ? [] : await readSelectedFrames(sessionId, ids);
+      return await openCodexTask(dataRoot, markdown, locale, url => shell.openExternal(url), selected);
+    }
     finally { contextBusy = false; }
   });
   ipcMain.handle("task:save-markdown", async (event, text: unknown, reviewedSession: unknown) => {
@@ -1263,18 +1318,32 @@ app.whenReady().then(async () => {
   ipcMain.on("capture:frame", async (event, value: any) => {
     trusted(event);
     if (value?.sessionId !== undefined && value.sessionId !== meeting?.id) return;
-    if (!accepting || capturePaused || !meeting || !Number.isFinite(value?.atMs)) return;
+    if (!accepting || capturePaused || !meeting || !Number.isFinite(value?.atMs) || value.atMs < 0) return;
     const frameSessionId = meeting.id;
-    const respond = (status: FrameStatus) => {
-      if (!event.sender.isDestroyed()) event.sender.send("capture:frame-status", { sessionId: frameSessionId, atMs: value.atMs, status });
+    const burst = isBurstId(value.burst) ? value.burst : undefined;
+    const respond = (status: FrameStatus, id?: string) => {
+      if (!event.sender.isDestroyed()) event.sender.send("capture:frame-status", { sessionId: frameSessionId, atMs: value.atMs, status, id, burst });
     };
     if (preferences.useApi || !preferences.screenContext) return respond("off");
-    if (frames >= 200) {
+    if (frames >= MAX_MEETING_FRAMES) {
       latestFrame = ""; frameSavedAt = 0;
       return respond("limit");
     }
     if (savingFrame || typeof value.dataUrl !== "string" || value.dataUrl.length > 2000000 ||
-      !value.dataUrl.startsWith("data:image/jpeg;base64,") || value.atMs - lastFrameMs < 2000) return respond("skipped");
+      !value.dataUrl.startsWith("data:image/jpeg;base64,") || (value.burst !== undefined && !burst)) return respond("skipped");
+    if (burst) {
+      if (value.sessionId !== frameSessionId) return respond("skipped");
+      // Local-only series. Do not retain an earlier live image as the answer
+      // context, and never replace it with an image from this series.
+      latestFrame = ""; frameSavedAt = 0;
+      const now = performance.now();
+      const series = bursts.get(burst) ?? { started: now, count: 0, epoch: frameEpoch };
+      if (series.epoch !== frameEpoch || series.count >= 10 || now - series.started >= 10_000 ||
+          now - lastBurstAt < 900 || value.atMs < lastFrameMs) return respond("skipped");
+      series.count++;
+      bursts.set(burst, series);
+      lastBurstAt = now;
+    } else if (value.atMs - lastFrameMs < 2000) return respond("skipped");
     savingFrame = true;
     lastFrameMs = value.atMs;
     const directory = journal.directory;
@@ -1283,12 +1352,12 @@ app.whenReady().then(async () => {
     const file = "frame-" + String(++frames).padStart(4, "0") + ".jpg";
     const task = (async () => { try {
       await mkdir(path.join(directory, "frames"), { recursive: true });
-      await writeFile(path.join(directory, "frames", file), Buffer.from(value.dataUrl.slice(23), "base64"));
+      await writeFile(path.join(directory, "frames", file), Buffer.from(value.dataUrl.slice(23), "base64"), { flag: "wx" });
       if (meeting?.id !== frameSessionId) return;
-      await journal.append("frame.selected", { file: "frames/" + file, atMs: value.atMs });
+      await journal.append("frame.selected", { file: "frames/" + file, atMs: value.atMs, burst });
       if (epoch === frameEpoch && !capturePaused && accepting && meeting?.id === frameSessionId) {
-        latestFrame = path.join(directory, "frames", file); frameSavedAt = capturedAt;
-        respond("saved");
+        if (!burst) { latestFrame = path.join(directory, "frames", file); frameSavedAt = capturedAt; }
+        respond("saved", file);
       }
     } catch (e) { fatalDisk(e); }
     finally { savingFrame = false; } })();

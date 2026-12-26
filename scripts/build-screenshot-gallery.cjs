@@ -98,6 +98,7 @@ const screens = [
   ['transcript-stale-results.png', 'Transcript', 'Reviewing results after correcting a line'],
   ...['ru', 'en'].flatMap(locale => ['dark', 'light'].flatMap(theme => [
     ['readme-review-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Выбор договорённостей' : 'Select agreements'],
+    ['readme-frames-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Серия кадров с репликой' : 'Screen share with a nearby quote'],
     ['readme-task-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Черновик задачи' : 'Task draft'],
     ['readme-handoff-' + locale + '-' + theme + '.png', 'After the meeting', locale === 'ru' ? 'Задача и запрос для Codex' : 'Task and Codex prompt']
   ])),
@@ -173,7 +174,7 @@ const publicScreens = new Set([
   ...comparisons.map(([file]) => file),
   ...screens.filter(([file]) => /^gallery-(api|storage|weekly)-/.test(file)).map(([file]) => file),
   ...screens.filter(([file]) => /^(capture-recovery|gallery-(diagnostics|interrupted|delay|speech))-(en|ru)-dark/.test(file)).map(([file]) => file),
-  ...screens.filter(([file]) => /^readme-(review|task)-/.test(file)).map(([file]) => file),
+  ...screens.filter(([file]) => /^readme-(review|frames|task)-/.test(file)).map(([file]) => file),
   'readme-recap-en-light.png', 'readme-recap-en-dark.png', 'readme-recap-ru-light.png', 'readme-recap-ru-dark.png',
   'readme-context-en-light.png', 'readme-context-en-dark.png', 'readme-context-ru-light.png', 'readme-context-ru-dark.png',
   'readme-results-en-light.png', 'readme-results-en-dark.png', 'readme-results-ru-light.png', 'readme-results-ru-dark.png',

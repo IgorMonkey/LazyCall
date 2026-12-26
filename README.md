@@ -37,7 +37,7 @@ The first upgrade from 0.5.0 downloads the entire installer. [Later updates](doc
 
 The screenshots below show the current source build. The 0.6.0 installer has earlier layout names and review controls.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-pinned-en-dark.png?v=0ef63300a594"><img src="docs/screenshots/readme-pinned-en-light.png?v=242c479a4d85" alt="Assistant reply next to its source message" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-pinned-en-dark.png?v=6ecefc9a4c25"><img src="docs/screenshots/readme-pinned-en-light.png?v=9f4cf0f70f83" alt="Assistant reply next to its source message" width="960"></picture>
 
 The screenshot shows **Reply sidebar**. The latest reply stays beside the conversation. Click its quote to jump back to the question. Choose **Inline replies** for inline answers or **Split view** for separate panes. Switching layouts preserves the recording and your drafts.
 
@@ -48,11 +48,13 @@ The screenshot shows **Reply sidebar**. The latest reply stays beside the conver
 
 ## Meeting review
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-review-en-dark.png?v=9102aebf3c78"><img src="docs/screenshots/readme-review-en-light.png?v=7a0b821a5513" alt="Choosing agreements after the meeting" width="960"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/readme-review-en-dark.png?v=726dd3e43c11"><img src="docs/screenshots/readme-review-en-light.png?v=c4d188d5ff66" alt="Choosing agreements after the meeting" width="960"></picture>
 
 1. Click **Finish**. For a Markdown copy of the conversation, choose **Export meeting**. For a task, click a timestamp to check the source messages.
 2. Choose items or **Select all**. **Confirm and prepare task** saves the selected drafts and opens the task editor. Use **Edit** to review items with corrected sources first.
-3. Copy the task into a tracker, save Markdown or choose **Open in Codex**. The new folder contains only `task.md`. Review the prompt and send it yourself.
+3. Copy the task into a tracker, save Markdown or choose **Open in Codex**. By default the new folder contains only `task.md`. Review the prompt and send it yourself.
+
+**Screen shares in the [source build](#build-from-source).** When a teammate walks through a bug, click **10s burst** next to the window name. With screen context enabled for Codex, LazyCall saves up to one screenshot per second. Click again to stop early. Open the series in the timeline or use **Choose screenshots** after the call to [check the nearby words](docs/SCREENSHOTS.md#meeting-screenshots). Attach up to ten images individually or as a series. **Save with screenshots** creates a folder with the task and selected JPEGs. **Open in Codex** includes the same files. Copying is text only.
 
 **All materials in Codex** includes unselected items too. Choose **Existing chat**, copy the prompt and paste it into your conversation. For recurring calls, link a local `codex://threads/…` URL to the project. This works without a plugin.
 

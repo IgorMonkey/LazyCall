@@ -197,6 +197,12 @@ geometry, `--workspace-review` for responsive screenshots and state checks, and
 `--transcript-follow` for independent scrolling behavior. The screenshot gallery
 also covers settings, materials, projects, outcomes, onboarding and the compact window.
 
+## Screenshots and shared content
+
+[Otter's desktop workflow](https://help.otter.ai/hc/en-us/articles/44255228081559-Desktop-Automatic-Screenshots) places images near speech. [Teams recap](https://support.microsoft.com/en-us/teams/meetings/recap-in-microsoft-teams) uses time markers for shared content. In LazyCall a marker opens the saved images for the selected window or display. It does not imply that another participant started sharing. Keep one marker per burst, show both timestamps and leave the quote empty when speech is more than five seconds away.
+
+Apply the older [progressive disclosure principle](https://www.nngroup.com/articles/progressive-disclosure/) to the long transcript. Keep capture and stop within reach. Show the filmstrip, limits and attachment controls on demand. A missing file must leave the existing selection intact. Check arrow keys, Escape, retry, and returning to the draft at narrow widths.
+
 ## Reviewing a saved meeting
 
 Keep the summary, source messages and editor in one place. [Teams recap](https://support.microsoft.com/en-us/teams/meetings/recap-in-microsoft-teams) groups the meeting record with follow-up work. [Otter export](https://help.otter.ai/hc/en-us/articles/39503855767191-Export-Summary) and [summary regeneration](https://help.otter.ai/hc/en-us/articles/25846455610263-Regenerate-the-summary) serve different needs. In LazyCall, export saves the full meeting locally. Regeneration requests another assistant pass over the transcript.

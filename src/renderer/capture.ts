@@ -6,7 +6,8 @@ export const minimumSpeechSeconds = 0.18;
 interface Callbacks {
   level(source: SourceRole, level: number): void;
   framesEnabled(): boolean;
-  frame(dataUrl: string, atMs: number, manual?: boolean): void;
+  burstActive?(): boolean;
+  frame(dataUrl: string, atMs: number, manual?: boolean, burst?: string): void;
   problem(message: string, severity?: "info" | "error"): void;
   interrupted(reason: CaptureInterruption): void;
 }
@@ -28,6 +29,7 @@ export class Capture {
   private nodes: AudioWorkletNode[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private video: HTMLVideoElement | null = null;
+  private lastSeriesMs: number | null = null;
   private readonly listeners = new AbortController();
   private ready = false;
   private failed?: CaptureInterruption;
@@ -196,11 +198,20 @@ export class Capture {
     const tinyCtx = tiny.getContext("2d", { willReadFrequently: true })!;
     let previous: Uint8ClampedArray | null = null;
     let lastSent = -2000;
+    this.lastSeriesMs = null;
     this.timer = setInterval(() => {
       const video = this.video;
-      if (this.stopped || this.paused || !video || !video.videoWidth || !this.callbacks.framesEnabled()) return;
+      if (this.stopped || this.paused || !video || !video.videoWidth || this.callbacks.burstActive?.() || !this.callbacks.framesEnabled()) return;
       tinyCtx.drawImage(video, 0, 0, 32, 18);
       const pixels = tinyCtx.getImageData(0, 0, 32, 18).data;
+      // Start automatic change detection from the screen at the end of the
+      // series. Do not recapture its last slide as fresh assistant context.
+      if (this.lastSeriesMs !== null) {
+        previous = pixels;
+        lastSent = this.lastSeriesMs;
+        this.lastSeriesMs = null;
+        return;
+      }
       let difference = previous ? 0 : 255;
       if (previous) { for (let i = 0; i < pixels.length; i += 4) difference += Math.abs(pixels[i] - previous[i]); difference /= 32 * 18; }
       const atMs = performance.now() - this.anchor;
@@ -214,15 +225,17 @@ export class Capture {
       this.callbacks.frame(canvas.toDataURL("image/jpeg", 0.75), atMs);
     }, 500);
   }
-  snapshot(): boolean {
+  snapshot(burst?: string): boolean {
     const video = this.video;
-    if (!this.ready || this.stopped || this.paused || !video?.videoWidth || !this.callbacks.framesEnabled()) return false;
+    if (!this.ready || this.stopped || this.pausing || this.paused || !video?.videoWidth || !this.callbacks.framesEnabled()) return false;
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1280 / video.videoWidth);
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-    this.callbacks.frame(canvas.toDataURL("image/jpeg", 0.75), performance.now() - this.anchor, true);
+    const atMs = performance.now() - this.anchor;
+    if (burst) this.lastSeriesMs = atMs;
+    this.callbacks.frame(canvas.toDataURL("image/jpeg", 0.75), atMs, true, burst);
     return true;
   }
   isPaused(): boolean { return this.paused; }
