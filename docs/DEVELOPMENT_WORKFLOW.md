@@ -10,6 +10,7 @@ Create a branch from current `main`, use a focused pull request, and delete the 
 
 - Use `feat/...`, `fix/...`, or `docs/...` for normal work. `refactor/...`, `test/...`, `build/...`, `ci/...`, and `chore/...` are also appropriate when they describe the change.
 - Human and agent work use the same change-type prefixes above and a short topic in lower-kebab-case, such as `feat/meeting-search` or `chore/prepare-release`. Tool names, dates, and session/worktree labels do not belong in branch names. Required Windows CI checks the change-type prefix and lower-kebab-case format.
+- Windows validation runs on pull requests and pushes to main. An updated pull request supersedes its earlier run. Run checks locally before opening a pull request.
 - A pull request must pass **Build and test on Windows** before merge. It is squash-merged into `main`; do not merge a branch that has unrelated changes or an unresolved review concern.
 - Dependabot pull requests are exempt from the human branch-name and Conventional Commit title conventions. Their CI is still required, and they are never auto-merged by this policy. A maintainer decides whether to merge every pull request.
 
