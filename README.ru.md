@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/88854469-3002-4d44-bbdf-bc47e13e993a
 - [`LazyCall-Setup-0.7.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.7.0/LazyCall-Setup-0.7.0.exe) — содержит приложение, модель и среду распознавания для установки без сети.
 - [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.7.0/SHA256SUMS.txt) — проверьте скачанный файл.
 
-Установщики пока без цифровой подписи. Windows может показать SmartScreen. Для распознавания нужен Microsoft Visual C++ x64. Установка на чистой Windows без этой библиотеки пока не проверена. [Помощь с установкой](docs/TROUBLESHOOTING.ru.md)
+Установщики пока без цифровой подписи. Windows может показать SmartScreen. Прочитайте [как понять предупреждение и проверить загрузку](docs/WINDOWS_SIGNING.ru.md). Для распознавания нужен Microsoft Visual C++ x64. Установка на чистой Windows без этой библиотеки пока не проверена. [Помощь с установкой](docs/TROUBLESHOOTING.ru.md)
 
 При переходе с 0.5.0 загрузится весь установщик. [Следующие обновления](docs/UPDATE_DOWNLOADS.ru.md) смогут повторно использовать неизменившиеся блоки.
 
