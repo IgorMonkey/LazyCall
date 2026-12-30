@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/88854469-3002-4d44-bbdf-bc47e13e993a
 
 Can a manager see another team’s requests? In 42 seconds, the team checks the code, marks a failing test on a screenshot and attaches it to a task for Codex. All meeting data is fictional.
 
-[Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
+[Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md) · [macOS feasibility](docs/MACOS_SUPPORT.md)
 
 ## Download `0.7.0`
 
