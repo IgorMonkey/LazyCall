@@ -39,7 +39,7 @@ This is a useful starting point, but the current error messages and permission a
 
 **macOS-specific requirements:**
 
-- Screen capture requires user consent on macOS 10.15+. The user may need to grant or restore permission in System Settings → Privacy & Security → Screen & System Audio Recording.
+- Screen capture requires user consent on macOS 10.15+. The user may need to grant or restore permission in System Settings → Privacy & Security → Screen Recording / Screen & System Audio Recording (the label varies by macOS release). Electron can report screen status with `getMediaAccessStatus("screen")`, but `askForMediaAccess()` only requests microphone or camera access; it cannot grant screen or system-audio permission.
 - Microphone access requires a microphone usage description in the app's Info.plist and the normal macOS permission flow.
 - On macOS 14.2+, Electron's system-audio capture requires `NSAudioCaptureUsageDescription`. Electron documents an important failure mode: if permission is missing or denied, the returned audio track can already be `ended` and deliver no samples, without a JavaScript error.
 - Electron 45 uses CoreAudio Tap by default on macOS 14.2+. The former `MacCatapLoopbackAudioForScreenShare` opt-out flag was removed in Electron 45; do not add it as a workaround or assume the older ScreenCaptureKit path will be used as fallback.
@@ -48,7 +48,7 @@ This is a useful starting point, but the current error messages and permission a
 **Required implementation work:**
 
 1. Add macOS Info.plist usage descriptions through the electron-builder `mac.extendInfo` configuration. Wording must explain that LazyCall captures meeting audio locally for transcription; do not imply that it only captures the selected app's audio.
-2. Add a platform-aware permission/status preflight. Use `getMediaAccessStatus("screen")` and `getMediaAccessStatus("microphone")` where applicable; explain when the user must open System Settings. Do not present an app-level button as if it can silently grant screen/system-audio permission.
+2. Add a platform-aware permission/status preflight. Use `getMediaAccessStatus("screen")` and `getMediaAccessStatus("microphone")` where applicable; use `askForMediaAccess("microphone")` only for the microphone request. Explain when the user must open System Settings. Do not present an app-level button as if it can silently grant screen/system-audio permission; Electron does not expose an equivalent `askForMediaAccess` request for either.
 3. Inspect every returned display audio track immediately. Treat `readyState === "ended"`, missing tracks, and a track that ends during capture as distinct observable failure states. Keep the existing ended/mute listeners and add tests for the already-ended-at-acquisition case.
 4. Keep screen video and system audio capability separate in UI and diagnostics. A valid video track is not evidence that system audio is available.
 5. Test permission denial, later grant, revocation in System Settings, source cancellation, source closure, stop/restart, sleep/wake, and output-device changes on a real Mac.
@@ -178,7 +178,7 @@ A portability audit is required beyond the runtime installers:
 - [electron-builder v26 macOS configuration](https://www.electron.build/v26/docs/mac/)
 - [electron-builder v26 architecture guidance](https://www.electron.build/v26/docs/architecture/)
 - [electron-builder macOS code signing](https://www.electron.build/v26/docs/features/code-signing/code-signing-mac/)
-- [electron-builder notarization](https://www.electron.build/v26/docs/features/code-signing/notarization/)
+- [electron-builder notarization](https://www.electron.build/v26/docs/notarization/)
 - [electron-builder auto-update](https://www.electron.build/v26/docs/features/auto-update/)
 
 ---
