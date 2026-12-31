@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/88854469-3002-4d44-bbdf-bc47e13e993a
 
 Can a manager see another team’s requests? In 42 seconds, the team checks the code, marks a failing test on a screenshot and attaches it to a task for Codex. All meeting data is fictional.
 
-[Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md) · [macOS feasibility](docs/MACOS_SUPPORT.md)
+[Screenshots](docs/SCREENSHOTS.md) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/PRIVACY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Download `0.7.0`
 
@@ -23,7 +23,7 @@ Can a manager see another team’s requests? In 42 seconds, the team checks the 
 - [`LazyCall-Setup-0.7.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.7.0/LazyCall-Setup-0.7.0.exe) — includes the app, speech model and runtime for offline setup.
 - [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.7.0/SHA256SUMS.txt) — verify the file you download.
 
-These early builds are unsigned. Windows may show a SmartScreen warning. Speech recognition requires Microsoft Visual C++ x64. A clean install without that runtime is still unverified. [Installation help](docs/TROUBLESHOOTING.md)
+These early builds are unsigned. Windows may show a SmartScreen warning. Read [how to understand the warning and verify a download](docs/WINDOWS_SIGNING.md). Speech recognition requires Microsoft Visual C++ x64. A clean install without that runtime is still unverified. [Installation help](docs/TROUBLESHOOTING.md)
 
 The first upgrade from 0.5.0 downloads the entire installer. [Later updates](docs/UPDATE_DOWNLOADS.md) can reuse unchanged blocks.
 
@@ -99,6 +99,8 @@ Record calls only with the consent required for the participants and jurisdictio
 ## Limitations
 
 LazyCall supports Windows x64 with English and Russian interfaces. Remote speakers are grouped together. Replies can arrive late or contain mistakes. Check them against the conversation and the source code.
+
+We’re assessing support for [Linux](docs/LINUX_SUPPORT.md) and [macOS](docs/MACOS_SUPPORT.md). Neither platform has a release yet.
 
 ## Build from source
 

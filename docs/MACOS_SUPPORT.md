@@ -1,9 +1,7 @@
 # macOS Support Feasibility
 
-**Status:** source/document audit only  
-**Audited upstream revision:** `5567a3fdda7928965aa2b3a4449a2aa99b0be336`  
-**Application version audited:** `0.7.0`  
-**Electron:** `45.8.2` · **electron-builder:** `26.18.0`
+- Source and documentation audit at `5567a3fdda7928965aa2b3a4449a2aa99b0be336`
+- LazyCall `0.7.0`, Electron `45.8.2`, electron-builder `26.18.0`
 
 This document is a feasibility assessment, not a macOS support announcement. No Mac hardware, macOS permission flow, native runtime, signed package, or updater has been exercised as part of this audit.
 
@@ -111,7 +109,7 @@ The upstream whisper.cpp project lists macOS Intel and Arm support and Apple Sil
 
 ### 5. Packaging, signing and updates
 
-The current `package.json` configures Windows `dir` and NSIS targets, an `.ico` icon, and Windows-only Whisper/Codex resource filters. The setup and release scripts invoke Windows tools such as `tar.exe`, PowerShell and NSIS. The current GitHub Actions workflow runs only on `windows-2022`.
+The current `package.json` configures Windows `dir` and NSIS targets, an `.ico` icon, and Windows-only Whisper/Codex resource filters. The setup and release scripts invoke Windows tools such as `tar.exe`, PowerShell and NSIS. Since this audit, pull request checks have moved to self-hosted Linux runners. Packaging and upgrade checks still require Windows x64. No workflow validates macOS yet.
 
 A macOS release needs a separate packaging path:
 
