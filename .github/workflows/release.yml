@@ -18,7 +18,7 @@ permissions:
 jobs:
   prepare:
     name: Build review artifacts on Windows
-    runs-on: windows-2022
+    runs-on: [self-hosted, windows, x64, lazycall-release]
     timeout-minutes: 75
     steps:
       - name: Check out requested ref
@@ -28,6 +28,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Verify tag, ref, and package version
         shell: pwsh
         env:
@@ -40,6 +45,8 @@ jobs:
           $version = node -p "require('./package.json').version"
           $head = git rev-parse HEAD
           if ($head -ne $env:REVIEW_REF) { throw 'Checked out source differs from requested commit' }
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Release review requires a commit from main' }
           if ($env:RELEASE_TAG) {
             node scripts/check-release-policy.cjs --tag $env:RELEASE_TAG
             if ($env:RELEASE_TAG -ne "v$version") { throw "Tag $env:RELEASE_TAG does not match package version $version" }
@@ -48,11 +55,6 @@ jobs:
           } else {
             node scripts/check-release-policy.cjs
           }
-      - name: Set up Node.js 24
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          package-manager-cache: false
       - name: Enable pinned Yarn
         run: |
           corepack enable
@@ -63,6 +65,15 @@ jobs:
         run: corepack yarn build
       - name: Test
         run: corepack yarn test
+      - name: Verify Windows permissions and renderer before packaging
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/check-microphones.cjs
+          foreach ($mode in '--header', '--onboarding', '--spacing', '--meeting-search') {
+            node scripts/check-assistant-ui.cjs $mode
+          }
       - name: Download pinned speech runtime for public staging
         run: corepack yarn setup:whisper
       - name: Build and smoke-test public stage
@@ -124,7 +135,7 @@ jobs:
   migrate:
     name: Upgrade from 0.6.0 (${{ matrix.installer }})
     needs: prepare
-    runs-on: windows-2022
+    runs-on: [self-hosted, windows, x64, lazycall-migration]
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -138,8 +149,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+          package-manager-cache: false
       - run: corepack yarn install --immutable
-      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: lazycall-full-${{ inputs.tag || inputs.ref }}
           path: release/candidate

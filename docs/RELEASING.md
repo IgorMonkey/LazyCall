@@ -11,7 +11,9 @@ Releases are selected and published by the maintainer. The build workflow prepar
 3. Use synthetic meeting and project data in screenshots. Check assets and logs for private content, credentials, and local paths.
 4. Create an annotated `v<version>` tag at this exact source commit. Never move a published tag or replace published assets.
 
-The **Prepare release review artifacts** workflow requires an exact 40-character source commit SHA. Supply the release tag to verify its version and commit identity; omit the tag when reviewing dependency or build changes before a release. Untagged runs do not create tags or releases. The workflow uses pinned Yarn, runs checks, creates the public stage and web/full installers, and stores review artifacts for three days under the tag or source SHA. It has no publication permission.
+Use dedicated self-hosted Windows x64 machines for release review. Reserve `lazycall-release` for builds and `lazycall-migration` for single-use migration jobs. The build image needs Edge and PowerShell 7.3+ to run the renderer and Electron permission checks. Set `LAZYCALL_DISPOSABLE_MIGRATION=1` only in the clean migration image. Discard the VM after every job, including failures. Keep release machines isolated from PR jobs. Queue jobs until the correct machine is available.
+
+The **Prepare release review artifacts** workflow requires an exact 40-character source commit SHA from `main`. Supply the release tag to verify its version and commit identity; omit the tag when reviewing dependency or build changes before a release. Untagged runs do not create tags or releases. The workflow uses pinned Yarn, runs checks, creates the public stage and web/full installers, and stores review artifacts for three days under the tag or source SHA. It has no publication permission.
 
 Before publishing 0.7.0, require both migration jobs to pass on fresh Windows runners. Each job installs the [published 0.6.0 release](https://github.com/IgorMonkey/LazyCall/releases/tag/v0.6.0) with either the full installer or the web bootstrapper. It then runs the full candidate EXE from the review build and verifies the project, meeting, note, settings and speech readiness. The full job also checks manual rollback and reinstallation. This exercises the installer with a synthetic profile. It does not measure how many bytes the in-app updater downloads.
 
@@ -42,7 +44,7 @@ A clean Windows machine without Microsoft VC Runtime remains unverified. Keep th
 
 ## Repository settings
 
-[repository-settings.json](../.github/repository-settings.json) records the intended setup; editing it does not apply settings. Verify required Windows CI and pull requests on `main`, no force push/deletion, squash merges, no auto-merge, private vulnerability reporting, and immutable releases in GitHub itself. The maintainer decides which PRs to merge and which candidates to release.
+[repository-settings.json](../.github/repository-settings.json) records the intended setup; editing it does not apply settings. Verify the required **Build and test on Linux** check and pull requests on `main`, no force push/deletion, squash merges, no auto-merge, private vulnerability reporting, and immutable releases in GitHub itself. The maintainer decides which PRs to merge and which candidates to release.
 
 ## Download and repository metrics
 
