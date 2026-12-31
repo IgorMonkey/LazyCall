@@ -6,9 +6,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REPOSITORY -ne 'IgorMonkey/LazyCall' -or
-    $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows' -or
-    $env:ImageOS -ne 'win22' -or -not $env:RUNNER_TEMP) {
-    throw 'Only run on a fresh LazyCall GitHub-hosted windows-2022 runner.'
+    $env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted' -or
+    $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64' -or
+    $env:LAZYCALL_DISPOSABLE_MIGRATION -ne '1' -or -not $env:RUNNER_TEMP) {
+    throw 'Only run on a dedicated, disposable LazyCall Windows x64 migration runner.'
 }
 
 $guid = '66f72dfa-b7dc-5cec-b3f0-c6302236ff6e' # local.callme.app
@@ -108,4 +109,4 @@ if ($InstallerKind -eq 'full') {
     Invoke-Setup $candidate '/currentuser /S'
     Test-Installation $candidateVersion 'reinstall'
 }
-Write-Host "Passed $baselineVersion $InstallerKind to $candidateVersion full on a fresh hosted runner."
+Write-Host "Passed $baselineVersion $InstallerKind to $candidateVersion full on a fresh Windows runner."

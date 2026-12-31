@@ -1,4 +1,4 @@
-// Only invoked by check-windows-migration.ps1 on an empty hosted runner.
+// Only invoked by check-windows-migration.ps1 on a disposable migration runner.
 const assert = require("node:assert/strict");
 const { readFile, writeFile } = require("node:fs/promises");
 const path = require("node:path");
@@ -7,8 +7,9 @@ const { _electron: electron } = require("playwright");
 const [version, stage] = process.argv.slice(2);
 const env = process.env;
 assert(env.GITHUB_ACTIONS === "true" && env.GITHUB_REPOSITORY === "IgorMonkey/LazyCall"
-  && env.RUNNER_ENVIRONMENT === "github-hosted" && env.ImageOS === "win22"
-  && process.platform === "win32", "Requires a fresh hosted migration runner");
+  && env.GITHUB_EVENT_NAME === "workflow_dispatch" && env.RUNNER_ENVIRONMENT === "self-hosted"
+  && env.LAZYCALL_DISPOSABLE_MIGRATION === "1" && env.RUNNER_ARCH === "X64" && env.RUNNER_TEMP
+  && process.platform === "win32" && process.arch === "x64", "Requires a disposable Windows x64 migration runner");
 const root = path.join(env.RUNNER_TEMP, "lazycall-migration");
 const executablePath = path.join(root, "installed", "LazyCall.exe");
 const baseline = path.join(root, "synthetic-ids.json");

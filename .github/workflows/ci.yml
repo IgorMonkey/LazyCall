@@ -1,30 +1,35 @@
 name: CI
 
 on:
-  push:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
+
+concurrency:
+  group: ci-validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    name: Build and test on Windows
-    runs-on: windows-2022
+    name: Build and test on Linux
+    runs-on: [self-hosted, linux, x64, lazycall-pr]
     timeout-minutes: 20
+    env:
+      CALLME_BROWSER: chromium
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Set up Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Enable pinned Yarn
-        run: |
-          corepack enable
-          corepack yarn --version
+      - name: Check pinned Yarn
+        run: corepack yarn --version
       - name: Install dependencies
         run: corepack yarn install --immutable
       - name: Check version, PR title and branch
@@ -34,12 +39,12 @@ jobs:
       - name: Test
         run: corepack yarn test
       - name: Check microphone selection and permissions
-        run: node scripts/check-microphones.cjs
+        run: xvfb-run -a node scripts/check-microphones.cjs
+      - name: Install Chromium for renderer checks
+        run: corepack yarn playwright install chromium --no-shell
       - name: Check responsive header, onboarding and workspace alignment
-        shell: pwsh
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
           node scripts/check-assistant-ui.cjs --header
           node scripts/check-assistant-ui.cjs --onboarding
           node scripts/check-assistant-ui.cjs --spacing
