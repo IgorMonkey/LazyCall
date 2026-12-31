@@ -23,7 +23,7 @@ Can a manager see another team’s requests? In 42 seconds, the team checks the 
 - [`LazyCall-Setup-0.7.0.exe`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.7.0/LazyCall-Setup-0.7.0.exe) — includes the app, speech model and runtime for offline setup.
 - [`SHA256SUMS.txt`](https://github.com/IgorMonkey/LazyCall/releases/download/v0.7.0/SHA256SUMS.txt) — verify the file you download.
 
-These early builds are unsigned. Windows may show a SmartScreen warning. Speech recognition requires Microsoft Visual C++ x64. A clean install without that runtime is still unverified. [Installation help](docs/TROUBLESHOOTING.md)
+These early builds are unsigned. Windows may show a SmartScreen warning. Read [how to understand the warning and verify a download](docs/WINDOWS_SIGNING.md). Speech recognition requires Microsoft Visual C++ x64. A clean install without that runtime is still unverified. [Installation help](docs/TROUBLESHOOTING.md)
 
 The first upgrade from 0.5.0 downloads the entire installer. [Later updates](docs/UPDATE_DOWNLOADS.md) can reuse unchanged blocks.
 
