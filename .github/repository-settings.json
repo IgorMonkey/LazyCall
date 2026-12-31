@@ -73,7 +73,7 @@
     "requirePullRequest": true,
     "requiredApprovingReviewCount": 0,
     "requiredStatusChecks": [
-      "Build and test on Windows"
+      "Build and test on Linux"
     ],
     "requireBranchesToBeUpToDate": true,
     "allowForcePushes": false,
