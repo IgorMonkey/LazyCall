@@ -137,17 +137,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource-variable/caveat@npm:5.3.1":
-  version: 5.3.1
-  resolution: "@fontsource-variable/caveat@npm:5.3.1"
-  checksum: 10c0/1295e7152537a2f0e6099186e789281eb5418556f8f5ca0636eaafb4ff89e09ff4046922a24e6e1166613e837c745648e6de1dc16e0ba9cac4a5cfcfda2c6406
+"@fontsource-variable/caveat@npm:6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/caveat@npm:6.0.0"
+  checksum: 10c0/8e89ac43ace940d13009e038771ae7391ad1320c44768635870c8467be9074e6af41fd8e434f97ada79133117e8a089c40963aa3556d4b21fb7e189927f22e6a
   languageName: node
   linkType: hard
 
-"@fontsource-variable/manrope@npm:5.3.2":
-  version: 5.3.2
-  resolution: "@fontsource-variable/manrope@npm:5.3.2"
-  checksum: 10c0/7bde15e0fd088254c95c3c2a1c176b2e51493c51ace3f4814e171c04d9f355727f263e28cb6e7b11cf0b259b78ba223d7cc98b9babe105728bb55788a1259b73
+"@fontsource-variable/manrope@npm:6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/manrope@npm:6.0.0"
+  checksum: 10c0/1955d784535a3eb11fde61004215da70d9cd1286b591129fac6130fc4913e7c2517e79b14e3302f2b1533e3cf590a9b12b236c1c3710be84afcab0fcb88179f5
   languageName: node
   linkType: hard
 
@@ -1793,8 +1793,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "lazycall@workspace:."
   dependencies:
-    "@fontsource-variable/caveat": "npm:5.3.1"
-    "@fontsource-variable/manrope": "npm:5.3.2"
+    "@fontsource-variable/caveat": "npm:6.0.0"
+    "@fontsource-variable/manrope": "npm:6.0.0"
     "@types/node": "npm:24.19.5"
     "@types/react": "npm:19.3.4"
     "@types/react-dom": "npm:19.3.0"
