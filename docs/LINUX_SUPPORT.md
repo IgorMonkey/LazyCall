@@ -1,6 +1,6 @@
 # Linux support feasibility
 
-**Status: research only — Linux is not supported or tested by this branch.** This is a source audit and proposed first-support boundary, not a claim that capture, runtimes, packaging or updates work on Linux.
+**Research only.** LazyCall currently ships for Windows x64. Pull requests now run build, test and synthetic device checks on Linux. Those checks do not validate desktop capture, native speech runtimes, packaging or updates on a Linux workstation.
 
 ## Recommendation
 
@@ -75,7 +75,7 @@ The upstream whisper.cpp project lists Linux/FreeBSD support and CPU, CUDA and V
 
 Consider a signed DEB for Ubuntu/Debian after AppImage is repeatable. RPM/Fedora can follow after dependency and install/update testing. Flatpak is a separate decision because portal permissions, app identity, filesystem access and runtime packaging need their own review.
 
-The pinned electron-builder 26.18.0 supports Linux targets, but this repository currently configures only Windows. Add Linux build configuration and CI jobs without changing the existing Windows target. Build artifacts on Linux and verify the exact target against the pinned builder version.
+The pinned electron-builder 26.18.0 supports Linux targets, but this repository currently configures only Windows. Add a Linux packaging job without changing the existing Windows target. Build artifacts on Linux and verify the exact target against the pinned builder version.
 
 Do not enable auto-update on the first Linux release. First define the release feed, signed update-manifest key custody/rotation, HTTPS hosting, checksums, rollback behavior and package-manager interaction. AppImage, DEB and RPM have different trust/install behavior; a successful download is not proof that an update is authentic.
 
