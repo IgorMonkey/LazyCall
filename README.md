@@ -100,6 +100,8 @@ Record calls only with the consent required for the participants and jurisdictio
 
 LazyCall supports Windows x64 with English and Russian interfaces. Remote speakers are grouped together. Replies can arrive late or contain mistakes. Check them against the conversation and the source code.
 
+We’re assessing [Linux support](docs/LINUX_SUPPORT.md). There is no Linux build yet.
+
 ## Build from source
 
 Development requires **Windows x64**, **Node.js 24 LTS**, Corepack, and Yarn **4.13.0**.
